@@ -33,6 +33,7 @@ fica em [`../usage/`](../usage/README.md) e as decisões novas em [`../adr/`](..
 | [25 — Exemplo de uso](25-exemplo-de-uso.md) | contraste entre desenho e uso |
 | [26 — D29 no consumidor](26-d29-consumidor.md) | tema e shell fora do crate |
 | [27 — Lições do Eta](27-licoes-do-eta.md) | lições do `eta` para o 0.1.0 |
+| [28 — Base CSS](28-base-css.md) | plano do repositório irmão `css-auy` (proposta) |
 | [Acessibilidade](acessibility.md) | arquitetura de acessibilidade em português |
 
 ## Regras

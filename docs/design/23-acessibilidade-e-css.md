@@ -104,4 +104,6 @@ invariante do crate dispensa o `sniff`.** Eles cobrem camadas diferentes, e a fr
 | doutrina "medir, não chutar" (evidência no relatório) | [`22`](22-rigor.md) §9 e [`12`](12-testes.md) |
 
 **Não absorvido:** as regras em si, o CDP, o parser de propriedades CSS, os bundles de captura. O crate
-não abre browser; o consumidor já tem ferramenta para isso.
+não abre browser; o consumidor já tem ferramenta para isso. O plano para transformar o contrato de CSS
+emitido ([`06`](06-shell-e-tema.md) §4.1) em tipo — um repositório irmão, ainda não implementado — está
+em [`28`](28-base-css.md).
