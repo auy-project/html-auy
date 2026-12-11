@@ -6,13 +6,21 @@ description: >
   final-document audit. Load when writing, reviewing, or migrating html-auy code.
 category: rust
 version: "0.2.0"
-tags: [rust, html, accessibility, a11y, templates, security]
+tags: [rust, html]
 license: "MIT OR Apache-2.0"
 ---
 
 # html-auy — correct usage skill
 
 Use this skill when writing, reviewing, or migrating Rust code that emits HTML with `html-auy`. The objective is code that compiles against the real API, preserves the crate's semantics, and does not reintroduce the problems the library exists to remove.
+## Contrato AIOA
+
+Fonte única: `MODULE.md`. Use `./repo ctx module=html-auy --brief` antes de editar e
+`./repo verify module=html-auy --strict` como único sinal de pronto. Acessibilidade e confiança
+não são checklists separadas: são invariantes do contrato, do gerador e do produto gerado.
+- `SemanticNode` is the single source of meaning: `semantic`, `json`, `summary`, `trace`, `visual`, `voice`, `cli` and `telemetry` are projections of one sealed node. Never create a parallel `a11y` channel.
+- `./repo gen --check` and `./repo index --check` verify generated tables, preview, and the manifest-derived index. `python3 tools/semantic_evidence.py validate` reports pending human sampling honestly; `python3 tools/agent_measure.py validate` refuses to publish a ratio without token counts.
+
 
 ## Goals
 
@@ -49,6 +57,7 @@ Do not use `html-auy` as, or pretend it is:
 8. `accesskey` is forbidden. The crate does not provide `Alt+1`; use the skip link and landmarks, or let the consumer implement optional shortcuts.
 9. `Audit` is a final-document test behind `feature = "audit"`, not a runtime sanitizer.
 10. If an API name is uncertain, inspect `spec/elements.toml`, `crates/html-auy/src/lib.rs`, and the matching `docs/usage/` page instead of inventing one.
+11. `Render` and `AttrValue` are sealed: consumers compose `html!`, primitives, and typed values; they do not implement raw sinks.
 
 ## Decision tree
 
@@ -297,7 +306,7 @@ html! {
 ### JSON-LD
 
 ```rust
-let ld = JsonLd::graph(&article); // article implements JsonGraph
+let ld = JsonLd::try_graph(&article).expect("grafo serializável e válido"); // JsonGraph -> Result
 let data = ShellData::new(title, heading, lang).schemas(vec![ld]);
 ```
 
@@ -354,11 +363,11 @@ let data = ShellData::new(title, heading, lang).schemas(vec![ld]);
 
 ### Security boundaries
 
-- Never write trusted HTML from foreign data through `Render`/`AttrValue` without escaping.
+- Never write trusted HTML from foreign data; `Render` and `AttrValue` are sealed crate internals, not extension points.
 - `style=` is attribute-escaped but not CSS-sanitized; it needs explicit CSP handling.
-- `JsonLd` is the only JSON/script-data path; it escapes the dangerous characters.
-- `LUrl`/`ExternalUrl`/`Src` constrain URLs; do not bypass them with raw attributes.
-- `Render` implementations write bytes; they are trust boundaries, not sanitizers.
+- `JsonLd` is the only JSON/script-data path; it escapes the dangerous characters and validates the canonical graph through `try_graph`.
+- `LUrl`/`ExternalUrl`/`Src`, typed `Mime`, and restrictive referrer policy constrain destinations; do not bypass them with raw attributes.
+- Control surfaces use typed controls and mandatory transcripts for spoken audio; `controls(false)` is a named custom-controls contract, not a bare boolean.
 
 ## Recommended implementation sequence
 
@@ -394,10 +403,14 @@ cargo test --workspace
 cargo test -p html-auy --features audit
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 python3 tools/gen_spec.py --check
-python3 tools/validate_spec.py
-python3 tools/check_links.py
+python3 tools/validate_spec.py --json
+python3 tools/check_links.py --json
+python3 tools/data_check.py --spec spec/data.toml --markup tools/fixtures/consumer --js tools/fixtures/consumer --json
+python3 tools/check_preview.py --check
+python3 tools/gen_index.py --check
+python3 tools/semantic_evidence.py validate
 python3 -m unittest discover -s tools/tests
-```
+./repo verify module=html-auy --strict
 
 For MSRV, the CI target is:
 
@@ -418,3 +431,4 @@ cargo +1.92 test --workspace --lib --locked
 - `docs/usage/07-midia.md`
 - `docs/usage/08-shell-assets-e-tema.md`
 - `spec/elements.toml`
+- `docs/design/29-semantica-e-gates.md`

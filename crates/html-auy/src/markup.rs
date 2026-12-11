@@ -1,5 +1,6 @@
 //! `Markup` e o trait `Render`: o buffer único de saída.
 
+use crate::sealed::Sealed;
 use alloc::string::String;
 
 /// HTML já renderizado, pronto para ir na resposta.
@@ -60,9 +61,9 @@ impl Markup {
 /// Escreve HTML num `String` sem alocação intermediária.
 ///
 /// Implementar `Render` é escrever **bytes confiáveis**: é o primitivo que permite compor sem
-/// template em runtime. `Markup` implementa `Render`, então qualquer coisa que aceite `Markup`
-/// aceita um primitivo.
-pub trait Render {
+/// template em runtime. O trait é selado — somente os primitivos do crate escrevem nesse sink;
+/// a composição de fora acontece por [`crate::html`] e [`Markup::concat`].
+pub trait Render: Sealed {
     /// Estimativa de bytes para reservar o buffer (0 = não reserva).
     const SIZE_HINT: usize = 0;
 
@@ -82,13 +83,13 @@ pub trait Render {
         Markup(out)
     }
 }
-
+impl Sealed for Markup {}
 impl Render for Markup {
     fn render_to(&self, out: &mut String) {
         out.push_str(&self.0);
     }
 }
-
+impl<T: Render + ?Sized> Sealed for &T {}
 impl<T: Render + ?Sized> Render for &T {
     fn render_to(&self, out: &mut String) {
         (*self).render_to(out);

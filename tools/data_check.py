@@ -21,6 +21,7 @@ import re
 import sys
 import tomllib
 from pathlib import Path
+from aioa_io import add_json_flag, emit_failure, emit_result, structured_error
 
 # `data-nome`, `data-nome="valor"`, `data-nome='valor'` ou `data-nome=valor` no markup.
 USED = re.compile(
@@ -131,6 +132,7 @@ def check(declared: dict[str, list[str] | None], used: list[tuple[str, str | Non
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    add_json_flag(parser)
     parser.add_argument("--spec", default="spec/data.toml")
     parser.add_argument("--markup", nargs="*", default=[])
     parser.add_argument("--js", nargs="*", default=[])
@@ -141,14 +143,39 @@ def main(argv: list[str]) -> int:
         used = scan_markup(args.markup)
         read = scan_js(args.js)
     except (FileNotFoundError, ValueError) as error:
-        print(f"ERROR {error}")
-        return 1
+        message = str(error)
+        if isinstance(error, FileNotFoundError):
+            code, hint, exit_code = "io.not_found", "verifique o caminho", 3
+        else:
+            code, hint, exit_code = "data.spec_invalid", "corrija a tabela data-*", 2
+        return emit_failure(
+            args,
+            "data_check",
+            structured_error(code, message, " ".join(["python3 tools/data_check.py", *argv]), hint),
+            exit_code=exit_code,
+            text=f"ERROR {message}",
+        )
 
     errors = check(declared, used, read)
-    for line in errors:
-        print(line)
-    print(f"{len(errors)} erro(s), {len(declared)} data-* declarado(s)")
-    return 1 if errors else 0
+    text = "".join(f"{line}\n" for line in errors)
+    text += f"{len(errors)} erro(s), {len(declared)} data-* declarado(s)\n"
+    error = None
+    if errors:
+        error = structured_error(
+            "data.contract",
+            f"{len(errors)} erro(s) no contrato data-*",
+            " ".join(["python3 tools/data_check.py", *argv]),
+            errors[0],
+        )
+    return emit_result(
+        args,
+        "data_check",
+        success=not errors,
+        exit_code=1 if errors else 0,
+        data={"errors": errors, "declared": len(declared), "details": errors[1:]},
+        error=error,
+        text=text,
+    )
 
 
 if __name__ == "__main__":

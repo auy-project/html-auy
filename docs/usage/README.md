@@ -132,8 +132,9 @@ a saída exata e a fronteira HTTP, está em [Primeira página](02-primeira-pagin
 
 O crate **não** é um framework web, roteador, ORM, sistema de i18n, bundler, servidor de arquivos ou
 motor de templates em runtime. Ele também não substitui `axe`, testes de teclado ou medição de
-contraste. A fronteira está detalhada em [Segurança](10-seguranca.md) e
-[Acessibilidade](11-acessibilidade.md).
+contraste, nem afirma uso real por populações. A fronteira está detalhada em
+[Segurança](10-seguranca.md), [Acessibilidade](11-acessibilidade.md) e
+[`design/29 — Semântica e gates`](../design/29-semantica-e-gates.md).
 
 ---
 

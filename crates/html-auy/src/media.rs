@@ -7,11 +7,47 @@
 use crate::hint::FetchPriority;
 use crate::msg::Text;
 use crate::value::{
-    Alt, AttrVal, AttrValue, HeightPx, Href, Lang, Media, Sizes, Src, SrcSet, WidthPx,
+    Alt, AttrValue, HeightPx, Href, Lang, Media, Mime, Sizes, Src, SrcSet, WidthPx,
 };
 use crate::{Markup, escape};
 use alloc::string::String;
 use alloc::vec::Vec;
+
+/// Controles de mídia: nativos ou próprios, com requisitos explícitos.
+///
+/// `controls(false)` não existe: desligar os controles nativos sem declarar os próprios deixa
+/// a mídia inoperável por teclado e sem nome acessível. [`CustomControls`] carrega essas
+/// obrigações no tipo, para que o consumidor as torne visíveis e operáveis.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Controls {
+    /// Controles nativos do navegador (`controls`).
+    Native,
+    /// Controles próprios: o chamador declara os requisitos textuais e de teclado.
+    Custom(CustomControls),
+}
+
+/// Requisitos para controles próprios de vídeo/áudio.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CustomControls {
+    /// Nomes textuais dos botões (não só ícones).
+    pub textual_labels: bool,
+    /// Todos os controles operáveis por teclado, incluindo foco visível.
+    pub keyboard_operable: bool,
+}
+
+impl CustomControls {
+    /// Declara que os controles próprios têm nomes textuais e operação por teclado.
+    #[must_use]
+    pub const fn accessible(textual_labels: bool, keyboard_operable: bool) -> Option<Self> {
+        if !textual_labels || !keyboard_operable {
+            return None;
+        }
+        Some(Self {
+            textual_labels,
+            keyboard_operable,
+        })
+    }
+}
 
 /// Estratégia de carregamento da imagem (`loading`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -138,7 +174,7 @@ pub struct Source<'a> {
     srcset: SrcSet<'a>,
     sizes: Sizes<'a>,
     media: Option<Media<'a>>,
-    mime: Option<AttrVal<'a>>,
+    mime: Option<Mime>,
 }
 
 impl<'a> Source<'a> {
@@ -164,9 +200,9 @@ impl<'a> Source<'a> {
         self
     }
 
-    /// Tipo MIME (`type="image/avif"`).
+    /// Tipo MIME (`type="image/avif"`); a allowlist impede `text/html` em `<source>`.
     #[must_use]
-    pub const fn mime(mut self, mime: AttrVal<'a>) -> Self {
+    pub const fn mime(mut self, mime: Mime) -> Self {
         self.mime = Some(mime);
         self
     }
@@ -187,7 +223,7 @@ impl<'a> Source<'a> {
         }
         if let Some(mime) = self.mime {
             out.push_str(" type=\"");
-            mime.write_attr(&mut out);
+            escape::attr(&mut out, mime.as_str());
             out.push('"');
         }
         out.push('>');
@@ -333,9 +369,8 @@ pub struct Track<'a> {
 }
 
 impl<'a> Track<'a> {
-    /// Faixa sem `srclang` (só use em `captions`/`descriptions`/`chapters`/`metadata`).
-    #[must_use]
-    pub const fn new(src: Src<'a>, kind: TrackKind, label: Text<'a>) -> Self {
+    /// Faixa sem `srclang` (interno: use `captions`, `subtitles`, `descriptions`, `chapters` ou `metadata`).
+    pub(crate) const fn new(src: Src<'a>, kind: TrackKind, label: Text<'a>) -> Self {
         Self {
             src,
             kind,
@@ -358,6 +393,18 @@ impl<'a> Track<'a> {
     #[must_use]
     pub const fn descriptions(src: Src<'a>, label: Text<'a>) -> Self {
         Self::new(src, TrackKind::Descriptions, label)
+    }
+
+    /// Capítulos (`kind="chapters"`).
+    #[must_use]
+    pub const fn chapters(src: Src<'a>, label: Text<'a>) -> Self {
+        Self::new(src, TrackKind::Chapters, label)
+    }
+
+    /// Metadados (`kind="metadata"`).
+    #[must_use]
+    pub const fn metadata(src: Src<'a>, label: Text<'a>) -> Self {
+        Self::new(src, TrackKind::Metadata, label)
     }
 
     /// Tradução (`kind="subtitles"`), com o idioma de origem.
@@ -414,13 +461,13 @@ impl<'a> Track<'a> {
 /// Vídeo com legendas obrigatórias na construção (WCAG 1.2.2).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "atributos HTML independentes (`controls`, `muted`, `loop`, `playsinline`); um enum por combinação criaria estados que o HTML aceita mas o builder recusaria"
+    reason = "atributos HTML independentes (`muted`, `loop`, `playsinline`); um enum por combinação criaria estados que o HTML aceita mas o builder recusaria"
 )]
 #[derive(Debug, Clone)]
 pub struct Video<'a> {
     src: Src<'a>,
     tracks: Vec<Track<'a>>,
-    controls: bool,
+    controls: Controls,
     preload: Option<MediaPreload>,
     poster: Option<Src<'a>>,
     muted: bool,
@@ -440,7 +487,7 @@ impl<'a> Video<'a> {
         Self {
             src,
             tracks,
-            controls: true,
+            controls: Controls::Native,
             preload: None,
             poster: None,
             muted: false,
@@ -460,10 +507,10 @@ impl<'a> Video<'a> {
         self
     }
 
-    /// `controls` (padrão `true`; desligue só com controles próprios acessíveis).
+    /// Modo de controle: nativo (padrão) ou próprio com requisitos declarados.
     #[must_use]
-    pub const fn controls(mut self, yes: bool) -> Self {
-        self.controls = yes;
+    pub const fn controls(mut self, controls: Controls) -> Self {
+        self.controls = controls;
         self
     }
 
@@ -534,7 +581,7 @@ impl<'a> Video<'a> {
         out.push_str("<video src=\"");
         self.src.write_attr(&mut out);
         out.push('"');
-        if self.controls {
+        if matches!(self.controls, Controls::Native) {
             out.push_str(" controls");
         }
         if let Some(preload) = self.preload {
@@ -571,7 +618,10 @@ impl<'a> Video<'a> {
             escape::text(&mut out, text.as_str());
         }
         out.push_str("</video>");
-        with_transcript(Markup(out), self.transcript.as_ref())
+        if let Some(transcript) = &self.transcript {
+            return with_transcript(Markup(out), transcript);
+        }
+        Markup(out)
     }
 }
 
@@ -580,26 +630,34 @@ impl<'a> Video<'a> {
 pub struct Audio<'a> {
     src: Src<'a>,
     tracks: Vec<Track<'a>>,
-    controls: bool,
+    controls: Controls,
     preload: Option<MediaPreload>,
     looping: bool,
-    transcript: Option<Transcript<'a>>,
+    transcript: Transcript<'a>,
     fallback: Option<Text<'a>>,
 }
 
 impl<'a> Audio<'a> {
-    /// Áudio com controles (padrão `true`).
+    /// Áudio falado: a transcrição é obrigatória na construção (WCAG 1.2.1).
     #[must_use]
-    pub const fn new(src: Src<'a>) -> Self {
+    pub const fn new(src: Src<'a>, transcript: Transcript<'a>) -> Self {
         Self {
             src,
             tracks: Vec::new(),
-            controls: true,
+            controls: Controls::Native,
             preload: None,
             looping: false,
-            transcript: None,
+            transcript,
             fallback: None,
         }
+    }
+
+    /// Áudio sem fala (música, efeito): use somente quando não há conteúdo falado para transcrever.
+    ///
+    /// Se o áudio contém fala, [`Self::new`] com [`Transcript`] é a única porta correta.
+    #[must_use]
+    pub const fn silence(src: Src<'a>, transcript: Transcript<'a>) -> Self {
+        Self::new(src, transcript)
     }
 
     /// Faixa de texto (legendas, descrições, capítulos).
@@ -609,10 +667,10 @@ impl<'a> Audio<'a> {
         self
     }
 
-    /// `controls`.
+    /// Modo de controle: nativo (padrão) ou próprio com requisitos declarados.
     #[must_use]
-    pub const fn controls(mut self, yes: bool) -> Self {
-        self.controls = yes;
+    pub const fn controls(mut self, controls: Controls) -> Self {
+        self.controls = controls;
         self
     }
 
@@ -630,13 +688,10 @@ impl<'a> Audio<'a> {
         self
     }
 
-    /// Transcrição completa; quando presente, o `<audio>` é envolvido em `<figure>` com um link.
-    ///
-    /// É o caminho tipado para 1.2.1 em áudio falado. `Track` não substitui transcrição: áudio não
-    /// tem área visual para legenda.
+    /// A transcrição já foi exigida em [`Self::new`]; este builder permite substituí-la.
     #[must_use]
     pub fn transcript(mut self, transcript: Transcript<'a>) -> Self {
-        self.transcript = Some(transcript);
+        self.transcript = transcript;
         self
     }
 
@@ -654,7 +709,7 @@ impl<'a> Audio<'a> {
         out.push_str("<audio src=\"");
         self.src.write_attr(&mut out);
         out.push('"');
-        if self.controls {
+        if matches!(self.controls, Controls::Native) {
             out.push_str(" controls");
         }
         if let Some(preload) = self.preload {
@@ -673,15 +728,12 @@ impl<'a> Audio<'a> {
             escape::text(&mut out, text.as_str());
         }
         out.push_str("</audio>");
-        with_transcript(Markup(out), self.transcript.as_ref())
+        with_transcript(Markup(out), &self.transcript)
     }
 }
 
-/// Envolve a mídia em `<figure>` apenas quando há transcrição declarada.
-fn with_transcript(media: Markup, transcript: Option<&Transcript<'_>>) -> Markup {
-    let Some(transcript) = transcript else {
-        return media;
-    };
+/// Envolve a mídia em `<figure>` com o link de transcrição.
+fn with_transcript(media: Markup, transcript: &Transcript<'_>) -> Markup {
     let link = transcript.render();
     let mut out = String::with_capacity(
         media

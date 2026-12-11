@@ -3,6 +3,8 @@
 > `html-auy` is a typed HTML vocabulary for Rust. It validates element/attribute vocabulary at compile time, chooses escaping from the value type, emits deterministic bytes, and treats accessibility as an API and validation property. HTML is an artifact; there is no VDOM, hydration, runtime template, or embedded JavaScript.
 
 This document is the dense, full reference for an LLM working on or with this repository. It is current for `0.2.0` and the working tree described by the repository docs. When this file and code disagree, inspect the code and `spec/elements.toml`; when this file and the normative docs disagree, inspect the docs listed at the end.
+Canonical machine contract: `MODULE.md`. Single machine surface: `./repo ctx module=html-auy --brief`, `./repo test module=html-auy`, `./repo verify module=html-auy --strict`, `./repo gen --check`. `MODULE.md` wins over this reference.
+
 
 ## 1. Identity, status, and constraints
 
@@ -233,7 +235,7 @@ Every context has a type. There is no public arbitrary HTML string.
 | media query | `Media<'a>` | `print`, `screen`, `new`, `try_new` | validated structure; empty omitted |
 | SRI | `Integrity<'a>` | `Integrity::parse` | `sha256/384/512` + base64 |
 | autocomplete | `Autocomplete<'a>` | `Autocomplete::parse` | closed HTML token vocabulary, including `username webauthn` and `webauthn` |
-| JSON-LD | `JsonLd` | `JsonLd::graph(&G)` | serializes and escapes `< > & '` |
+| JSON-LD | `JsonLd` | `JsonLd::try_graph(&G)` | validates the graph and escapes `< > & '` |
 
 ### 6.1 Escaping details
 
@@ -328,7 +330,7 @@ Builders:
 
 ### 7.3 Regions
 
-`Regions` fields: `header`, `before_main`, `after_main`, `footer` (all `Option<Markup>`). The builder form is `Regions::new().header(…).before_main(…).footer(…)`; public fields remain available.
+`Regions` fields are private; use `Regions::new().header(…).before_main(…).after_main(…).footer(…)` to build slots. This is a closed port, not a public struct literal.
 
 Empty slots emit nothing. Regions are the consumer's composition boundary for landmarks; `audit` checks repeated unnamed `nav`/`aside` and landmark name collisions.
 
@@ -807,7 +809,7 @@ When generating code or reviewing a change, follow these rules:
 5. Do not add `on*`, inline `<script>`, `<style>`, `srcdoc`, or arbitrary attributes.
 6. Prefer typed values (`Href`, `LUrl`, `Src`, `Alt`, `Text`, `AttrVal`, `Label`, `Class`) over strings.
 7. Keep output canonical; do not depend on HashMap order, locale, or source whitespace.
-8. Treat `Render`/`AttrValue` implementations as trust boundaries.
+8. `Render` and `AttrValue` are sealed crate internals; consumers compose `html!`, primitives, and typed values instead of implementing raw sinks.
 9. Put document-wide checks in `audit`, not in `html!`.
 10. Browser-observable properties (contrast, target size, focus, occlusion) are consumer gates, not crate guarantees.
 11. For media alternatives, use `Track::descriptions` for audio description and `Transcript` for textual alternatives; do not claim one replaces the other.
@@ -815,3 +817,13 @@ When generating code or reviewing a change, follow these rules:
 13. `aria-current` is unique per nearest `<nav>`; explicit `false` is not a current item.
 14. `style=` is an audited escape hatch, not a styling strategy.
 15. If a rule is unclear, inspect `spec/elements.toml` and the corresponding invariant table in `docs/design/04`.
+
+## 18. AIOA second pass: semantic base, derived index, honest evidence
+
+- `MODULE.md` is the canonical manifest. Each published crate also has its own `MODULE.md`; duplicate metadata in README/SKILL/`llms*.txt` is derived and loses on conflict.
+- `./repo ctx module=html-auy --brief` is the package for a clean-context agent; `./repo verify module=html-auy --strict` is the only ready signal. `./repo gen --check` and `./repo index --check` verify generated tables, preview, and the manifest-derived `index.json`.
+- `SemanticNode` carries `id`, `name`, `nature`, `value`, `lang`, optional closed-set `status`, and optional `alternative`. `ProjectionKind::ALL` is exhaustive; `semantic`, `json`, `summary`, `trace`, `visual`, `voice`, `cli`, and `telemetry` are projections of that one node. A new kind without a projector fails `semantic.exhaustive`.
+- `semantic.contract`, `semantic.exhaustive`, `evidence.semantic`, and `agent.measure` are reported by `repo verify`. `evidence.semantic` with `status: pending` is a `skip` with a warning, not an approval. `agent-measure/1` with `output_tokens: null` or no versioned sample never yields a published token ratio.
+- `tools/validate_spec.py`, `tools/gen_spec.py`, `tools/check_links.py`, `tools/data_check.py`, `tools/gen_index.py`, `tools/semantic_evidence.py`, and `tools/agent_measure.py` accept `--json` and return the AIOA envelope `{success, command, data, error, warnings}`; stdout is data and stderr is log.
+- Sinks are closed: `Render` and `AttrValue` are sealed; consumers compose `html!`, primitives, and typed values. Source MIME, controls, referrer policy, audio transcripts, field color/range values, and JSON-LD graphs use typed or validated contracts.
+- Universal design is not a parallel accessibility checklist. The `visual`, `voice`, and `cli` projections derive from `semantic`; `evidence/semantic/` records real human sampling when it exists and stays pending when it does not.

@@ -75,6 +75,16 @@ O ADR real e completo que inaugura esta pasta é o
 |---|---|---|
 | [0001](0001-separar-design-de-adr.md) | Separar `design/`, `usage/` e `adr/`; novos contratos viram ADR | aceito |
 | [0002](0002-sem-exportacao-fora-do-rust.md) | Sem exportação fora do Rust: sem `html-vocab`, wasm, F7 ou portas | aceito |
+| [0003](0003-manifesto-raiz-e-superficie-repo.md) | Manifesto raiz e superfície `repo` como único caminho de contexto, teste, verificação, geração e índice | aceito |
+| [0004](0004-semanticnode-e-projecao-base.md) | `SemanticNode` com enums fechados e `semantic` como projeção-base exaustiva | aceito |
+| [0005](0005-selar-sinks-de-escape.md) | Selar `Render` e `AttrValue`: escape por contexto sem bypass público | aceito |
+| [0006](0006-portas-tipadas-de-confiança.md) | Portas tipadas de confiança; dado nunca é autoridade de efeito | aceito |
+| [0007](0007-erro-estruturado-nas-ferramentas.md) | Envelope AIOA e erro estruturado em todas as ferramentas | aceito |
+| [0008](0008-indice-derivado.md) | `index/1` derivado dos manifestos, com `manifestsHash` e escritor único | aceito |
+| [0009](0009-instrumento-agent-measure.md) | Instrumento `agent-measure/1`: sinais componentes sem autorrelato | aceito |
+| [0010](0010-evidence-semantic-honesto.md) | `evidence.semantic` honesto: `pending` ou `observed`, sem uso inventado | aceito |
+| [0011](0011-excecao-ncsa-do-fuzz.md) | Exceção NCSA nomeada e versionada apenas para `libfuzzer-sys` no fuzz | aceito |
+| [0012](0012-preview-como-golden-com-sidecar.md) | Preview como golden derivado com sidecar de oito chaves | aceito |
 
 ## Registro histórico (D0–D35)
 

@@ -3,7 +3,7 @@
 use crate::escape;
 use crate::markup::Markup;
 use crate::msg::{Msg, Text};
-use crate::value::{AttrVal, Autocomplete, FieldName};
+use crate::value::{AttrVal, Autocomplete, ColorValue, FieldName, RangeValue};
 use alloc::format;
 use alloc::string::String;
 
@@ -95,10 +95,6 @@ pub enum InputType {
     Month,
     /// `type="week"`.
     Week,
-    /// `type="color"`.
-    Color,
-    /// `type="range"`.
-    Range,
 }
 
 impl InputType {
@@ -118,8 +114,6 @@ impl InputType {
             Self::DateTimeLocal => "datetime-local",
             Self::Month => "month",
             Self::Week => "week",
-            Self::Color => "color",
-            Self::Range => "range",
         }
     }
 }
@@ -207,6 +201,9 @@ impl Field {
     }
 
     /// `<input type="{kind}">` com o mesmo contrato de [`Field::text`].
+    ///
+    /// `InputType` não contém `Color` nem `Range`: esses valores exigem [`Self::color`] e
+    /// [`Self::range`]. A ausência do variante é a garantia, não uma convenção documental.
     #[expect(
         clippy::needless_pass_by_value,
         reason = "o `FieldName` é consumo: evita clonar o `Cow` do chamador"
@@ -230,6 +227,67 @@ impl Field {
         out.push_str("\" value=\"");
         escape::attr(&mut out, state.value.as_str());
         out.push('"');
+        autocomplete_attr(&mut out, state);
+        state_attributes(&mut out, &id, state);
+        out.push('>');
+        described(&mut out, &id, state);
+        out.push_str("</div>");
+        Markup(out)
+    }
+
+    /// `<input type="color">` com valor validado (`#rrggbb` ou `rgb(r, g, b)`).
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "o `FieldName` é consumo: evita clonar o `Cow` do chamador"
+    )]
+    #[must_use]
+    pub fn color<M: Msg>(
+        name: FieldName<'_>,
+        label: M,
+        color: ColorValue,
+        state: &FieldState<'_>,
+    ) -> Markup {
+        let id = identifier(&name);
+        let mut out = String::with_capacity(192);
+        open_block(&mut out, &id, label, state.required);
+        out.push_str("<input type=\"color\" id=\"");
+        escape::attr(&mut out, &id);
+        out.push_str("\" name=\"");
+        escape::attr(&mut out, name.as_str());
+        out.push_str("\" value=\"");
+        escape::attr(&mut out, color.as_str());
+        out.push('"');
+        autocomplete_attr(&mut out, state);
+        state_attributes(&mut out, &id, state);
+        out.push('>');
+        described(&mut out, &id, state);
+        out.push_str("</div>");
+        Markup(out)
+    }
+
+    /// `<input type="range">` com limites validados (`min <= max`, `step > 0`).
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "o `FieldName` é consumo: evita clonar o `Cow` do chamador"
+    )]
+    #[must_use]
+    pub fn range<M: Msg>(
+        name: FieldName<'_>,
+        label: M,
+        range: RangeValue,
+        state: &FieldState<'_>,
+    ) -> Markup {
+        let id = identifier(&name);
+        let mut out = String::with_capacity(256);
+        open_block(&mut out, &id, label, state.required);
+        out.push_str("<input type=\"range\" id=\"");
+        escape::attr(&mut out, &id);
+        out.push_str("\" name=\"");
+        escape::attr(&mut out, name.as_str());
+        out.push_str("\" value=\"");
+        escape::attr(&mut out, state.value.as_str());
+        out.push('"');
+        range.write_attrs(&mut out);
         autocomplete_attr(&mut out, state);
         state_attributes(&mut out, &id, state);
         out.push('>');
@@ -474,7 +532,7 @@ impl GroupKind {
     }
 
     const fn required_on_input(self) -> bool {
-        matches!(self, Self::Radio)
+        true
     }
 }
 
@@ -571,7 +629,11 @@ fn described(out: &mut String, id: &str, state: &FieldState<'_>) {
         out.push_str("<span id=\"");
         escape::attr(out, id);
         out.push_str(suffix);
-        out.push_str("\">");
+        out.push('"');
+        if suffix == "-error" {
+            out.push_str(" role=\"alert\"");
+        }
+        out.push('>');
         escape::text(out, text.as_str());
         out.push_str("</span>");
     }

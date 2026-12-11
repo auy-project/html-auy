@@ -179,7 +179,7 @@ impl JsonGraph for Article {
     }
 }
 
-let ld = JsonLd::graph(&article);
+let ld = JsonLd::try_graph(&article).expect("grafo válido");
 let data = ShellData::new(title, heading, lang).schemas(vec![ld]);
 ```
 

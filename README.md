@@ -101,6 +101,8 @@ externa continua tipada.
 - **Erros são de compilação.** Diagnósticos com span e mensagens cobertas por `trybuild`.
 - **Sem runtime.** `no_std` + `alloc`, zero `unsafe`, zero JavaScript embutido, zero I/O.
 - **Bytes canônicos.** Ordem de atributos, classes, `srcset`, assets e datas é estável; `ETag` é confiável.
+- **Base semântica única.** `SemanticNode` gera `semantic`, `json`, `summary`, `trace`, `visual`, `voice`, `cli` e `telemetry`; não existe camada `a11y` paralela.
+- **Superfície derivada.** `index.json` é comparado por `manifestsHash`; tabela, preview, índice e evidência humana pendente são fiscalizados por `./repo verify`.
 
 O crate **não é** framework web, roteador, ORM, template de runtime, sanitizador de HTML de banco ou substituto de `axe`, `sniffCSS` e testes de teclado. Ele reduz o custo de chegar a esses gates; não os substitui.
 
@@ -136,8 +138,10 @@ Detalhes: [`docs/design/acessibility.md`](docs/design/acessibility.md) e [`docs/
 | Exemplo multilíngue | [`examples/portal_governamental_preview/`](examples/portal_governamental_preview/README.md) |
 | Índice da documentação | [`docs/README.md`](docs/README.md) |
 | Guia para agentes/LLM | [`SKILL.md`](SKILL.md) |
-| Índice para LLM | [`llms.txt`](llms.txt) |
-| Contexto completo para LLM | [`llms-full.txt`](llms-full.txt) |
+| Manifesto AIOA | [`MODULE.md`](MODULE.md) — dono, token, contrato público, invariantes e limites. |
+| Superfície única | [`repo`](repo) — `ctx`, `test`, `verify`, `gen --check` e `index --check`. |
+| Semântica e gates | [`docs/design/29-semantica-e-gates.md`](docs/design/29-semantica-e-gates.md) · [`evidence/semantic/`](evidence/semantic/) |
+| Medição de agente | [`agent-measure/1`](tools/agent_measure.py) · [`evidence/agent/`](evidence/agent/README.md) — dataset fixo; sem token contado, a razão não é publicada. |
 | Acessibilidade | [`docs/design/acessibility.md`](docs/design/acessibility.md) · [`docs/design/05`](docs/design/05-acessibilidade.md) |
 | Arquitetura | [`docs/design/01-arquitetura.md`](docs/design/01-arquitetura.md) |
 | Validação | [`docs/design/04-validacao.md`](docs/design/04-validacao.md) |
@@ -149,7 +153,10 @@ Detalhes: [`docs/design/acessibility.md`](docs/design/acessibility.md) e [`docs/
 
 ## Verificação
 
-```bash
+# superfície AIOA: gates em ordem fixa e envelope JSON
+./repo verify module=html-auy --strict
+
+# comandos individuais
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace
@@ -158,8 +165,12 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 python3 tools/validate_spec.py
 python3 tools/gen_spec.py --check
 python3 tools/check_links.py
+python3 tools/data_check.py --spec spec/data.toml --markup tools/fixtures/consumer --js tools/fixtures/consumer
+python3 tools/check_preview.py --check
+python3 tools/gen_index.py --check
+python3 tools/semantic_evidence.py validate
 python3 -m unittest discover -s tools/tests
-```
+./repo verify module=html-auy --strict
 
 ## Licença
 

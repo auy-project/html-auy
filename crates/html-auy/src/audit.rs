@@ -95,11 +95,19 @@ pub fn check(html: &str) -> Vec<Finding> {
     emits.into_iter().map(|emit| emit.finding).collect()
 }
 
+#[expect(
+    clippy::panic,
+    reason = "regra fora de RULES é erro de programação: ordem silenciosa no fim esconderia regra nova"
+)]
 fn rule_order(rule: &str) -> usize {
     RULES
         .iter()
         .position(|known| *known == rule)
-        .unwrap_or(RULES.len())
+        .unwrap_or_else(|| {
+            // Regra nova sem ordem declarada: falha sonora em vez de cair no fim da lista.
+            // O único chamador é `push`, e todas as regras do crate estão em `RULES`.
+            panic!("regra de auditoria sem ordem declarada: {rule}")
+        })
 }
 
 fn push(emits: &mut Vec<Emit>, at: usize, rule: &'static str, message: String) {

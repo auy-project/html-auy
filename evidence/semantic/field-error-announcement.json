@@ -1,0 +1,10 @@
+{
+  "schema": "evidence.semantic/1",
+  "task": "Erro de campo anunciado por leitor de tela no mesmo nó semântico do aria-describedby",
+  "participants": [],
+  "assistive_tech": [],
+  "divergence": [],
+  "decision": "manual/skip",
+  "diff_path": "",
+  "status": "pending"
+}

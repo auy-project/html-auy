@@ -227,6 +227,23 @@ impl Timestamp {
         Some(Self::from_parts(&date, hour, minute, second, offset))
     }
 
+    /// Constrói um instante a partir de componentes (validação explícita).
+    #[must_use]
+    pub fn try_new(
+        year: u16,
+        month: u8,
+        day: u8,
+        hour: u8,
+        minute: u8,
+        second: u8,
+        offset: Offset,
+    ) -> Option<Self> {
+        let date = Date::new(year, month, day)?;
+        if hour > 23 || minute > 59 || second > 59 {
+            return None;
+        }
+        Some(Self::from_parts(&date, hour, minute, second, offset))
+    }
     fn from_parts(date: &Date, hour: u8, minute: u8, second: u8, offset: Offset) -> Self {
         let mut buf = [0u8; Self::CAPACITY];
         let mut cursor = 0usize;

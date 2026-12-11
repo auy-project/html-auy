@@ -432,13 +432,13 @@ impl<'a> OpenGraph<'a> {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Regions {
     /// Cabeçalho do site (`<header>`), emitido antes do `<main>`.
-    pub header: Option<crate::Markup>,
+    header: Option<crate::Markup>,
     /// Conteúdo entre o header e o `<main>`: breadcrumb (`<nav>`), `<aside>`, avisos.
-    pub before_main: Option<crate::Markup>,
+    before_main: Option<crate::Markup>,
     /// Conteúdo entre o `<main>` e o footer: `<aside>`, navegação secundária.
-    pub after_main: Option<crate::Markup>,
+    after_main: Option<crate::Markup>,
     /// Rodapé do site (`<footer>`), emitido depois do `<main>`.
-    pub footer: Option<crate::Markup>,
+    footer: Option<crate::Markup>,
 }
 
 impl Regions {
@@ -520,7 +520,7 @@ pub struct ShellData<'a> {
     pub(crate) regions: Regions,
     pub(crate) skip: Option<crate::msg::Text<'a>>,
     pub(crate) help: Option<crate::Markup>,
-    pub(crate) noscript: Option<crate::Markup>,
+    pub(crate) noscript: Option<crate::msg::Text<'a>>,
     pub(crate) alternates: Vec<Alternate<'a>>,
     pub(crate) open_graph: Option<OpenGraph<'a>>,
     pub(crate) htmx_config: Option<HtmxConfig>,
@@ -620,12 +620,11 @@ impl<'a> ShellData<'a> {
 
     /// Conteúdo de fallback em `<noscript>`, emitido no início do `<body>`.
     ///
-    /// O conteúdo é markup pronto: use-o para uma mensagem ou navegação essencial que funcione
-    /// sem JavaScript. O `<noscript>` fica depois do skip link e da região viva, preservando o
-    /// skip link como primeiro focável.
+    /// O texto é escapado na emissão; use uma mensagem simples, não markup. O `<noscript>` fica
+    /// depois do skip link e da região viva, preservando o skip link como primeiro focável.
     #[must_use]
-    pub fn noscript(mut self, content: crate::Markup) -> Self {
-        self.noscript = Some(content);
+    pub fn noscript(mut self, text: crate::msg::Text<'a>) -> Self {
+        self.noscript = Some(text);
         self
     }
 
@@ -801,7 +800,7 @@ impl Page {
         out.push_str("<div role=\"status\" aria-atomic=\"true\"></div>");
         if let Some(noscript) = &data.noscript {
             out.push_str("<noscript>");
-            out.push_str(noscript.as_str());
+            crate::escape::text(&mut out, noscript.as_str());
             out.push_str("</noscript>");
         }
         if let Some(header) = &data.regions.header {

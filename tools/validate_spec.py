@@ -15,6 +15,9 @@ import re
 import sys
 import tomllib
 from pathlib import Path
+import argparse
+
+from aioa_io import add_json_flag, emit_failure, emit_result, structured_error
 
 CATEGORIES = {
     "flow", "phrasing", "sectioning", "heading", "form",
@@ -102,7 +105,7 @@ def check_doc_counts(data: dict) -> None:
         err("[invariants] vazio: nenhum escopo declarado")
 
 
-def main(path: str) -> int:
+def main(path: str, args: argparse.Namespace | None = None) -> int:
     data = tomllib.loads(Path(path).read_text(encoding="utf-8"))
     els = data.get("element", {})
     schema = data.get("schema")
@@ -114,7 +117,7 @@ def main(path: str) -> int:
         err("[meta] sem spec_version (obrigatório: congelamento por minor)")
     if not els:
         err("nenhum [element.*] declarado")
-        return report()
+        return report(args, path)
 
     names = set(els)
 
@@ -341,18 +344,47 @@ def main(path: str) -> int:
             err(f"elemento estrutural `{name}` ausente")
 
     check_doc_counts(data)
-    return report()
+    return report(args, path)
 
 
-def report() -> int:
-    for line in problems:
-        print(line)
-    for line in warns:
-        print(line)
-    print(f"\n{len(problems)} erro(s), {len(warns)} aviso(s)")
-    return 1 if problems else 0
+def report(args: argparse.Namespace | None = None, spec_path: str = "") -> int:
+    text = "".join(f"{line}\n" for line in problems + warns)
+    text += f"\n{len(problems)} erro(s), {len(warns)} aviso(s)\n"
+    if args is None:
+        sys.stdout.write(text)
+        return 1 if problems else 0
+    error = None
+    if problems:
+        error = structured_error(
+            "spec.invalid",
+            f"{len(problems)} erro(s) em {Path(spec_path).name}",
+            f"python3 tools/validate_spec.py {spec_path}",
+            problems[0],
+        )
+    return emit_result(
+        args,
+        "validate_spec",
+        success=not problems,
+        exit_code=1 if problems else 0,
+        data={"errors": problems, "warnings": warns},
+        error=error,
+        text=text,
+    )
 
 
 if __name__ == "__main__":
     default = Path(__file__).resolve().parent.parent / "spec" / "elements.toml"
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else str(default)))
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_json_flag(parser)
+    parser.add_argument("path", nargs="?", default=str(default))
+    args = parser.parse_args()
+    source = Path(args.path).read_text(encoding="utf-8") if Path(args.path).exists() else ""
+    if not source:
+        problem = structured_error(
+            "io.not_found",
+            f"arquivo não encontrado: {args.path}",
+            f"python3 tools/validate_spec.py {args.path}",
+            "verifique o caminho do spec",
+        )
+        sys.exit(emit_failure(args, "validate_spec", problem, exit_code=3, text=f"ERROR {problem['message']}"))
+    sys.exit(main(args.path, args))

@@ -35,12 +35,21 @@ jobs:
             echo "::error::a feature `audit` vazou para a árvore normal"
             exit 1
           fi
-      - name: tipografia, spec e links
+      - name: tipografia, spec, links e contrato de dados
         run: |
           python3 tools/validate_spec.py
           python3 tools/gen_spec.py --check
           python3 tools/check_links.py
+          python3 tools/data_check.py --spec spec/data.toml --markup tools/fixtures/consumer --js tools/fixtures/consumer
+          python3 tools/check_preview.py --check
+          python3 tools/gen_index.py --check
+          python3 tools/semantic_evidence.py validate
           python3 -m unittest discover -s tools/tests -v
+      - name: AIOA verify
+        run: |
+          ./repo gen --check
+          ./repo index --check
+          ./repo verify module=html-auy --strict
       - name: pacote autocontido do núcleo
         run: cargo package -p html-auy-macros-core --locked
 
@@ -71,6 +80,7 @@ jobs:
           # `typos` fica de fora: dicionário só em inglês, corpus todo em pt-BR (docs/design/21 §7).
           tool: cargo-deny,cargo-machete,cargo-audit
       - run: cargo deny check
+      - run: cd fuzz && cargo deny check
       - run: cargo audit
       - run: cargo machete
 

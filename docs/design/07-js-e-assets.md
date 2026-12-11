@@ -116,7 +116,7 @@ o caminho padrão não tem inline — e uma página cacheável não pode carrega
 
 ```rust
 let g: Graph = seo_graph(&meta);
-ShellData::new(title, heading, lang).schemas(vec![JsonLd::graph(&g)]);
+ShellData::new(title, heading, lang).schemas(vec![JsonLd::try_graph(&g).expect("grafo válido")]);
 // o `Page` emite, no fim do `<head>`: <script type="application/ld+json">{"@context":…,"name":"A\u003cB"}</script>
 ```
 

@@ -1,7 +1,8 @@
 # cargo-deny — políticas de supply chain do html-auy.
 #
 # CI/local falha em advisory, licença fora da lista, wildcard de versão ou fonte não confiável.
-# A allowlist é a mesma do projeto pai (permissivas apenas; MPL só build-only).
+# A allowlist é a mesma do projeto pai (permissivas apenas). MPL-2.0 não é allow global:
+# se uma dependência build-only precisar, entre com exceção nomeada e ADR ligada ao diff.
 
 [advisories]
 version = 2
@@ -22,9 +23,13 @@ allow = [
     "Zlib",
     "BSL-1.0",
     "CC0-1.0",
-    "MPL-2.0",
 ]
 confidence-threshold = 0.8
+
+[[licenses.exceptions]]
+allow = ["NCSA"]
+name = "libfuzzer-sys"
+version = "0.4.13"
 
 [bans]
 multiple-versions = "warn"

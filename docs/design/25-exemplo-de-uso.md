@@ -171,7 +171,7 @@ pub fn solicitacao_form(ctx: &Ctx, f: &FormState) -> Page {
   entre `{ … }` são passados como `Markup` (o mesmo vale para qualquer primitivo do consumidor).
 - `Field::text`/`input`/`textarea`/`select`/`file` derivam `id`, `for`, `aria-describedby` (com os
   `<span>` de ajuda/erro), `aria-invalid`, `required` e o `*` fora do `<label>`. O autor não escreve
-  `aria-*` de campo. `input` cobre os 14 tipos nativos; `file` não emite `value`; `select` devolve
+  `aria-*` de campo. `input` cobre 12 tipos nativos; `color` e `range` são portas tipadas; `file` não emite `value`; `select` devolve
   `None` sem opção selecionável. `autocomplete` só é emitido a partir de um token validado.
 - `Field::checkbox_group`/`radio_group` emitem `<fieldset>`+`<legend>`, ids únicos por opção,
   `name[]` só no checkbox e `aria-describedby`/`aria-invalid`/`aria-required` no grupo; `None` quando

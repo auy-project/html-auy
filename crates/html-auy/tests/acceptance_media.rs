@@ -7,8 +7,8 @@
 
 use html_auy::hint::FetchPriority;
 use html_auy::{
-    Alt, Audio, HeightPx, Img, Lang, MediaPreload, Page, Picture, ShellData, Sizes, Source, Src,
-    SrcSet, Text, Track, Variant, Video, View, WidthPx, html,
+    Alt, Audio, HeightPx, Href, Img, LUrl, Lang, MediaPreload, Page, Picture, ShellData, Sizes,
+    Source, Src, SrcSet, Text, Track, Transcript, Variant, Video, View, WidthPx, html,
 };
 
 struct V(&'static str, u32);
@@ -52,7 +52,7 @@ fn page() -> Page {
     let source = Source::new(srcset, sizes)
         .expect("fonte")
         .media(html_auy::Media::try_new("(min-width: 48em)").expect("media"))
-        .mime(html_auy::AttrVal::new("image/avif"));
+        .mime(html_auy::Mime::AVIF);
     let fallback = Img::new(
         src("/media/hero-640.avif"),
         Alt::new("Frota no pátio"),
@@ -67,9 +67,15 @@ fn page() -> Page {
         .preload(MediaPreload::Metadata)
         .dimensions(WidthPx::new(1280), HeightPx::new(720))
         .fallback(Text::new("Seu navegador não suporta vídeo."));
-    let audio = Audio::new(src("/media/podcast.mp3"))
-        .preload(MediaPreload::None)
-        .fallback(Text::new("Seu navegador não suporta áudio."));
+    let audio = Audio::new(
+        src("/media/podcast.mp3"),
+        Transcript::new(
+            Href::internal(LUrl::new("/media/podcast.txt").expect("rota")),
+            Text::new("Transcrição do podcast"),
+        ),
+    )
+    .preload(MediaPreload::None)
+    .fallback(Text::new("Seu navegador não suporta áudio."));
 
     let view = View::new(html! {
         section {

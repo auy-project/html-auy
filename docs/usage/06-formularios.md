@@ -97,9 +97,9 @@ let email = Field::input(
 );
 ```
 
-`Field::text` é `Field::input(..., InputType::Text, ...)`. `InputType` cobre os 14 tipos nativos:
+`Field::text` é `Field::input(..., InputType::Text, ...)`. `InputType` cobre os 12 tipos nativos que não exigem validação de valor; `color` e `range` usam `Field::color`/`Field::range` com `ColorValue`/`RangeValue`:
 `Text`, `Email`, `Tel`, `Url`, `Search`, `Password`, `Number`, `Date`, `Time`, `DateTimeLocal`,
-`Month`, `Week`, `Color`, `Range`.
+`Month`, `Week`.
 
 O HTML de `Field::text("nome", "Nome", state)` é, em forma canônica:
 

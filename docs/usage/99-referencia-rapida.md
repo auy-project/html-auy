@@ -102,7 +102,7 @@ Não existem `@match`, `@let`, template runtime, `on*`, `<style>` nem `<form>` e
 | campo | `FieldName::new("nome")` |
 | SRI | `Integrity::parse("sha384-…")?` |
 | autocomplete | `Autocomplete::parse("email")?` |
-| JSON-LD | `JsonLd::graph(&graph)` |
+| JSON-LD | `JsonLd::try_graph(&graph)` |
 
 ## Formulários
 
@@ -126,7 +126,7 @@ let field = Field::text(FieldName::new("nome"), M::Name, &state);
 | `Field::text/input/textarea/file/checkbox` | `Markup` |
 | `Field::select` | `Option<Markup>` |
 | `Field::checkbox_group/radio_group` | `Option<Markup>` |
-| `InputType` | 14 tipos nativos |
+| `InputType` | 12 tipos nativos; `ColorValue`/`RangeValue` cobrem `color`/`range` |
 
 `Field` deriva `f-<nome>`, `label for`, `aria-describedby`, `aria-invalid`, `required`. `select` usa
 `SelectOption::selected`; grupos usam `ChoiceOption`.

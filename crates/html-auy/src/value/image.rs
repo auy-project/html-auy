@@ -115,6 +115,19 @@ impl<'a> SrcSet<'a> {
         Self { entries }
     }
 
+    /// Variantes estritamente válidas: falha se alguma tem largura zero ou `src` inválido.
+    #[must_use]
+    pub fn try_from_variants<V: Variant>(variants: &'a [V]) -> Option<Self> {
+        if variants.is_empty()
+            || variants
+                .iter()
+                .any(|variant| variant.width() == 0 || !valid_src(variant.src()))
+        {
+            return None;
+        }
+        Some(Self::from_variants(variants))
+    }
+
     /// `true` quando não há variante aproveitável.
     #[must_use]
     pub const fn is_empty(&self) -> bool {

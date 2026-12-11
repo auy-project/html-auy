@@ -6,8 +6,8 @@
 )]
 
 use html_auy::{
-    AttrVal, Autocomplete, ChoiceOption, Field, FieldName, FieldState, InputType, Msg,
-    SelectOption, Text,
+    AttrVal, Autocomplete, ChoiceOption, ColorValue, Field, FieldName, FieldState, InputType, Msg,
+    RangeValue, SelectOption, Text,
 };
 
 #[derive(Clone, Copy)]
@@ -57,8 +57,6 @@ fn every_input_type_has_a_native_name() {
         (InputType::DateTimeLocal, "datetime-local"),
         (InputType::Month, "month"),
         (InputType::Week, "week"),
-        (InputType::Color, "color"),
-        (InputType::Range, "range"),
     ] {
         let drawn = Field::input(FieldName::new("campo"), M, kind, &state);
         assert!(
@@ -69,6 +67,30 @@ fn every_input_type_has_a_native_name() {
             drawn.as_str()
         );
     }
+}
+
+#[test]
+fn color_and_range_are_typed_ports() {
+    let state = FieldState::new(AttrVal::new("x"));
+    let color = Field::color(
+        FieldName::new("cor"),
+        M,
+        ColorValue::new("#3366cc").expect("cor válida"),
+        &state,
+    );
+    assert!(color.as_str().contains(r#"<input type="color""#));
+    assert!(color.as_str().contains(r#"value="#3366cc""#));
+
+    let range = Field::range(
+        FieldName::new("faixa"),
+        M,
+        RangeValue::stepped(0, 10, 2).expect("intervalo válido"),
+        &state,
+    );
+    assert!(range.as_str().contains(r#"<input type="range""#));
+    assert!(range.as_str().contains(r#"min="0" max="10" step="2""#));
+    assert!(ColorValue::new("url(javascript:alert(1))").is_none());
+    assert!(RangeValue::new(10, 0).is_none());
 }
 
 #[test]

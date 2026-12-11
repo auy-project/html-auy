@@ -2,7 +2,7 @@
 """Verifica que todo link relativo entre documentos existe.
 
 O projeto é documentação primeiro: um link quebrado é um defeito de produto.
-Checa `.md` de `docs/`, da raiz e de `spec/`, ignorando URLs externas, âncoras puras
+Checa `.md` de `docs/`, `spec/`, `examples/`, da raiz e de `MODULE.md`, ignorando URLs externas, âncoras puras
 e code fences (para não confundir exemplo com link real).
 """
 from __future__ import annotations
@@ -10,10 +10,13 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+import argparse
+
+from aioa_io import add_json_flag, emit_result, structured_error
 
 ROOT = Path(__file__).resolve().parent.parent
-SCAN = [ROOT / "docs", ROOT / "spec"]
-ROOT_FILES = ["README.md", "CONTRIBUTING.md"]
+SCAN = [ROOT / "docs", ROOT / "spec", ROOT / "examples"]
+ROOT_FILES = ["README.md", "CONTRIBUTING.md", "MODULE.md", "AGENTS.md", "SKILL.md", "llms.txt"]
 
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 FENCE = re.compile(r"^(```|~~~)")
@@ -27,7 +30,10 @@ def files() -> list[Path]:
     return out
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_json_flag(parser)
+    args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     bad: list[str] = []
     checked = 0
     for f in files():
@@ -48,10 +54,25 @@ def main() -> int:
                 resolved = (f.parent / path).resolve()
                 if not resolved.exists():
                     bad.append(f"{f.relative_to(ROOT)}:{no} -> {target}")
-    for b in bad:
-        print(f"BROKEN {b}")
-    print(f"\n{checked} link(s) relativos verificados, {len(bad)} quebrado(s)")
-    return 1 if bad else 0
+    text = "".join(f"BROKEN {b}\n" for b in bad)
+    text += f"\n{checked} link(s) relativos verificados, {len(bad)} quebrado(s)\n"
+    error = None
+    if bad:
+        error = structured_error(
+            "index.links_broken",
+            f"{len(bad)} link(s) relativos quebrados",
+            "python3 tools/check_links.py",
+            f"corrija o alvo: {bad[0]}",
+        )
+    return emit_result(
+        args,
+        "check_links",
+        success=not bad,
+        exit_code=1 if bad else 0,
+        data={"checked": checked, "broken": len(bad), "details": bad},
+        error=error,
+        text=text,
+    )
 
 
 if __name__ == "__main__":

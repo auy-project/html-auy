@@ -33,7 +33,7 @@ Para ver as quatro versões com CSS de demonstração, use a
 | notícias com data | `Date::new(2026, 11, 5).expect("data fixa")` (data-only) |
 | CSS e JS externos | `Asset::style`/`Asset::script` + `Assets` |
 | descrição e canonical | `description`, `canonical` |
-| JSON-LD | `JsonGraph` + `JsonLd::graph` |
+| JSON-LD | `JsonGraph` + `JsonLd::try_graph` |
 | rodapé com segunda navegação | `Regions::footer` + `Label::text` |
 | quatro locales e catálogo | `Message { locale, key }` + `Msg` + `Lang` |
 | seletor de idioma | `language_switch` com `nav` nomeado, `hreflang`, `rel="alternate"` e `aria-current` |
@@ -62,7 +62,7 @@ fn page(locale: Locale) -> Page {
     .alternates(alternates())
     .skip(Message::text(locale, Key::Skip))
     .assets(assets())
-    .schemas(vec![JsonLd::graph(&GovernmentOrganization)])
+    .schemas(vec![JsonLd::try_graph(&GovernmentOrganization).expect("grafo válido")])
     .regions(regions);
 
     Page::new(&data, View::new(main))

@@ -67,14 +67,14 @@ primitivos, garantidos pelo catálogo de `Msg`.
 
 ## 3. Primitivos (o que o dev não escreve)
 
-**Estado:** entregues `Page`, `View`, `Form`, `Field::text`, `Field::input` (todos os 14 tipos nativos),
+**Estado:** entregues `Page`, `View`, `Form`, `Field::text`, `Field::input` (12 tipos nativos sem validação extra), `Field::color` e `Field::range` (portas tipadas),
 `Field::textarea`, `Field::select`, `Field::file`, `Field::checkbox`, `Field::checkbox_group`,
 `Field::radio_group` e `autocomplete` validado; `Img`, `Picture`, `Video`, `Audio`, `Track` e `Transcript` vivem em
 `media`. As demais linhas desta tabela seguem o catálogo pós-MVP; a coluna “Emite” é o contrato delas.
 
 | Primitivo | Emite |
 |---|---|
-| `Field::text/input/textarea/select/file` | `<label for>`, `id`, `aria-describedby` com os `<span>` de ajuda/erro, `aria-invalid`, `required` e o `*` fora do `<label>`; `input` cobre os 14 tipos nativos; `file` não emite `value` e aceita `accept`/`multiple`; `autocomplete` só sai de um `Autocomplete` validado; `select` com opções como dado (`selected`/`disabled`) e `None` sem opção selecionável |
+| `Field::text/input/textarea/select/file/color/range` | `<label for>`, `id`, `aria-describedby` com os `<span>` de ajuda/erro, `aria-invalid`, `required` e o `*` fora do `<label>`; `input` cobre 12 tipos nativos, enquanto `color` e `range` exigem `ColorValue`/`RangeValue`; `file` não emite `value` e aceita `accept`/`multiple`; `autocomplete` só sai de um `Autocomplete` validado; `select` com opções como dado (`selected`/`disabled`) e `None` sem opção selecionável |
 | `Field::checkbox`/`checkbox_group`/`radio_group` | `<fieldset>`+`<legend>`, ids `f-<nome>-<índice>`, `name[]` só em checkbox, `aria-describedby`/`aria-invalid`/`aria-required` no grupo e `checked`/`disabled` por opção; `None` quando todas as opções estão `disabled` |
 | `Dialog` | `<dialog>`, `aria-labelledby` com id gerado, botão de fechar com nome, foco inicial |
 | `Table` | `<caption>`, `<th scope>`, agrupamento `thead/tbody` |

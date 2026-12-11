@@ -86,7 +86,7 @@ class DataCheckTest(unittest.TestCase):
 
     def test_missing_path_is_an_error(self) -> None:
         result = run("--markup", str(ROOT / "nao-existe.html"))
-        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.returncode, 3)
         self.assertIn("ERROR", result.stdout)
 
     def test_output_is_deterministic(self) -> None:

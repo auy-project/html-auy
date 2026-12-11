@@ -3,6 +3,8 @@
 > `html-auy` is a typed HTML vocabulary for Rust: compile-time attribute validation, context-aware escaping, deterministic bytes, and accessibility by construction. HTML is the artifact, not a projection of a reactive tree.
 
 Version `0.2.0`. Rust 1.92+ (edition 2024). `#![no_std]` + `alloc`. No framework, HTTP, router, runtime, or embedded JavaScript. The public crate is `html-auy`; the `html!` macro is implemented by `html-auy-macros` and `html-auy-macros-core`.
+Canonical machine contract: [`MODULE.md`](MODULE.md). Single machine surface: `./repo ctx module=html-auy --brief`, `./repo test module=html-auy`, `./repo verify module=html-auy --strict`, `./repo gen --check`, `./repo index --check`. `MODULE.md` wins over this index.
+
 
 ## Canonical facts
 
@@ -19,6 +21,8 @@ Version `0.2.0`. Rust 1.92+ (edition 2024). `#![no_std]` + `alloc`. No framework
 - `Form::open` is the only way to emit `<form>`; CSRF lives in `Method::Post/…`.
 - HTML output is canonical: attribute order, class order, `srcset` order, and asset order are deterministic.
 - Accessibility is an API property where possible: missing `alt`, missing control name, invalid nesting, and missing CSRF do not compile; document-wide issues are `audit` tests.
+- `SemanticNode` is the single source of meaning: `semantic`, `json`, `summary`, `trace`, `visual`, `voice`, `cli`, and `telemetry` are projections of one node; there is no parallel `a11y` channel.
+- `index.json` is derived from all `MODULE.md` files and compared by `manifestsHash`; generated tables, preview, and index are checked by `./repo gen --check` and `./repo index --check`.
 
 ## Quick start
 
@@ -83,7 +87,7 @@ typed data -> html! / primitives -> Markup -> View -> Page -> bytes
 - Values: `Text`, `AttrVal`, `Href`, `LUrl`, `ExternalUrl`, `Fragment`, `MailAddr`, `PhoneNumber`, `Src`, `SrcSet`, `Sizes`, `Alt`, `WidthPx`, `HeightPx`, `Date`, `Timestamp`, `DateTimeValue`, `Offset`, `Lang`, `Dir`, `Label`, `Id`, `FieldName`, `Class`, `ClassList`, `Tone`, `Media`, `Integrity`, `Autocomplete`, `JsonLd`.
 - Forms: `Form`, `Action`, `CsrfToken`, `Method`, `Field`, `FieldState`, `InputType`, `SelectOption`, `ChoiceOption`.
 - Media: `Img`, `Picture`, `Source`, `Video`, `Audio`, `Track`, `TrackKind`, `Transcript`, `Loading`, `MediaPreload`.
-- Optional: `audit::check`, `audit::Finding`.
+- Semantic contract: `SemanticNode`, `SemanticNature`, `SemanticStatus`, `SemanticAlternative`, `ProjectionKind`, `html_auy::semantic::SemanticError`; `ProjectionKind::ALL` is exhaustive.
 
 ## `html!` essentials
 
@@ -110,6 +114,7 @@ typed data -> html! / primitives -> Markup -> View -> Page -> bytes
 - N3: removed by design; no advisory lints.
 - N4: `audit::check` over the final HTML, behind `feature = "audit"`.
 - N5: consumer browser gates (`axe`, `sniffCSS`, keyboard/e2e) for computed style, contrast, target size, focus order, and interaction.
+- AIOA gates `semantic.contract`, `semantic.exhaustive`, `evidence.semantic`, and `agent.measure` are reported in `repo verify`; pending human sampling and absent agent measurements are `skip`, never approvals.
 - Invariant scopes: `block` (59), `type` (4), `output` (8).
 - The macro never sees another fragment; document-wide invariants belong to `audit`.
 
@@ -167,7 +172,7 @@ typed data -> html! / primitives -> Markup -> View -> Page -> bytes
 
 - `Form::open(action, method, children)`; `Post` requires `CsrfToken`; `Put`/`Patch`/`Delete` emit `_method`.
 - `Field::text/input/textarea/select/file/checkbox/checkbox_group/radio_group`.
-- `input` supports the 14 native types; `Field::file` never emits `value`.
+- `input` supports the 12 native types whose values need no typed validator; `Field::color` and `Field::range` are the typed ports for the other two; `Field::file` never emits `value`.
 - `Field::select` returns `None` when no option is selectable.
 - `Img` requires `Src`, `Alt`, `WidthPx`, and `HeightPx`; responsive images require `SrcSet` + `Sizes`.
 - `Picture` orders `source` before the fallback `img`.
@@ -197,7 +202,11 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 python3 tools/gen_spec.py --check
 python3 tools/validate_spec.py
 python3 tools/check_links.py
-```
+python3 tools/check_preview.py --check
+python3 tools/gen_index.py --check
+python3 tools/semantic_evidence.py validate
+python3 -m unittest discover -s tools/tests
+./repo verify module=html-auy --strict
 
 ## Docs
 
@@ -217,6 +226,7 @@ python3 tools/check_links.py
 - [Implementation map](https://github.com/st-all-one/html-auy/blob/main/docs/design/21-implementacao.md)
 - [Accessibility and CSS boundary](https://github.com/st-all-one/html-auy/blob/main/docs/design/23-acessibilidade-e-css.md)
 - [Full LLM context](https://github.com/st-all-one/html-auy/blob/main/llms-full.txt)
+- [Universal product and gates](https://github.com/st-all-one/html-auy/blob/main/docs/design/29-semantica-e-gates.md)
 
 ## LLM rules
 

@@ -1,7 +1,7 @@
 # Preview do portal
 
 Artefato de visualização do exemplo
-[`portal_governamental.rs`](../portal_governamental.rs).
+[`portal_governamental.rs`](../../crates/html-auy/examples/portal_governamental.rs).
 
 | Arquivo | Locale |
 |---|---|

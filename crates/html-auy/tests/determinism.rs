@@ -1,6 +1,6 @@
 //! Determinismo: mesmos dados ⇒ mesmos bytes, independentemente de como o fonte está escrito.
 
-use html_auy::{Class, LUrl, Markup, MediaPath, Render, Text, Tone, html};
+use html_auy::{Class, LUrl, MediaPath, Text, Tone, html};
 
 /// Um bloco renderizado duas vezes devolve os mesmos bytes.
 #[test]
@@ -92,22 +92,12 @@ fn no_forbidden_attribute_shape() {
     assert!(!drawn.contains(" on"), "handler inline em {drawn}");
 }
 
-/// `Render` de um tipo do consumidor mantém o escape de texto.
+/// Texto do consumidor escapado pelo macro (o sink `Render` é selado).
 #[test]
-fn custom_render_is_escaped() {
-    struct Warning<'a>(&'a str);
-
-    impl Render for Warning<'_> {
-        fn render_to(&self, out: &mut String) {
-            out.push_str("<p class=\"warning\">");
-            html_auy::escape::text(out, self.0);
-            out.push_str("</p>");
-        }
-    }
-
-    let markup = Markup::from_render(&Warning("atenção <agora>"));
+fn custom_text_is_escaped() {
+    let drawn = html! { p class="warning" { (Text::new("atenção <agora>")) } };
     assert_eq!(
-        markup.as_str(),
+        drawn.as_str(),
         "<p class=\"warning\">atenção &lt;agora&gt;</p>"
     );
 }

@@ -3,23 +3,28 @@
 mod autocomplete;
 mod class;
 mod image;
+mod input_value;
 mod integrity;
 mod jsonld;
 mod lang;
 mod media;
+mod mime;
 mod text;
 mod timestamp;
 pub(crate) mod url;
+use crate::sealed::Sealed;
 
 use alloc::string::String;
 
 pub use autocomplete::Autocomplete;
 pub use class::{Class, ClassList, ClassToken, Tone};
 pub use image::{Alt, HeightPx, Sizes, SrcSet, Variant, WidthPx};
+pub use input_value::{ColorValue, RangeValue};
 pub use integrity::Integrity;
-pub use jsonld::{JsonGraph, JsonLd};
+pub use jsonld::{JsonGraph, JsonGraphError, JsonLd};
 pub use lang::{Dir, Hreflang, Lang};
 pub use media::Media;
+pub use mime::{Mime, MimeError};
 pub use text::{AttrVal, FieldName, Id, Label};
 pub use timestamp::{Date, DateTimeValue, Offset, Timestamp};
 pub(crate) use url::valid_path;
@@ -31,9 +36,9 @@ use crate::numeric;
 
 /// Escreve o valor de um atributo **já escapado**, sem aspas.
 ///
-/// Implementar este trait é assumir a responsabilidade pelo escape; por isso `&str` e `String`
-/// **não** o implementam: string livre entra por [`Text`]/[`AttrVal`], que escapam.
-pub trait AttrValue {
+/// O trait é selado: `&str` e `String` não o implementam e nenhum consumidor abre um sink cru.
+/// Texto livre entra por [`Text`]/[`AttrVal`], que escapam na emissão.
+pub trait AttrValue: Sealed {
     /// Escreve o valor escapado em `out`.
     fn write_attr(&self, out: &mut String);
 
@@ -43,10 +48,11 @@ pub trait AttrValue {
     }
 }
 
-/// Implementa [`AttrValue`] para um tipo que já garante o próprio vocabulário.
+/// Implementa [`AttrValue`] para um tipo que já garante o próprio vocabulário, fechando o sink.
 macro_rules! attr_value_via_escape {
     ($($ty:ty),+ $(,)?) => {
         $(
+            impl Sealed for $ty {}
             impl AttrValue for $ty {
                 fn write_attr(&self, out: &mut String) {
                     escape::attr(out, self.as_str());
@@ -71,6 +77,7 @@ attr_value_via_escape!(
     Autocomplete<'_>,
 );
 
+impl Sealed for Class {}
 impl AttrValue for Class {
     fn write_attr(&self, out: &mut String) {
         let mut tokens = self.tokens().iter();
@@ -88,6 +95,7 @@ impl AttrValue for Class {
     }
 }
 
+impl Sealed for ClassList {}
 impl AttrValue for ClassList {
     fn write_attr(&self, out: &mut String) {
         let mut tokens = self.tokens().iter();
@@ -105,6 +113,7 @@ impl AttrValue for ClassList {
     }
 }
 
+impl Sealed for SrcSet<'_> {}
 impl AttrValue for SrcSet<'_> {
     fn write_attr(&self, out: &mut String) {
         let mut entries = self.entries().iter();
@@ -125,24 +134,28 @@ fn write_srcset_entry(out: &mut String, width: u32, src: &str) {
     out.push('w');
 }
 
+impl Sealed for Alt<'_> {}
 impl AttrValue for Alt<'_> {
     fn write_attr(&self, out: &mut String) {
         escape::attr(out, self.as_str());
     }
 }
 
+impl Sealed for Href<'_> {}
 impl AttrValue for Href<'_> {
     fn write_attr(&self, out: &mut String) {
         self.write_href(out);
     }
 }
 
+impl Sealed for WidthPx {}
 impl AttrValue for WidthPx {
     fn write_attr(&self, out: &mut String) {
         numeric::write_u64(out, u64::from(self.get()));
     }
 }
 
+impl Sealed for HeightPx {}
 impl AttrValue for HeightPx {
     fn write_attr(&self, out: &mut String) {
         numeric::write_u64(out, u64::from(self.get()));
@@ -152,6 +165,7 @@ impl AttrValue for HeightPx {
 macro_rules! attr_value_unsigned {
     ($($ty:ty),+ $(,)?) => {
         $(
+            impl Sealed for $ty {}
             impl AttrValue for $ty {
                 fn write_attr(&self, out: &mut String) {
                     numeric::write_u64(out, u64::from(*self));
@@ -164,6 +178,7 @@ macro_rules! attr_value_unsigned {
 macro_rules! attr_value_signed {
     ($($ty:ty),+ $(,)?) => {
         $(
+            impl Sealed for $ty {}
             impl AttrValue for $ty {
                 fn write_attr(&self, out: &mut String) {
                     numeric::write_i64(out, i64::from(*self));

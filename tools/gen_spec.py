@@ -21,6 +21,9 @@ import difflib
 import sys
 import tomllib
 from pathlib import Path
+import argparse
+
+from aioa_io import add_json_flag, emit_failure, emit_result, structured_error
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = ROOT / "spec" / "elements.toml"
@@ -466,53 +469,82 @@ def generate(data: dict) -> str:
     return "".join(out)
 
 
-def main(argv: list[str]) -> int:
-    check = "--check" in argv
-    show = "--stdout" in argv
-    spec_path = SPEC
-    out_paths = list(TABLES)
-    index = 0
-    while index < len(argv):
-        arg = argv[index]
-        if arg in ("--spec", "--out") and index + 1 < len(argv):
-            target = Path(argv[index + 1])
-            if arg == "--spec":
-                spec_path = target
-            else:
-                out_paths = [target]
-            index += 1
-        index += 1
+def main(argv: list[str], args: argparse.Namespace | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_json_flag(parser)
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--stdout", action="store_true")
+    parser.add_argument("--spec", default=str(SPEC))
+    parser.add_argument("--out", action="append", default=[])
+    if args is None:
+        args = parser.parse_args(argv)
+    check = args.check
+    show = args.stdout
+    spec_path = Path(args.spec)
+    out_paths = [Path(p) for p in args.out] or list(TABLES)
     try:
         data = tomllib.loads(spec_path.read_text(encoding="utf-8"))
         text = generate(data)
+    except FileNotFoundError:
+        error = structured_error(
+            "io.not_found",
+            f"arquivo não encontrado: {spec_path}",
+            "python3 tools/gen_spec.py --check",
+            "verifique o caminho do spec",
+        )
+        return emit_failure(args, "gen_spec", error, exit_code=3, text=f"ERROR {error['message']}")
     except (SpecError, tomllib.TOMLDecodeError) as exc:
-        print(f"ERROR {exc}", file=sys.stderr)
-        return 1
+        error = structured_error(
+            "spec.invalid",
+            str(exc),
+            "python3 tools/gen_spec.py --check",
+            "corrija spec/elements.toml",
+        )
+        return emit_failure(args, "gen_spec", error, exit_code=8, text=f"ERROR {exc}")
 
     if show:
         sys.stdout.write(text)
         return 0
     if check:
+        diffs: list[str] = []
         for out_path in out_paths:
             current = out_path.read_text(encoding="utf-8") if out_path.exists() else ""
             if current == text:
                 continue
-            diff = difflib.unified_diff(
-                current.splitlines(),
-                text.splitlines(),
-                fromfile=str(out_path),
-                tofile=f"{out_path} (gerado)",
-                lineterm="",
+            diffs.append("\n".join(difflib.unified_diff(
+                current.splitlines(), text.splitlines(),
+                fromfile=str(out_path), tofile=f"{out_path} (gerado)", lineterm="",
+            )))
+            sys.stderr.write(diffs[-1] + "\n")
+        error = None
+        if diffs:
+            error = structured_error(
+                "gen.stale",
+                f"{len(diffs)} tabela(s) divergente(s) de {spec_path.name}",
+                "python3 tools/gen_spec.py",
+                diffs[0].splitlines()[0] if diffs[0].splitlines() else "regenere a tabela",
             )
-            print("\n".join(diff), file=sys.stderr)
-            return 1
-        print(f"ok {len(out_paths)} tabela(s) em dia com {spec_path.name}")
-        return 0
+        return emit_result(
+            args,
+            "gen_spec",
+            success=not diffs,
+            exit_code=1 if diffs else 0,
+            data={"checked": len(out_paths), "stale": len(diffs)},
+            error=error,
+            text=f"ok {len(out_paths)} tabela(s) em dia com {spec_path.name}\n" if not diffs else "",
+        )
 
     for out_path in out_paths:
         out_path.write_text(text, encoding="utf-8")
-        print(f"escrito {out_path}")
-    return 0
+    written = "".join(f"escrito {p}\n" for p in out_paths)
+    return emit_result(
+        args,
+        "gen_spec",
+        success=True,
+        exit_code=0,
+        data={"written": [str(p) for p in out_paths]},
+        text=written,
+    )
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

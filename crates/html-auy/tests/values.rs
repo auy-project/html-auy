@@ -348,9 +348,13 @@ fn id_and_field_name_normalize() {
     assert_eq!(Id::new("--x--").as_str(), "x");
     assert_eq!(Id::new("").as_str(), "id");
     assert_eq!(Id::new("not$ciado").as_str(), "not-ciado");
+    assert_eq!(Id::new("1x").as_str(), "_1x");
+    assert_eq!(Id::new(&"a".repeat(65)).as_str().len(), 64);
     assert_eq!(Id::try_new("main").unwrap().as_str(), "main");
     assert!(Id::try_new("").is_none());
     assert!(Id::try_new("a b").is_none());
+    assert!(Id::try_new("1x").is_none());
+    assert!(Id::try_new(&"a".repeat(65)).is_none());
 
     assert_eq!(FieldName::new("email").as_str(), "email");
     assert_eq!(
@@ -358,6 +362,7 @@ fn id_and_field_name_normalize() {
         "sections[0][campo]"
     );
     assert_eq!(FieldName::new("").as_str(), "field");
+    assert_eq!(FieldName::new(&"a".repeat(65)).as_str().len(), 64);
 
     let mut out = String::new();
     FieldName::new("sections[0][campo]").id_into(&mut out);
@@ -367,7 +372,6 @@ fn id_and_field_name_normalize() {
     FieldName::new("email").id_into(&mut plain);
     assert_eq!(plain, "f-email");
 }
-
 #[test]
 fn dimensions_saturate() {
     assert_eq!(WidthPx::new(0).get(), 1);
@@ -468,14 +472,15 @@ fn timestamp_formats_rfc3339() {
 struct Graph;
 
 impl JsonGraph for Graph {
-    fn write_json(&self, out: &mut String) {
+    fn write_json(&self, out: &mut String) -> Result<(), html_auy::JsonGraphError> {
         out.push_str(r#"{"@context":"https://schema.org","name":"</script><b>x</b>"}"#);
+        Ok(())
     }
 }
 
 #[test]
 fn jsonld_escapes_at_construction() {
-    let json = JsonLd::graph(&Graph);
+    let json = JsonLd::try_graph(&Graph).expect("grafo válido");
     assert!(!json.as_str().contains('<'));
     assert!(json.as_str().contains("\\u003c"));
     let rendered = json.render();

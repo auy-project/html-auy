@@ -17,8 +17,9 @@ impl Msg for M {
 struct Graph;
 
 impl JsonGraph for Graph {
-    fn write_json(&self, out: &mut String) {
+    fn write_json(&self, out: &mut String) -> Result<(), html_auy::JsonGraphError> {
         out.push_str(r#"{"@type":"WebSite"}"#);
+        Ok(())
     }
 }
 
@@ -35,9 +36,9 @@ fn lang() -> Lang {
     reason = "auxiliar de teste: entradas fixas e válidas"
 )]
 fn shell() -> ShellData<'static> {
-    let mut regions = Regions::new();
-    regions.header = Some(html! { header { (Text::new("topo")) } });
-    regions.footer = Some(html! { footer { (Text::new("base")) } });
+    let regions = Regions::new()
+        .header(html! { header { (Text::new("topo")) } })
+        .footer(html! { footer { (Text::new("base")) } });
     ShellData::new(
         Text::new("Notícias — exemplo"),
         Text::new("Notícias"),
@@ -46,7 +47,7 @@ fn shell() -> ShellData<'static> {
     .description(Text::new("as últimas"))
     .canonical(ExternalUrl::parse("https://example.com/noticias").expect("URL absoluta"))
     .dir(Dir::Ltr)
-    .schemas(vec![JsonLd::graph(&Graph)])
+    .schemas(vec![JsonLd::try_graph(&Graph).expect("grafo válido")])
     .assets(
         [
             Asset::style("/assets/a.css").expect("css"),
@@ -128,8 +129,7 @@ fn regions_and_modals_keep_order() {
 
 #[test]
 fn help_slot_is_fixed_between_header_and_main() {
-    let mut regions = Regions::new();
-    regions.header = Some(html! { header { (Text::new("topo")) } });
+    let regions = Regions::new().header(html! { header { (Text::new("topo")) } });
     let data = ShellData::new(Text::new("Ajuda"), Text::new("Ajuda"), lang())
         .regions(regions)
         .help(html! { p { (Text::new("ajuda consistente")) } });
@@ -144,12 +144,11 @@ fn help_slot_is_fixed_between_header_and_main() {
 
 #[test]
 fn region_slots_bracket_main() {
-    let mut regions = Regions::new();
-    regions.header = Some(html! { header { (Text::new("topo")) } });
-    regions.before_main =
-        Some(html! { nav aria_label=(html_auy::Label::text(M)) { (Text::new("trilha")) } });
-    regions.after_main = Some(html! { aside { (Text::new("lateral")) } });
-    regions.footer = Some(html! { footer { (Text::new("base")) } });
+    let regions = Regions::new()
+        .header(html! { header { (Text::new("topo")) } })
+        .before_main(html! { nav aria_label=(html_auy::Label::text(M)) { (Text::new("trilha")) } })
+        .after_main(html! { aside { (Text::new("lateral")) } })
+        .footer(html! { footer { (Text::new("base")) } });
     let data = ShellData::new(
         Text::new("Notícias — exemplo"),
         Text::new("Notícias"),
@@ -175,7 +174,7 @@ fn region_slots_bracket_main() {
 fn noscript_keeps_skip_link_first_and_precedes_header() {
     let data = shell()
         .skip(Text::new("Pular para o conteúdo"))
-        .noscript(html! { p { (Text::new("ative o JavaScript")) } });
+        .noscript(Text::new("ative o JavaScript"));
     let page = Page::new(&data, View::new(html! { p { (Text::new("corpo")) } }));
     let s = page.markup().as_str();
     let skip = s.find("class=\"skip-link\"").expect("skip link");
@@ -186,7 +185,7 @@ fn noscript_keeps_skip_link_first_and_precedes_header() {
         skip < status && status < noscript && noscript < header,
         "{s}"
     );
-    assert!(s.contains("<noscript><p>ative o JavaScript</p></noscript>"));
+    assert!(s.contains("<noscript>ative o JavaScript</noscript>"));
 }
 
 #[test]
@@ -238,6 +237,20 @@ fn data_attr_rejects_invalid_names() {
     assert!(DataAttr::new("bs-theme", "dark").is_none());
     assert!(DataAttr::new("data-BS", "dark").is_none());
     assert!(DataAttr::new("data-bs-theme", "dark").is_some());
+}
+
+#[test]
+fn data_attr_value_is_escaped() {
+    let attr = DataAttr::new("data-note", "\"<x>&").expect("data-*");
+    let data = ShellData::new(Text::new("Título"), Text::new("Título"), lang())
+        .html_attributes(RootAttributes::new().data(attr));
+    let drawn = Page::new(&data, View::new(html! { p { (Text::new("x")) } }));
+    assert!(
+        drawn
+            .markup()
+            .as_str()
+            .contains("data-note=\"&quot;&lt;x&gt;&amp;\"")
+    );
 }
 
 #[test]

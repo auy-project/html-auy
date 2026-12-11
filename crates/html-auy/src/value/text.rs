@@ -83,15 +83,19 @@ impl<'a> Id<'a> {
     /// Normaliza `value` para um id válido (nunca falha).
     #[must_use]
     pub fn new(value: &'a str) -> Self {
-        Self(normalize(value, is_id_char, "id"))
+        Self(normalize(value, is_id_char, "id", true))
     }
 
     /// `Some` só quando `value` já é um id válido (nada a normalizar).
     #[must_use]
     pub fn try_new(value: &'a str) -> Option<Self> {
         let valid = !value.is_empty()
+            && value.len() <= 64
             && value.chars().all(is_id_char)
-            && !value.starts_with('-')
+            && value
+                .as_bytes()
+                .first()
+                .is_some_and(u8::is_ascii_alphabetic)
             && !value.ends_with('-');
         if valid {
             Some(Self(Cow::Borrowed(value)))
@@ -115,14 +119,16 @@ impl<'a> FieldName<'a> {
     /// Normaliza `value` para um nome de campo válido (nunca falha).
     #[must_use]
     pub fn new(value: &'a str) -> Self {
-        Self(normalize(value, is_field_char, "field"))
+        Self(normalize(value, is_field_char, "field", false))
     }
 
     /// `Some` só quando `value` já é um nome de campo válido.
     #[must_use]
     pub fn try_new(value: &'a str) -> Option<Self> {
-        let valid =
-            !value.is_empty() && value.chars().all(is_field_char) && !value.starts_with('-');
+        let valid = !value.is_empty()
+            && value.len() <= 64
+            && value.chars().all(is_field_char)
+            && !value.starts_with('-');
         if valid {
             Some(Self(Cow::Borrowed(value)))
         } else {
@@ -157,24 +163,48 @@ fn normalize<'a>(
     value: &'a str,
     allowed: fn(char) -> bool,
     fallback: &'static str,
+    leading_alpha: bool,
 ) -> Cow<'a, str> {
     let already_valid = !value.is_empty()
+        && value.len() <= 64
         && value.chars().all(allowed)
+        && (!leading_alpha
+            || value
+                .as_bytes()
+                .first()
+                .is_some_and(u8::is_ascii_alphabetic))
         && !value.starts_with('-')
         && !value.ends_with('-');
     if already_valid {
         return Cow::Borrowed(value);
     }
-    let mut owned = String::with_capacity(value.len());
+    let mut owned = String::with_capacity(value.len().min(64));
     for ch in value.chars() {
+        if owned.len() >= 64 {
+            break;
+        }
         owned.push(if allowed(ch) { ch } else { '-' });
     }
     let trimmed = owned.trim_matches('-');
     if trimmed.is_empty() {
-        Cow::Owned(String::from(fallback))
-    } else {
-        Cow::Owned(String::from(trimmed))
+        return Cow::Owned(String::from(fallback));
     }
+    let mut normalized = String::from(trimmed);
+    if leading_alpha
+        && !normalized
+            .as_bytes()
+            .first()
+            .is_some_and(u8::is_ascii_alphabetic)
+    {
+        while normalized.len() >= 64 {
+            normalized.pop();
+        }
+        while normalized.ends_with('-') {
+            normalized.pop();
+        }
+        normalized.insert(0, '_');
+    }
+    Cow::Owned(normalized)
 }
 
 /// Anexa `value` como slug: o que não é alfanumérico/\vira um único `-`, sem pontas.

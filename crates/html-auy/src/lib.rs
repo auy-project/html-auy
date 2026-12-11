@@ -12,21 +12,11 @@
 //!   consumidor liga a feature.
 //!
 //! ```
-//! use html_auy::{escape, Markup, Render};
+//! use html_auy::{html, msg::Text};
 //!
-//! struct Warning<'a>(&'a str);
-//!
-//! impl Render for Warning<'_> {
-//!     const SIZE_HINT: usize = 48;
-//!
-//!     fn render_to(&self, out: &mut String) {
-//!         out.push_str(r#"<p class="warning">"#);
-//!         escape::text(out, self.0);
-//!         out.push_str("</p>");
-//!     }
-//! }
-//!
-//! let markup = Markup::from_render(&Warning("atenção <agora>"));
+//! let markup = html! {
+//!     p class="warning" { (Text::new("atenção <agora>")) }
+//! };
 //! assert_eq!(markup.as_str(), r#"<p class="warning">atenção &lt;agora&gt;</p>"#);
 //! ```
 
@@ -56,6 +46,8 @@ mod msg;
 pub(crate) mod numeric;
 pub mod prelude;
 pub mod response;
+mod sealed;
+pub mod semantic;
 pub mod shell;
 pub mod spec;
 pub mod value;
@@ -64,23 +56,30 @@ pub mod view;
 pub use field::{ChoiceOption, Field, FieldState, InputType, SelectOption};
 pub use form::{Action, CsrfToken, Form, Method, SubmitKey};
 pub use hint::{
-    CrossOrigin, FetchPriority, Hint, ImagePreload, Preload, PreloadAs, ReferrerPolicy,
+    CrossOrigin, FetchPriority, Hint, ImagePreload, LegacyReferrerPolicy, Preload, PreloadAs,
+    ReferrerPolicy,
 };
 pub use html_auy_macros::{Msg, html};
 pub use markup::{Markup, Render};
 pub use media::{
-    Audio, Img, Loading, MediaPreload, Picture, Source, Track, TrackKind, Transcript, Video,
+    Audio, Controls, CustomControls, Img, Loading, MediaPreload, Picture, Source, Track, TrackKind,
+    Transcript, Video,
 };
 pub use msg::{Msg, Text};
 pub use response::{MainSwap, Partial, RegionUpdate, RequestClass, Swap, Sync};
+pub use semantic::{
+    ProjectionKind, SemanticAlternative, SemanticError, SemanticNature, SemanticNode,
+    SemanticStatus,
+};
 pub use shell::{
     Alternate, Asset, AssetKind, Assets, DataAttr, HtmxConfig, OpenGraph, OpenGraphKind, Page,
     Regions, RootAttributes, ShellData,
 };
 pub use value::{
-    Alt, AttrVal, AttrValue, Autocomplete, Class, ClassList, ClassToken, Date, DateTimeValue, Dir,
-    ExternalUrl, FieldName, Fragment, HeightPx, Href, Hreflang, Id, Integrity, JsonGraph, JsonLd,
-    LUrl, Label, Lang, MailAddr, Media, MediaPath, Offset, PhoneNumber, Sizes, Src, SrcSet,
-    Timestamp, Tone, Variant, WidthPx,
+    Alt, AttrVal, AttrValue, Autocomplete, Class, ClassList, ClassToken, ColorValue, Date,
+    DateTimeValue, Dir, ExternalUrl, FieldName, Fragment, HeightPx, Href, Hreflang, Id, Integrity,
+    JsonGraph, JsonGraphError, JsonLd, LUrl, Label, Lang, MailAddr, Media, MediaPath, Mime,
+    MimeError, Offset, PhoneNumber, RangeValue, Sizes, Src, SrcSet, Timestamp, Tone, Variant,
+    WidthPx,
 };
 pub use view::View;

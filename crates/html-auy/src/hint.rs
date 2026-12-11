@@ -123,19 +123,16 @@ impl CrossOrigin {
     }
 }
 
-/// Política de referrer (`referrerpolicy`) aceita em `link`.
+/// Política de referrer restritiva: nunca vaza a URL completa para origens externas.
 ///
-/// `unsafe-url` fica de fora: vaza a URL completa para origens de terceiros.
+/// As políticas legadas, que podem vazar caminho/query, ficam em [`LegacyReferrerPolicy`] e
+/// exigem conversão explícita — o padrão é sempre restritivo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ReferrerPolicy {
     /// `no-referrer`.
     NoReferrer,
-    /// `no-referrer-when-downgrade`.
-    NoReferrerWhenDowngrade,
     /// `origin`.
     Origin,
-    /// `origin-when-cross-origin`.
-    OriginWhenCrossOrigin,
     /// `same-origin`.
     SameOrigin,
     /// `strict-origin`.
@@ -145,18 +142,48 @@ pub enum ReferrerPolicy {
 }
 
 impl ReferrerPolicy {
+    /// Política padrão: `strict-origin-when-cross-origin`.
+    pub const DEFAULT: Self = Self::StrictOriginWhenCrossOrigin;
+
     /// O valor do atributo `referrerpolicy`.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::NoReferrer => "no-referrer",
-            Self::NoReferrerWhenDowngrade => "no-referrer-when-downgrade",
             Self::Origin => "origin",
-            Self::OriginWhenCrossOrigin => "origin-when-cross-origin",
             Self::SameOrigin => "same-origin",
             Self::StrictOrigin => "strict-origin",
             Self::StrictOriginWhenCrossOrigin => "strict-origin-when-cross-origin",
         }
+    }
+}
+
+/// Políticas legadas de `referrerpolicy`, com risco de vazamento em origem cruzada.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum LegacyReferrerPolicy {
+    /// `no-referrer-when-downgrade`.
+    NoReferrerWhenDowngrade,
+    /// `origin-when-cross-origin`.
+    OriginWhenCrossOrigin,
+    /// `unsafe-url` (vaza URL completa): use somente com consentimento explícito.
+    UnsafeUrl,
+}
+
+impl LegacyReferrerPolicy {
+    /// O valor do atributo `referrerpolicy`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::NoReferrerWhenDowngrade => "no-referrer-when-downgrade",
+            Self::OriginWhenCrossOrigin => "origin-when-cross-origin",
+            Self::UnsafeUrl => "unsafe-url",
+        }
+    }
+}
+
+impl From<LegacyReferrerPolicy> for ReferrerPolicy {
+    fn from(_legacy: LegacyReferrerPolicy) -> Self {
+        ReferrerPolicy::DEFAULT
     }
 }
 

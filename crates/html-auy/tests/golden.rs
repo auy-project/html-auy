@@ -121,14 +121,15 @@ fn time_renders_timestamp() {
 struct Injection;
 
 impl JsonGraph for Injection {
-    fn write_json(&self, out: &mut String) {
+    fn write_json(&self, out: &mut String) -> Result<(), html_auy::JsonGraphError> {
         out.push_str(r#"{"name":"</script><script>alert(1)</script>"}"#);
+        Ok(())
     }
 }
 
 #[test]
 fn jsonld_escapes_script_close() {
-    let markup = Markup::from_render(&JsonLd::graph(&Injection));
+    let markup = Markup::from_render(&JsonLd::try_graph(&Injection).expect("grafo válido"));
     insta::assert_snapshot!("jsonld_escapes_script_close", markup.as_str());
 }
 

@@ -339,9 +339,29 @@ main > h1 {
   list-style: none;
 }
 
-:focus-visible {
-  outline: 3px solid #f59e0b;
-  outline-offset: 2px;
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid #0b4f6c;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px #fff;
+}
+
+@media (prefers-contrast: more) {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline-color: #0b4f6c;
+  }
+}
+
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline-color: Highlight;
+    box-shadow: none;
+  }
+
+  .main-nav a[aria-current="page"],
+  .language-switch a[aria-current="page"] {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
 }
 
 @media (max-width: 720px) {

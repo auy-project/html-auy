@@ -368,13 +368,18 @@ const fn msg(locale: Locale, key: Key) -> Message {
     Message { locale, key }
 }
 
-struct GovernmentOrganization;
+struct GovernmentOrganization(Locale);
 
 impl JsonGraph for GovernmentOrganization {
-    fn write_json(&self, out: &mut String) {
+    fn write_json(&self, out: &mut String) -> Result<(), html_auy::JsonGraphError> {
         out.push_str(
-            r#"{"@context":"https://schema.org","@type":"GovernmentOrganization","name":"Prefeitura de Exemplo","url":"https://prefeitura.exemplo.gov.br/"}"#,
+            r#"{"@context":"https://schema.org","@type":"GovernmentOrganization","name":""#,
         );
+        out.push_str(Message::text(self.0, Key::GovernmentName).as_str());
+        out.push_str(r#"","url":""#);
+        out.push_str(self.0.canonical());
+        out.push_str(r#""}"#);
+        Ok(())
     }
 }
 
@@ -415,7 +420,7 @@ fn language_switch(locale: Locale) -> Markup {
                                 lang=(candidate.lang())
                                 hreflang=(candidate.lang())
                                 rel="alternate"
-                                class=(Class::new("lang-link is-current"))
+                                class=(Class::new("lang-link"))
                                 aria_current="page" {
                                 Text::new(candidate.label())
                             }
@@ -448,7 +453,7 @@ fn header(locale: Locale) -> Markup {
                 nav aria_label=(Label::text(msg(locale, Key::MainNav))) {
                     ul class=(Class::new("main-nav")) {
                         li {
-                            a href="/" aria_current="page" {
+                            a href=(Href::internal(LUrl::new(locale.path()).expect("rota de locale"))) aria_current="page" {
                                 Message::text(locale, Key::Home)
                             }
                         }
@@ -597,7 +602,9 @@ fn page(locale: Locale) -> Page {
     .alternates(alternates())
     .skip(Message::text(locale, Key::Skip))
     .assets(assets())
-    .schemas(vec![JsonLd::graph(&GovernmentOrganization)])
+    .schemas(vec![
+        JsonLd::try_graph(&GovernmentOrganization(locale)).expect("JSON-LD válido"),
+    ])
     .regions(regions);
 
     let main = html! {

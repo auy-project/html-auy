@@ -46,6 +46,21 @@ Acessibilidade é requisito: título sempre presente (`<title>`), `<desc>` com a
 
 MCP: `akribie-mcp` expõe `chart_check`, `chart_render` e `chart_diff` (JSON-RPC por stdio).
 <!-- akribie:end -->
+## Contrato AIOA — fonte única
+
+- `MODULE.md` é o manifesto canônico: `id`, `token`, `owner`, contratos públicos, comandos,
+  invariantes, "Como mudar" e "Não fazer". Metadado duplicado em README, SKILL ou `llms*.txt` é
+  derivado; em caso de conflito, `MODULE.md` vence.
+- `./repo ctx module=html-auy --brief` é a entrada para um agente em contexto limpo.
+- `./repo verify module=html-auy --strict` é o único sinal de pronto; acumula gates em ordem fixa
+  e devolve envelope JSON. Teste verde fora dele é informação, não pronto.
+- `./repo gen --check` fiscaliza tabela e preview gerados; nunca edite `table.rs` ou o HTML dos
+  locales à mão.
+- `SemanticNode` é a base única de significado: `semantic`, `json`, `summary`, `trace`, `visual`, `voice`, `cli` e `telemetry` derivam do mesmo nó; não existe `a11y.*` paralelo.
+- `./repo index --check` compara `index.json` derivado dos `MODULE.md`; `python3 tools/agent_measure.py validate` e `python3 tools/semantic_evidence.py validate` são as provas de instrumentação e de evidência humana pendente.
+- Os blocos `knudge` e `akribie` acima são ambientais e opcionais; não são autoridade para este
+  módulo e nenhuma instrução aqui depende de conversa ou ferramenta externa.
+
 
 # html-auy — guia de evolução
 
@@ -101,6 +116,7 @@ A ordem de garantia é: tipo/ausência de API → primitivo → macro → `audit
 - `aria-current` é único por `<nav>` mais próximo; `false` não conta.
 - `audit` cobre 13 regras de documento; não o trate como sanitizador nem como prova de contraste, alvo, foco ou layout.
 - Contraste, foco visível, oclusão, reflow, animação e ordem de tabulação continuam gates de `axe`/`sniffCSS`/e2e do consumidor.
+- `SemanticNode` carrega `id`, `name`, `nature`, `value`, `lang`, `status?` e `alternative?`; projeção nova exige projetor em `ProjectionKind::ALL`, senão `semantic.exhaustive` falha.
 
 Leia `docs/design/05-acessibilidade.md`, `docs/design/acessibility.md` e `docs/design/23-acessibilidade-e-css.md` antes de mexer em primitivos de acessibilidade.
 
@@ -141,8 +157,13 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
 python3 tools/gen_spec.py --check
 python3 tools/validate_spec.py
 python3 tools/check_links.py
+python3 tools/data_check.py --spec spec/data.toml --markup tools/fixtures/consumer --js tools/fixtures/consumer
+python3 tools/check_preview.py --check
+python3 tools/gen_index.py --check
+python3 tools/agent_measure.py validate
+python3 tools/semantic_evidence.py validate
 python3 -m unittest discover -s tools/tests
-```
+./repo verify module=html-auy --strict
 
 MSRV no alvo do CI:
 

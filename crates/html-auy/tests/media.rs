@@ -8,7 +8,7 @@
 use html_auy::hint::FetchPriority;
 use html_auy::{
     Alt, Audio, HeightPx, Href, Img, LUrl, Loading, MediaPreload, Picture, Sizes, Source, Src,
-    SrcSet, Text, Track, TrackKind, Transcript, Variant, Video, WidthPx,
+    SrcSet, Text, Track, Transcript, Variant, Video, WidthPx,
 };
 
 struct V(&'static str, u32);
@@ -110,7 +110,7 @@ fn picture_keeps_source_order_then_fallback() {
     let source = Source::new(srcset, sizes)
         .expect("fonte")
         .media(html_auy::Media::try_new("(min-width: 600px)").expect("media"))
-        .mime(html_auy::AttrVal::new("image/png"));
+        .mime(html_auy::Mime::PNG);
     let fallback = Img::new(
         src("/fallback.png"),
         Alt::new("Frota"),
@@ -164,19 +164,23 @@ fn video_requires_captions_and_emits_media_attributes() {
 #[test]
 fn video_controls_can_be_disabled() {
     let captions = Track::captions(src("/c.vtt"), Text::new("Legendas"));
-    let s = Video::new(src("/v.mp4"), captions).controls(false).render();
+    let s = Video::new(src("/v.mp4"), captions)
+        .controls(html_auy::Controls::Custom(
+            html_auy::CustomControls::accessible(true, true).expect("controles acessíveis"),
+        ))
+        .render();
     assert!(!s.as_str().contains(" controls"));
     assert!(s.as_str().starts_with("<video src=\"/v.mp4\""));
 }
 
 #[test]
 fn audio_tracks_and_fallback() {
-    let track = Track::new(
-        src("/audio.vtt"),
-        TrackKind::Descriptions,
-        Text::new("Descrição"),
+    let track = Track::descriptions(src("/audio.vtt"), Text::new("Descrição"));
+    let transcript = Transcript::new(
+        Href::internal(LUrl::new("/podcast/transcricao").expect("rota")),
+        Text::new("Transcrição"),
     );
-    let s = Audio::new(src("/podcast.mp3"))
+    let s = Audio::new(src("/podcast.mp3"), transcript)
         .track(track)
         .preload(MediaPreload::Auto)
         .looping(true)
@@ -185,7 +189,7 @@ fn audio_tracks_and_fallback() {
     let text = s.as_str();
     assert!(text.contains("<audio src=\"/podcast.mp3\" controls preload=\"auto\" loop>"));
     assert!(text.contains("kind=\"descriptions\""));
-    assert!(text.ends_with("Sem áudio.</audio>"));
+    assert!(text.contains("Sem áudio.</audio><figcaption>"));
 }
 
 #[test]
@@ -213,9 +217,11 @@ fn loading_and_preload_values_are_stable() {
 #[test]
 fn audio_transcript_wraps_in_figure_and_escapes_label() {
     let href = Href::internal(LUrl::new("/podcast/transcricao").expect("rota"));
-    let s = Audio::new(src("/podcast.mp3"))
-        .transcript(Transcript::new(href, Text::new("<Transcrição>")))
-        .render();
+    let s = Audio::new(
+        src("/podcast.mp3"),
+        Transcript::new(href, Text::new("<Transcrição>")),
+    )
+    .render();
     let text = s.as_str();
     assert!(
         text.starts_with("<figure><audio src=\"/podcast.mp3\" controls>"),
