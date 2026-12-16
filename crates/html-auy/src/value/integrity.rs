@@ -9,21 +9,30 @@
 pub struct Integrity<'a>(&'a str);
 
 impl<'a> Integrity<'a> {
-    /// `Some` só se todos os tokens são SRI válidos.
+    /// `Some` só se todos os tokens são SRI válidos, com comprimento e padding canônicos.
     #[must_use]
     pub fn parse(input: &'a str) -> Option<Self> {
         let mut any = false;
         for token in input.split_ascii_whitespace() {
             any = true;
             let (algorithm, digest) = token.split_once('-')?;
-            if !matches!(algorithm, "sha256" | "sha384" | "sha512") {
+            let expected = match algorithm {
+                "sha256" => (44usize, 1usize),
+                "sha384" => (64usize, 0usize),
+                "sha512" => (88usize, 2usize),
+                _ => return None,
+            };
+            if digest.len() != expected.0 {
                 return None;
             }
-            if digest.is_empty()
-                || !digest
-                    .chars()
-                    .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '+' | '/' | '='))
+            if digest
+                .chars()
+                .any(|ch| !(ch.is_ascii_alphanumeric() || matches!(ch, '+' | '/' | '=')))
             {
+                return None;
+            }
+            let padding = digest.chars().rev().take_while(|&ch| ch == '=').count();
+            if padding != expected.1 || digest.trim_end_matches('=').contains('=') {
                 return None;
             }
         }

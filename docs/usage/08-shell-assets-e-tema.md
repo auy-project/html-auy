@@ -15,6 +15,11 @@ let data = ShellData::new(
     lang,                  // Lang, obrigatório
 )
 .description(Text::msg(M::Description))
+.robots([RobotsDirective::NoIndex, RobotsDirective::NoFollow].into_iter().collect())
+.pwa(Pwa::new(
+    ColorValue::new("#3366cc").expect("cor light"),
+    ColorValue::new("#101010").expect("cor dark"),
+))
 .canonical(ExternalUrl::parse("https://example.org/noticias").expect("URL"))
 .skip(Text::msg(M::Skip));
 ```
@@ -25,6 +30,8 @@ let data = ShellData::new(
 | `.skip(Text)` | skip link para `#main`; primeiro focável |
 | `.help(Markup)` | bloco de ajuda fixo entre header e `<main>` (WCAG 3.2.6) |
 | `.description(Text)` | `<meta name="description">` |
+| `.robots(Robots)` | `<meta name="robots">` com diretivas em ordem canônica, após `description` |
+| `.pwa(Pwa)` | dois `theme-color` (light/dark) e `apple-mobile-web-app-capable` |
 | `.canonical(ExternalUrl)` | `<link rel="canonical">` e `og:url` |
 | `.manifest(LUrl)` | `<link rel="manifest">` |
 | `.dir(Dir)` | `dir` do `<html>` |
@@ -70,7 +77,8 @@ move posição.
 <!DOCTYPE html>
 <html lang="…" [dir] [class] [data-*]>
   <head>
-    charset → viewport → title → description → og:* → canonical → manifest → alternates
+    charset → viewport → title → description → robots → theme-color light → theme-color dark
+    → apple-mobile-web-app-capable → og:* → canonical → manifest → alternates
     → hints → htmx-config → assets → JSON-LD
   </head>
   <body [class] [data-*]>
@@ -88,6 +96,13 @@ Consequências:
 - `noscript` fica depois do status e antes do header; o skip link continua sendo o primeiro focável.
 - `help` fica depois do header e antes do `before_main`; o consumidor decide o conteúdo.
 - Modais ficam no fim do `<body>`, fora do `<main>`.
+
+`robots` usa `RobotsDirective::{Index, NoIndex, Follow, NoFollow, NoArchive}`: `parse` recusa
+diretiva inválida e `Robots` resolve pares contraditórios pela última declaração. A emissão é
+canônica (`noindex, nofollow`), independente da ordem de entrada. `Pwa` leva duas `ColorValue`
+validadas; o manifesto (`theme_color`, `background_color`, ícones com `IconPurpose`) e o registro
+do `ServiceWorker` em `/sw.js` são do consumidor — o crate não gera JS nem `<link rel="icon">`.
+`delivery.pwa` segue bloqueado no FRAMEWORK enquanto não houver affordance de instalação tipada.
 
 ## Assets
 
@@ -112,33 +127,40 @@ dos demais. Se quiser tratar o erro, use `Asset::style(…)?` antes de inserir.
 | `Asset::style_media("/…", Media)` | o mesmo, com `media` (vazio ⇒ `None`) |
 | `Asset::script("/…")` | `<script type="module" defer src="/…"></script>` |
 | `Asset::classic_script("/…")` | `<script defer src="/…"></script>` |
-| `Asset::external_style("https://…")` | CDN externo; URL `http(s)` validada |
-| `Asset::external_script("https://…")` | módulo externo |
-| `Asset::external_classic_script("https://…")` | clássico externo |
+| `Asset::external_style("https://…", Integrity, CrossOrigin)` | CDN externo; SRI e CORS obrigatórios |
+| `Asset::external_script("https://…", Integrity, CrossOrigin)` | módulo externo; SRI e CORS obrigatórios |
+| `Asset::external_classic_script("https://…", Integrity, CrossOrigin)` | clássico externo; SRI e CORS obrigatórios |
 
 - A ordem é a de declaração; **não** há inferência “CSS antes de JS”. Se a cascata precisa dessa
   ordem, declare nessa ordem.
-- `Assets` deduplica por igualdade de `(tipo, href, media, módulo)`; repetir não move a posição.
+- `Assets` deduplica por `(tipo, href, media, módulo, integrity, crossorigin)`; repetir não move a posição.
 - `View::asset` e `ShellData::assets` seguem a mesma regra; o shell vem primeiro.
 - O caminho interno precisa começar com `/`; `http(s)` só entra pelos construtores `external_*`.
 - O caminho é `&'static str`: um nome com hash de build deve virar constante Rust no build do
   consumidor, não uma `String` de runtime.
-- `Asset` não carrega `integrity`; SRI não é emitido para `link`/`script` por este tipo. CDN é aceito,
-  mas self-host com CSP própria é o caminho recomendado.
+- `Asset` carrega `integrity` e `crossorigin` como valores tipados. Os construtores `external_*` exigem os dois; `with_integrity` permite opt-in em asset da própria origem.
+- O digest é calculado no build do consumidor, sobre os bytes finais. O hash no nome do arquivo não serve como `integrity`.
+- Até existir `auy gen`, `SRI_FROM_BUILD` é uma constante gerada no build e **versionada com o
+  artefato**: um digest desatualizado falha no navegador em runtime, não na compilação. Não há
+  promessa de que nada é escrito à mão nesse interim.
 
 ### CDN e scripts clássicos
 
 ```rust
+let sri = Integrity::parse(SRI_FROM_BUILD).expect("SRI gerado no build");
 let assets: Assets = [
-    Asset::external_style("https://cdn.example/reset.css").expect("cdn"),
-    Asset::external_classic_script("https://cdn.example/bootstrap.bundle.js").expect("cdn"),
+    Asset::external_style("https://cdn.example/reset.css", sri, CrossOrigin::Anonymous).expect("cdn"),
+    Asset::external_classic_script("https://cdn.example/bootstrap.bundle.js", sri, CrossOrigin::Anonymous).expect("cdn"),
     Asset::script("/assets/app.js").expect("app"),
 ].into_iter().collect();
 ```
 
-O uso é explícito para não esconder dependência externa. Se usar CDN, a CSP precisa allowlistar a
-origem (`style-src`/`script-src`) e você perde o cache/controle de SRI do self-host. Não há
-`latest`/URL mágica no crate.
+O uso é explícito para não esconder dependência externa. A CSP precisa allowlistar a origem
+(`style-src`/`script-src`), e o navegador só verifica SRI em recurso CORS — por isso `crossorigin`
+acompanha `integrity`. Com `CrossOrigin::UseCredentials`, a origem remota precisa responder com
+origem explícita e `Access-Control-Allow-Credentials: true`; `Access-Control-Allow-Origin: *`
+faz o navegador rejeitar a resposta credencialada e o SRI nunca é verificado. Prefira
+`CrossOrigin::Anonymous` quando a CDN é pública. Não há `latest`/URL mágica no crate.
 
 ## Atributos do root
 

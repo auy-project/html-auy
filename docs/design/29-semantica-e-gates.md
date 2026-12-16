@@ -9,9 +9,11 @@ populações. O uso permanece em [`../usage/README.md`](../usage/README.md); as 
 ## 1. Uma verdade, oito saídas
 
 `SemanticNode` é a unidade de significado da interface. Ele é construído por
-`SemanticNode::try_new`: `id`, `name`, `nature`, `value` e `lang` são obrigatórios; `status` e
-`alternative` viajam no mesmo nó. `SemanticNature` e `SemanticStatus` são enums fechados, com as
-listas normativas em [`../adr/0004-semanticnode-e-projecao-base.md`](../adr/0004-semanticnode-e-projecao-base.md).
+`SemanticNode::try_new(SemanticNodeInput)`: `id`, `name`, `nature`, `value` e `lang` são obrigatórios
+e entram em `SemanticNodeInput::new`; `status` e `alternative` chegam pelos builders do mesmo input
+e viajam no nó ([`ADR 0017`](../adr/0017-api-sem-allow-amplo.md)). `SemanticNature` e
+`SemanticStatus` são enums fechados, com as listas normativas em
+[`../adr/0004-semanticnode-e-projecao-base.md`](../adr/0004-semanticnode-e-projecao-base.md).
 Mídia sem alternativa não passa. `value` é dado — nunca verbo, destino ou permissão.
 
 O nó é selado na construção. Um único `match` em `SemanticNode::project` deriva as projeções:

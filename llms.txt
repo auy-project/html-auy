@@ -83,11 +83,11 @@ typed data -> html! / primitives -> Markup -> View -> Page -> bytes
 ## Public surface
 
 - `html!` macro; `Msg` derive; `prelude`; `Markup`; `Render`.
-- `Page`, `ShellData`, `View`, `Regions`, `Alternate`, `OpenGraph`, `Hint`, `Preload`, `Asset`, `Assets`, `RootAttributes`.
-- Values: `Text`, `AttrVal`, `Href`, `LUrl`, `ExternalUrl`, `Fragment`, `MailAddr`, `PhoneNumber`, `Src`, `SrcSet`, `Sizes`, `Alt`, `WidthPx`, `HeightPx`, `Date`, `Timestamp`, `DateTimeValue`, `Offset`, `Lang`, `Dir`, `Label`, `Id`, `FieldName`, `Class`, `ClassList`, `Tone`, `Media`, `Integrity`, `Autocomplete`, `JsonLd`.
+- `Page`, `ShellData`, `View`, `Regions`, `Alternate`, `OpenGraph`, `Hint`, `Preload`, `Asset`, `Assets`, `RootAttributes`, `Robots`, `RobotsDirective`, `Pwa`, `PwaIcon`, `IconPurpose`, `IconSize`, `ServiceWorker`.
+- Values: `Text`, `AttrVal`, `Href`, `LUrl`, `ExternalUrl`, `Fragment`, `MailAddr`, `PhoneNumber`, `Src`, `SrcSet`, `Sizes`, `Alt`, `WidthPx`, `HeightPx`, `Date`, `Timestamp`, `TimestampParts`, `DateTimeValue`, `Offset`, `Lang`, `Dir`, `Label`, `Id`, `FieldName`, `Class`, `ClassList`, `Tone`, `Media`, `Mime`, `ImageFormat`, `AudioFormat`, `ColorValue`, `Integrity`, `Autocomplete`, `JsonLd`.
 - Forms: `Form`, `Action`, `CsrfToken`, `Method`, `Field`, `FieldState`, `InputType`, `SelectOption`, `ChoiceOption`.
 - Media: `Img`, `Picture`, `Source`, `Video`, `Audio`, `Track`, `TrackKind`, `Transcript`, `Loading`, `MediaPreload`.
-- Semantic contract: `SemanticNode`, `SemanticNature`, `SemanticStatus`, `SemanticAlternative`, `ProjectionKind`, `html_auy::semantic::SemanticError`; `ProjectionKind::ALL` is exhaustive.
+- Semantic contract: `SemanticNode`, `SemanticNodeInput`, `SemanticNature`, `SemanticStatus`, `SemanticAlternative`, `ProjectionKind`, `html_auy::semantic::SemanticError`; `ProjectionKind::ALL` is exhaustive.
 
 ## `html!` essentials
 
@@ -152,7 +152,8 @@ typed data -> html! / primitives -> Markup -> View -> Page -> bytes
 <!DOCTYPE html>
 <html lang="..." [dir] [class] [data-*]>
   <head>
-    charset -> viewport -> title -> description -> og:* -> canonical -> manifest
+    charset -> viewport -> title -> description -> robots -> theme-color light -> theme-color dark
+    -> apple-mobile-web-app-capable -> og:* -> canonical -> manifest
     -> alternates -> hints -> htmx-config -> assets -> JSON-LD
   </head>
   <body [class] [data-*]>
@@ -164,6 +165,9 @@ typed data -> html! / primitives -> Markup -> View -> Page -> bytes
 
 - `Page` always emits one `<main id="main" tabindex="-1">` and one persistent `role="status" aria-atomic="true"`.
 - `ShellData::help` is emitted after the header and before `before_main`.
+- `RobotsDirective` is closed; `Robots` deduplicates and emits canonical order after `description`.
+- `ShellData::pwa(Pwa)` emits two `theme-color` metas (light then dark) and `apple-mobile-web-app-capable`; `PwaIcon`/`IconPurpose` feed a consumer-generated manifest and `ServiceWorker` is the fixed `/sw.js` reference. No crate-generated JS.
+- External assets require typed `Integrity` and `CrossOrigin`; `UseCredentials` needs an explicit CORS origin plus credentials header.
 - Empty regions emit nothing; `Regions::new().header(…).before_main(…).footer(…)` builds slots without field mutation.
 - `Assets` preserve declaration order; duplicates do not move position. `collect::<Assets>()` accepts `Option<Asset>` and skips `None`; `Assets::extend_options([...])` is the incremental form.
 - The crate does not emit CSS, theme tokens, cookies, headers, or ETags.
@@ -174,7 +178,7 @@ typed data -> html! / primitives -> Markup -> View -> Page -> bytes
 - `Field::text/input/textarea/select/file/checkbox/checkbox_group/radio_group`.
 - `input` supports the 12 native types whose values need no typed validator; `Field::color` and `Field::range` are the typed ports for the other two; `Field::file` never emits `value`.
 - `Field::select` returns `None` when no option is selectable.
-- `Img` requires `Src`, `Alt`, `WidthPx`, and `HeightPx`; responsive images require `SrcSet` + `Sizes`.
+- `Img` requires `Src`, `Alt`, `WidthPx`, and `HeightPx`; responsive images require `SrcSet` + `Sizes`. Use `ImageFormat`/`AudioFormat` (`mime()`) or `Source::format` for typed `type=` instead of loose strings.
 - `Picture` orders `source` before the fallback `img`.
 - `Video` requires captions; `Track::descriptions` is typed audio description.
 - `Transcript` is a link + label; `Audio::transcript` / `Video::transcript` wrap the player in `<figure>`.

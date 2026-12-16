@@ -4,7 +4,8 @@
 //! `<script>`, `<h1>` e `<main>` (invariante `shell_only_elements`). O `Page` os emite numa ordem
 //! fixa — é essa ordem que mantém o prefixo do `<head>` pequeno; assets seguem a ordem declarada.
 
-use crate::value::AttrValue;
+use crate::hint::CrossOrigin;
+use crate::value::{AttrValue, Integrity};
 use alloc::vec::Vec;
 
 /// Espécie de asset declarado pelo consumidor.
@@ -23,6 +24,8 @@ pub struct Asset {
     href: &'static str,
     media: Option<crate::value::Media<'static>>,
     module: bool,
+    integrity: Option<Integrity<'static>>,
+    crossorigin: Option<CrossOrigin>,
 }
 
 impl Asset {
@@ -53,22 +56,34 @@ impl Asset {
         Self::internal(AssetKind::Script, href, None, false)
     }
 
-    /// Folha de estilo externa (`https://cdn.example/...`), para CDN.
+    /// Folha de estilo externa (`https://cdn.example/...`), com SRI e CORS obrigatórios.
     #[must_use]
-    pub fn external_style(href: &'static str) -> Option<Self> {
-        Self::external(AssetKind::Style, href, None, false)
+    pub fn external_style(
+        href: &'static str,
+        integrity: Integrity<'static>,
+        crossorigin: CrossOrigin,
+    ) -> Option<Self> {
+        Self::external(AssetKind::Style, href, false, integrity, crossorigin)
     }
 
-    /// Módulo JavaScript externo, para CDN.
+    /// Módulo JavaScript externo, com SRI e CORS obrigatórios.
     #[must_use]
-    pub fn external_script(href: &'static str) -> Option<Self> {
-        Self::external(AssetKind::Script, href, None, true)
+    pub fn external_script(
+        href: &'static str,
+        integrity: Integrity<'static>,
+        crossorigin: CrossOrigin,
+    ) -> Option<Self> {
+        Self::external(AssetKind::Script, href, true, integrity, crossorigin)
     }
 
-    /// Script clássico externo (Bootstrap/Foundation via CDN).
+    /// Script clássico externo, com SRI e CORS obrigatórios.
     #[must_use]
-    pub fn external_classic_script(href: &'static str) -> Option<Self> {
-        Self::external(AssetKind::Script, href, None, false)
+    pub fn external_classic_script(
+        href: &'static str,
+        integrity: Integrity<'static>,
+        crossorigin: CrossOrigin,
+    ) -> Option<Self> {
+        Self::external(AssetKind::Script, href, false, integrity, crossorigin)
     }
 
     fn internal(
@@ -83,6 +98,8 @@ impl Asset {
                 href,
                 media,
                 module,
+                integrity: None,
+                crossorigin: None,
             })
         } else {
             None
@@ -92,15 +109,18 @@ impl Asset {
     fn external(
         kind: AssetKind,
         href: &'static str,
-        media: Option<crate::value::Media<'static>>,
         module: bool,
+        integrity: Integrity<'static>,
+        crossorigin: CrossOrigin,
     ) -> Option<Self> {
         crate::value::ExternalUrl::parse(href)?;
         Some(Self {
             kind,
             href,
-            media,
+            media: None,
             module,
+            integrity: Some(integrity),
+            crossorigin: Some(crossorigin),
         })
     }
 
@@ -126,6 +146,30 @@ impl Asset {
     #[must_use]
     pub const fn is_module(&self) -> bool {
         self.module
+    }
+
+    /// Anexa SRI e modo CORS a um asset da própria origem.
+    #[must_use]
+    pub const fn with_integrity(
+        mut self,
+        integrity: Integrity<'static>,
+        crossorigin: CrossOrigin,
+    ) -> Self {
+        self.integrity = Some(integrity);
+        self.crossorigin = Some(crossorigin);
+        self
+    }
+
+    /// O SRI, quando presente.
+    #[must_use]
+    pub const fn integrity(&self) -> Option<Integrity<'static>> {
+        self.integrity
+    }
+
+    /// O modo CORS, quando presente.
+    #[must_use]
+    pub const fn crossorigin(&self) -> Option<CrossOrigin> {
+        self.crossorigin
     }
 }
 
@@ -498,6 +542,349 @@ impl HtmxConfig {
     }
 }
 
+/// Diretiva aceita em `<meta name="robots">`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RobotsDirective {
+    /// `index`.
+    Index,
+    /// `noindex`.
+    NoIndex,
+    /// `follow`.
+    Follow,
+    /// `nofollow`.
+    NoFollow,
+    /// `noarchive`.
+    NoArchive,
+}
+
+impl RobotsDirective {
+    /// Todas as diretivas, na ordem canônica de emissão.
+    pub const ALL: [Self; 5] = [
+        Self::Index,
+        Self::NoIndex,
+        Self::Follow,
+        Self::NoFollow,
+        Self::NoArchive,
+    ];
+
+    /// O token canônico.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Index => "index",
+            Self::NoIndex => "noindex",
+            Self::Follow => "follow",
+            Self::NoFollow => "nofollow",
+            Self::NoArchive => "noarchive",
+        }
+    }
+
+    /// Analisa um token canônico; qualquer outro texto falha.
+    #[must_use]
+    pub fn parse(input: &str) -> Option<Self> {
+        let token = input.trim();
+        Self::ALL
+            .into_iter()
+            .find(|directive| directive.as_str() == token)
+    }
+}
+
+/// Conjunto canônico de diretivas `robots`: sem duplicatas e sem contradição.
+///
+/// `index`/`noindex` e `follow`/`nofollow` são mutuamente exclusivos: a última diretiva
+/// declarada no par vence. A emissão segue [`RobotsDirective::ALL`], não a ordem de entrada.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct Robots(u8);
+
+impl Robots {
+    const INDEX: u8 = 1;
+    const NO_INDEX: u8 = 2;
+    const FOLLOW: u8 = 4;
+    const NO_FOLLOW: u8 = 8;
+    const NO_ARCHIVE: u8 = 16;
+
+    /// Conjunto vazio: nenhum `meta name="robots"` é emitido.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self(0)
+    }
+
+    /// Acrescenta uma diretiva, substituindo a oposta no mesmo par.
+    #[must_use]
+    pub const fn with(mut self, directive: RobotsDirective) -> Self {
+        match directive {
+            RobotsDirective::Index => {
+                self.0 &= !Self::NO_INDEX;
+                self.0 |= Self::INDEX;
+            }
+            RobotsDirective::NoIndex => {
+                self.0 &= !Self::INDEX;
+                self.0 |= Self::NO_INDEX;
+            }
+            RobotsDirective::Follow => {
+                self.0 &= !Self::NO_FOLLOW;
+                self.0 |= Self::FOLLOW;
+            }
+            RobotsDirective::NoFollow => {
+                self.0 &= !Self::FOLLOW;
+                self.0 |= Self::NO_FOLLOW;
+            }
+            RobotsDirective::NoArchive => self.0 |= Self::NO_ARCHIVE,
+        }
+        self
+    }
+
+    /// Analisa uma lista separada por vírgula; diretiva desconhecida falha inteira.
+    #[must_use]
+    pub fn parse(input: &str) -> Option<Self> {
+        if input.trim().is_empty() {
+            return None;
+        }
+        let mut robots = Self::new();
+        for token in input.split(',') {
+            robots = robots.with(RobotsDirective::parse(token)?);
+        }
+        Some(robots)
+    }
+
+    /// `true` se nenhuma diretiva foi declarada.
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.0 == 0
+    }
+
+    fn write(self, out: &mut alloc::string::String) {
+        let mut first = true;
+        for directive in RobotsDirective::ALL {
+            if self.has(directive) {
+                if !first {
+                    out.push_str(", ");
+                }
+                out.push_str(directive.as_str());
+                first = false;
+            }
+        }
+    }
+
+    /// `true` se a diretiva está no conjunto.
+    #[must_use]
+    pub const fn has(self, directive: RobotsDirective) -> bool {
+        let bit = match directive {
+            RobotsDirective::Index => Self::INDEX,
+            RobotsDirective::NoIndex => Self::NO_INDEX,
+            RobotsDirective::Follow => Self::FOLLOW,
+            RobotsDirective::NoFollow => Self::NO_FOLLOW,
+            RobotsDirective::NoArchive => Self::NO_ARCHIVE,
+        };
+        self.0 & bit != 0
+    }
+}
+
+impl FromIterator<RobotsDirective> for Robots {
+    fn from_iter<T: IntoIterator<Item = RobotsDirective>>(iter: T) -> Self {
+        let mut robots = Self::new();
+        for directive in iter {
+            robots = robots.with(directive);
+        }
+        robots
+    }
+}
+
+/// Intenção de um ícone do manifesto PWA.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum IconPurpose {
+    /// `any`: ícone normal.
+    Any,
+    /// `maskable`: área segura para máscara do sistema.
+    Maskable,
+    /// `monochrome`: ícone monocromático com máscara.
+    Monochrome,
+}
+
+impl IconPurpose {
+    /// Todas as intenções, na ordem canônica.
+    pub const ALL: [Self; 3] = [Self::Any, Self::Maskable, Self::Monochrome];
+
+    /// O token do manifesto.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Any => "any",
+            Self::Maskable => "maskable",
+            Self::Monochrome => "monochrome",
+        }
+    }
+}
+
+/// Dimensão quadrada de um ícone de manifesto.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct IconSize {
+    width: u16,
+    height: u16,
+}
+
+impl IconSize {
+    /// Ícone de 192×192.
+    pub const PX192: Self = Self {
+        width: 192,
+        height: 192,
+    };
+    /// Ícone de 512×512.
+    pub const PX512: Self = Self {
+        width: 512,
+        height: 512,
+    };
+
+    /// Recusa dimensão zero.
+    #[must_use]
+    pub const fn new(width: u16, height: u16) -> Option<Self> {
+        if width == 0 || height == 0 {
+            return None;
+        }
+        Some(Self { width, height })
+    }
+
+    /// Largura em pixels.
+    #[must_use]
+    pub const fn width(&self) -> u16 {
+        self.width
+    }
+
+    /// Altura em pixels.
+    #[must_use]
+    pub const fn height(&self) -> u16 {
+        self.height
+    }
+
+    /// Escreve `LxL` no formato do manifesto.
+    pub fn write(&self, out: &mut alloc::string::String) {
+        use core::fmt::Write as _;
+        let _written = write!(out, "{}x{}", self.width, self.height);
+    }
+}
+
+/// Ícone tipado para o manifesto PWA; o crate não emite `<link rel="icon">`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct PwaIcon<'a> {
+    src: crate::value::Src<'a>,
+    size: IconSize,
+    purpose: IconPurpose,
+}
+
+impl<'a> PwaIcon<'a> {
+    /// Caminho validado, dimensão e intenção são obrigatórios.
+    #[must_use]
+    pub const fn new(src: crate::value::Src<'a>, size: IconSize, purpose: IconPurpose) -> Self {
+        Self { src, size, purpose }
+    }
+
+    /// O `src` do manifesto.
+    #[must_use]
+    pub const fn src(&self) -> crate::value::Src<'a> {
+        self.src
+    }
+
+    /// A dimensão do manifesto.
+    #[must_use]
+    pub const fn size(&self) -> IconSize {
+        self.size
+    }
+
+    /// A intenção do manifesto.
+    #[must_use]
+    pub const fn purpose(&self) -> IconPurpose {
+        self.purpose
+    }
+}
+
+/// Service worker do site: caminho fixo, sem hash de build.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct ServiceWorker;
+
+impl ServiceWorker {
+    /// A única URL aceita. Cache e `no-cache` são decisão do consumidor.
+    pub const PATH: &'static str = "/sw.js";
+
+    /// Referência tipada ao service worker.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self
+    }
+
+    /// O caminho emitido pelo consumidor.
+    #[must_use]
+    pub const fn path(self) -> &'static str {
+        Self::PATH
+    }
+}
+
+/// Metadados PWA tipados: duas cores de tema e ícones para o manifesto.
+///
+/// O crate emite os dois `<meta name="theme-color">` (light, dark) e
+/// `<meta name="apple-mobile-web-app-capable">`. O manifesto, o service worker e o registro
+/// deste último são artefatos do consumidor: `Pwa` só fornece os dados validados.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pwa<'a> {
+    light: crate::value::ColorValue,
+    dark: crate::value::ColorValue,
+    icons: Vec<PwaIcon<'a>>,
+}
+
+impl<'a> Pwa<'a> {
+    /// As cores light/dark vêm do mesmo token de tema do documento.
+    #[must_use]
+    pub const fn new(light: crate::value::ColorValue, dark: crate::value::ColorValue) -> Self {
+        Self {
+            light,
+            dark,
+            icons: Vec::new(),
+        }
+    }
+
+    /// Acrescenta um ícone ao manifesto, na ordem declarada.
+    #[must_use]
+    pub fn icon(mut self, icon: PwaIcon<'a>) -> Self {
+        self.icons.push(icon);
+        self
+    }
+
+    /// Cor light, também usada como `theme_color`/`background_color` do manifesto.
+    #[must_use]
+    pub const fn light(&self) -> crate::value::ColorValue {
+        self.light
+    }
+
+    /// Cor dark, usada apenas no `<meta>` com `prefers-color-scheme: dark`.
+    #[must_use]
+    pub const fn dark(&self) -> crate::value::ColorValue {
+        self.dark
+    }
+
+    /// `theme_color` do manifesto gerado pelo consumidor.
+    #[must_use]
+    pub const fn theme_color(&self) -> crate::value::ColorValue {
+        self.light
+    }
+
+    /// `background_color` do manifesto gerado pelo consumidor.
+    #[must_use]
+    pub const fn background_color(&self) -> crate::value::ColorValue {
+        self.light
+    }
+
+    /// Ícones na ordem de declaração.
+    #[must_use]
+    pub fn icons(&self) -> &[PwaIcon<'a>] {
+        &self.icons
+    }
+
+    /// Referência tipada ao `/sw.js`, sem hash.
+    #[must_use]
+    pub const fn service_worker(&self) -> ServiceWorker {
+        ServiceWorker
+    }
+}
+
 /// Dados do documento: tudo o que o `Page` precisa e nada que ele decida por você.
 ///
 /// O `<h1>` é **aqui**, não na view: o shell é dono do documento e da hierarquia de títulos
@@ -510,7 +897,9 @@ pub struct ShellData<'a> {
     pub(crate) heading: crate::msg::Text<'a>,
     pub(crate) lang: crate::value::Lang,
     pub(crate) description: Option<crate::msg::Text<'a>>,
+    pub(crate) robots: Option<Robots>,
     pub(crate) canonical: Option<crate::value::ExternalUrl<'a>>,
+    pub(crate) pwa: Option<Pwa<'a>>,
     pub(crate) manifest: Option<crate::value::LUrl<'a>>,
     pub(crate) dir: Option<crate::value::Dir>,
     pub(crate) schemas: Vec<crate::value::JsonLd>,
@@ -540,6 +929,8 @@ impl<'a> ShellData<'a> {
             heading,
             lang,
             description: None,
+            robots: None,
+            pwa: None,
             canonical: None,
             manifest: None,
             dir: None,
@@ -584,6 +975,20 @@ impl<'a> ShellData<'a> {
         self
     }
 
+    /// `<meta name="robots">` com diretivas em ordem canônica, após `description`.
+    #[must_use]
+    pub const fn robots(mut self, robots: Robots) -> Self {
+        self.robots = Some(robots);
+        self
+    }
+
+    /// Metadados PWA tipados (dois `theme-color` e `apple-mobile-web-app-capable`).
+    #[must_use]
+    pub fn pwa(mut self, pwa: Pwa<'a>) -> Self {
+        self.pwa = Some(pwa);
+        self
+    }
+
     /// `<link rel="canonical">`.
     #[must_use]
     pub const fn canonical(mut self, url: crate::value::ExternalUrl<'a>) -> Self {
@@ -623,7 +1028,7 @@ impl<'a> ShellData<'a> {
     /// O texto é escapado na emissão; use uma mensagem simples, não markup. O `<noscript>` fica
     /// depois do skip link e da região viva, preservando o skip link como primeiro focável.
     #[must_use]
-    pub fn noscript(mut self, text: crate::msg::Text<'a>) -> Self {
+    pub const fn noscript(mut self, text: crate::msg::Text<'a>) -> Self {
         self.noscript = Some(text);
         self
     }
@@ -739,6 +1144,22 @@ impl Page {
             crate::escape::attr(&mut out, description.as_str());
             out.push_str("\">");
         }
+        if let Some(robots) = data.robots
+            && !robots.is_empty()
+        {
+            out.push_str("<meta name=\"robots\" content=\"");
+            robots.write(&mut out);
+            out.push_str("\">");
+        }
+        if let Some(pwa) = &data.pwa {
+            out.push_str("<meta name=\"theme-color\" content=\"");
+            crate::escape::attr(&mut out, pwa.light().as_str());
+            out.push_str("\" media=\"(prefers-color-scheme: light)\">");
+            out.push_str("<meta name=\"theme-color\" content=\"");
+            crate::escape::attr(&mut out, pwa.dark().as_str());
+            out.push_str("\" media=\"(prefers-color-scheme: dark)\">");
+            out.push_str("<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">");
+        }
         write_open_graph(&mut out, data);
         if let Some(canonical) = &data.canonical {
             out.push_str("<link rel=\"canonical\" href=\"");
@@ -766,6 +1187,16 @@ impl Page {
                     out.push_str("<link rel=\"stylesheet\" href=\"");
                     crate::escape::attr(&mut out, asset.href());
                     out.push('"');
+                    if let Some(integrity) = asset.integrity() {
+                        out.push_str(" integrity=\"");
+                        integrity.write_attr(&mut out);
+                        out.push('"');
+                    }
+                    if let Some(mode) = asset.crossorigin() {
+                        out.push_str(" crossorigin=\"");
+                        out.push_str(mode.as_str());
+                        out.push('"');
+                    }
                     if let Some(media) = asset.media() {
                         out.push_str(" media=\"");
                         media.write_attr(&mut out);
@@ -780,7 +1211,18 @@ impl Page {
                     }
                     out.push_str(" defer src=\"");
                     crate::escape::attr(&mut out, asset.href());
-                    out.push_str("\"></script>");
+                    out.push('"');
+                    if let Some(integrity) = asset.integrity() {
+                        out.push_str(" integrity=\"");
+                        integrity.write_attr(&mut out);
+                        out.push('"');
+                    }
+                    if let Some(mode) = asset.crossorigin() {
+                        out.push_str(" crossorigin=\"");
+                        out.push_str(mode.as_str());
+                        out.push('"');
+                    }
+                    out.push_str("></script>");
                 }
             }
         }

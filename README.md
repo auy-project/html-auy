@@ -139,6 +139,8 @@ Detalhes: [`docs/design/acessibility.md`](docs/design/acessibility.md) e [`docs/
 | Índice da documentação | [`docs/README.md`](docs/README.md) |
 | Guia para agentes/LLM | [`SKILL.md`](SKILL.md) |
 | Manifesto AIOA | [`MODULE.md`](MODULE.md) — dono, token, contrato público, invariantes e limites. |
+| Plano AIOA (rascunho, não contrato) | [`docs/design/00-plano-aioa.md`](docs/design/00-plano-aioa.md) |
+| Defesa e desempenho (rascunho, não contrato) | [`docs/design/01-defesa-e-desempenho.md`](docs/design/01-defesa-e-desempenho.md) |
 | Superfície única | [`repo`](repo) — `ctx`, `test`, `verify`, `gen --check` e `index --check`. |
 | Semântica e gates | [`docs/design/29-semantica-e-gates.md`](docs/design/29-semantica-e-gates.md) · [`evidence/semantic/`](evidence/semantic/) |
 | Medição de agente | [`agent-measure/1`](tools/agent_measure.py) · [`evidence/agent/`](evidence/agent/README.md) — dataset fixo; sem token contado, a razão não é publicada. |

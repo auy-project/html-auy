@@ -174,3 +174,30 @@ Plano de execução com arquivos, assinaturas e casos de teste: [`21-implementac
 Ordem: **D23 → D26 → D25 → D24** (segurança, vocabulário, acessibilidade, composição). Cada passo é
 validado pelo porte de §5; nenhum deles muda a fronteira "compilador recusa × gate falha" — apenas move
 mais três defeitos para o lado do compilador.
+
+## 7. Ponte com `template-auy`
+
+`template-auy` não possui tipos próprios de link, mídia, campo, bloco ou documento. Ele consome os
+valores deste crate e projeta a AST na API pública aqui definida:
+
+| Necessidade da view | Dono | Tipos/contratos |
+|---|---|---|
+| Destino de link | `html-auy` | `Href`, `LUrl`, `ExternalUrl`, `Fragment`, `MailAddr`, `PhoneNumber`; `target="_blank"` sintetiza `rel="noopener noreferrer"` (`04-validacao.md:107`) |
+| Campo e validação nativa | `html-auy` | `Field`, `FieldState`, `InputType`, `Autocomplete`, `Label`, `FieldName`; `novalidate` não existe (`05-acessibilidade.md:54-55,77`) |
+| Imagem responsiva | `html-auy` | `Img`, `Picture`, `Source`, `SrcSet`, `Sizes`, `Alt`, `WidthPx`, `HeightPx`, `FetchPriority`, `Loading` (`07-midia.md:25-108`) |
+| Vídeo/áudio e legendas | `html-auy` | `Video`, `Audio`, `Track`, `Transcript`, `Controls`, `Mime` (`02-tipos-e-contextos.md:51`, `05-acessibilidade.md:81`) |
+| Documento base | `html-auy` | `Page` é dona de doctype, `lang`, charset/viewport, skip link e `main` (`06-shell-e-tema.md`) |
+| Conteúdo rico do Tiptap | adaptador do consumidor | converte `getJSON()` para `SemanticNode`/`Msg`/`Text`/`Href`/`Img`/`Table`; nenhum HTML cru |
+| Política e plano de assets | `html-auy` | `AssetKey`, `AssetOrder`, `AssetPolicy`, `AssetPlan<StrictPlan\|OpenPlan>`, `AssetPlanError`, `ResolvedAssets`; `strict()` só no estado estrito, emissão canônica por `(order, key)` (`07-js-e-assets.md` §2.1, ADR 0018) |
+| Terceiros isolados | `html-auy` | `ExternalFrame` (iframe estrito com `title`, `sandbox` mínimo, `referrerpolicy="no-referrer"` e altura reservada), `Sandbox`/`SandboxToken`, `ExternalHtml`, `RenderPolicy`, `RenderRegistry`, `TrustedMarkup`, `ThirdPartyError`; um único produtor de markup confiável (`12-conteudo-terceiros.md`, ADR 0019) |
+
+Se uma forma nova aparecer (por exemplo `LinkIntent`, `Constraint`, `PatternId` ou uma variante de
+`picture`), a decisão é tomada **aqui**: novo tipo/validador, regra em `spec/elements.toml`, golden,
+`trybuild` e invariant. `template-auy` só ganha uma projeção na AST; nunca reimplementa escape,
+vocabulário, ordem de atributos ou semântica.
+
+`JsonForScript<T>`, `data-*` tipado e conteúdo de terceiros seguem a mesma regra: quem produz bytes
+de HTML é `html-auy`; a template apenas escolhe a posição e o tipo.
+
+A template também não cria tipo paralelo para plano: ela projeta chave, política, ordem,
+prioridade e mídia nos contratos acima; quem valida e emite bytes é `html-auy`.

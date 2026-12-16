@@ -1,18 +1,13 @@
-//! Geração de HTML tipada: o vocabulário é uma tabela, o escape é único, a saída é canônica.
+//! Geração de HTML tipada: tabela de vocabulário, escape único, saída canônica.
 //!
-//! O crate não faz I/O, não lê ambiente e não conhece locale: ele recebe **dados** já decididos e
-//! devolve **bytes** determinísticos. As garantias são de três espécies, e cada uma mora num lugar
-//! que pode ser testado:
+//! Sem I/O, ambiente ou locale: recebe dados e devolve bytes determinísticos.
 //!
-//! - **tipo** — não existe `Markup::from(String)`, nem `<form>` sem CSRF, nem atributo fora do
-//!   vocabulário; `style=` só existe como escape hatch auditado. O que não compila não precisa
-//!   ser revisado ([`Markup`], [`form`]);
-//! - **bloco** — `html!` valida o fragmento contra [`spec`] e recusa com `compile_error!`;
-//! - **página** — o módulo `audit` (feature homônima) reprocessa o HTML final quando o
-//!   consumidor liga a feature.
+//! - **tipo**: sem `Markup::from(String)`, `<form>` sem CSRF ou atributo fora do vocabulário; `style=` é escape hatch auditado ([`Markup`], [`form`]);
+//! - **bloco**: `html!` valida contra [`spec`] com `compile_error!`;
+//! - **página**: `audit` (feature) reprocessa o HTML final.
 //!
 //! ```
-//! use html_auy::{html, msg::Text};
+//! use html_auy::{html, Text};
 //!
 //! let markup = html! {
 //!     p class="warning" { (Text::new("atenção <agora>")) }
@@ -30,6 +25,8 @@ extern crate std;
 
 // Faz `::html_auy::…` resolver dentro do próprio crate (a expansão do macro usa caminho absoluto).
 extern crate self as html_auy;
+
+pub mod asset_plan;
 
 #[cfg(feature = "audit")]
 pub mod audit;
@@ -50,9 +47,14 @@ mod sealed;
 pub mod semantic;
 pub mod shell;
 pub mod spec;
+pub mod third_party;
 pub mod value;
 pub mod view;
 
+pub use asset_plan::{
+    AssetKey, AssetMode, AssetOrder, AssetPlan, AssetPlanError, AssetPolicy, CrossOriginMode,
+    MediaMode, OpenPlan, ResolvedAsset, ResolvedAssets, SriMode, StrictPlan,
+};
 pub use field::{ChoiceOption, Field, FieldState, InputType, SelectOption};
 pub use form::{Action, CsrfToken, Form, Method, SubmitKey};
 pub use hint::{
@@ -69,17 +71,22 @@ pub use msg::{Msg, Text};
 pub use response::{MainSwap, Partial, RegionUpdate, RequestClass, Swap, Sync};
 pub use semantic::{
     ProjectionKind, SemanticAlternative, SemanticError, SemanticNature, SemanticNode,
-    SemanticStatus,
+    SemanticNodeInput, SemanticStatus,
 };
 pub use shell::{
-    Alternate, Asset, AssetKind, Assets, DataAttr, HtmxConfig, OpenGraph, OpenGraphKind, Page,
-    Regions, RootAttributes, ShellData,
+    Alternate, Asset, AssetKind, Assets, DataAttr, HtmxConfig, IconPurpose, IconSize, OpenGraph,
+    OpenGraphKind, Page, Pwa, PwaIcon, Regions, Robots, RobotsDirective, RootAttributes,
+    ServiceWorker, ShellData,
+};
+pub use third_party::{
+    ExternalFrame, ExternalHtml, RenderPolicy, RenderRegistry, Sandbox, SandboxToken,
+    ThirdPartyError, TrustedMarkup,
 };
 pub use value::{
-    Alt, AttrVal, AttrValue, Autocomplete, Class, ClassList, ClassToken, ColorValue, Date,
-    DateTimeValue, Dir, ExternalUrl, FieldName, Fragment, HeightPx, Href, Hreflang, Id, Integrity,
-    JsonGraph, JsonGraphError, JsonLd, LUrl, Label, Lang, MailAddr, Media, MediaPath, Mime,
-    MimeError, Offset, PhoneNumber, RangeValue, Sizes, Src, SrcSet, Timestamp, Tone, Variant,
-    WidthPx,
+    Alt, AttrVal, AttrValue, AudioFormat, Autocomplete, Class, ClassList, ClassToken, ColorValue,
+    Date, DateTimeValue, Dir, ExternalUrl, FieldName, Fragment, HeightPx, Href, Hreflang, Id,
+    ImageFormat, Integrity, JsonGraph, JsonGraphError, JsonLd, LUrl, Label, Lang, MailAddr, Media,
+    MediaPath, Mime, MimeError, Offset, PhoneNumber, RangeValue, Sizes, Src, SrcSet, Timestamp,
+    TimestampParts, Tone, Variant, WidthPx,
 };
 pub use view::View;

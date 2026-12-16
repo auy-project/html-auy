@@ -11,7 +11,7 @@
 use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
-use core::fmt;
+use core::fmt::{self, Write as _};
 
 /// Natureza do valor, do conjunto fechado normativo.
 ///
@@ -93,6 +93,10 @@ impl SemanticNature {
     }
 
     /// Analisa um token externo; fora do enum falha com `semantic.contract`.
+    ///
+    /// # Errors
+    ///
+    /// Devolve `semantic.contract` quando o token não pertence ao enum fechado.
     pub fn parse(input: &str) -> Result<Self, SemanticError> {
         Ok(match input {
             "text" => Self::Text,
@@ -187,6 +191,10 @@ impl SemanticStatus {
     }
 
     /// Analisa um token externo; fora do enum falha com `semantic.contract`.
+    ///
+    /// # Errors
+    ///
+    /// Devolve `semantic.contract` quando o token não pertence ao enum fechado.
     pub fn parse(input: &str) -> Result<Self, SemanticError> {
         Ok(match input {
             "idle" => Self::Idle,
@@ -227,6 +235,11 @@ pub struct SemanticAlternative {
 
 impl SemanticAlternative {
     /// Constrói uma alternativa redigida; todos os quatro campos são obrigatórios.
+    ///
+    /// # Errors
+    ///
+    /// Devolve `semantic.contract` quando um campo obrigatório está vazio ou `lang` não é uma
+    /// etiqueta BCP 47.
     pub fn try_new(
         media: impl Into<String>,
         kind: impl Into<String>,
@@ -324,6 +337,10 @@ impl ProjectionKind {
     }
 
     /// Analisa o token de uma porta externa; kind desconhecido falha `semantic.exhaustive`.
+    ///
+    /// # Errors
+    ///
+    /// Devolve `semantic.exhaustive` quando não há projetor registrado para o token.
     pub fn parse(input: &str) -> Result<Self, SemanticError> {
         Ok(match input {
             "semantic" => Self::Semantic,
@@ -369,7 +386,7 @@ impl SemanticError {
     const EXHAUSTIVE_HINT: &'static str =
         "kinds válidos: semantic, json, summary, trace, visual, voice, cli, telemetry";
 
-    fn contract(message: String) -> Self {
+    const fn contract(message: String) -> Self {
         Self {
             code: "semantic.contract",
             message,
@@ -379,7 +396,7 @@ impl SemanticError {
         }
     }
 
-    fn exhaustive(message: String) -> Self {
+    const fn exhaustive(message: String) -> Self {
         Self {
             code: "semantic.exhaustive",
             message,
@@ -428,6 +445,60 @@ impl fmt::Display for SemanticError {
 
 impl core::error::Error for SemanticError {}
 
+/// Campos que selam um [`SemanticNode`]: obrigatórios, estado e alternativas.
+///
+/// O agrupamento substitui sete argumentos posicionais; a validação continua apenas em
+/// [`SemanticNode::try_new`], e a ordem dos campos é a mesma das projeções.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SemanticNodeInput {
+    id: String,
+    name: String,
+    nature: SemanticNature,
+    value: String,
+    lang: String,
+    status: Option<SemanticStatus>,
+    alternative: Vec<SemanticAlternative>,
+}
+
+impl SemanticNodeInput {
+    /// Campos obrigatórios; `status` e `alternative` entram pelos builders.
+    #[must_use]
+    pub fn new(
+        id: impl Into<String>,
+        name: impl Into<String>,
+        nature: SemanticNature,
+        value: impl Into<String>,
+        lang: impl Into<String>,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            name: name.into(),
+            nature,
+            value: value.into(),
+            lang: lang.into(),
+            status: None,
+            alternative: Vec::new(),
+        }
+    }
+
+    /// Estado observável.
+    #[must_use]
+    pub const fn status(mut self, status: SemanticStatus) -> Self {
+        self.status = Some(status);
+        self
+    }
+
+    /// Alternativas por mídia, na ordem de declaração.
+    #[must_use]
+    pub fn alternative(
+        mut self,
+        alternatives: impl IntoIterator<Item = SemanticAlternative>,
+    ) -> Self {
+        self.alternative = alternatives.into_iter().collect();
+        self
+    }
+}
+
 /// Nó de significado imutável, selado na construção e lido por um único projetor por saída.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SemanticNode {
@@ -445,28 +516,28 @@ impl SemanticNode {
     ///
     /// `status` e `alternative` são opcionais; `SemanticNature::Media` exige ao menos uma alternativa.
     /// Os textos devem chegar redigidos: nenhuma projeção lê fonte fora do nó.
-    pub fn try_new(
-        id: impl Into<String>,
-        name: impl Into<String>,
-        nature: SemanticNature,
-        value: impl Into<String>,
-        lang: impl Into<String>,
-        status: Option<SemanticStatus>,
-        alternative: impl IntoIterator<Item = SemanticAlternative>,
-    ) -> Result<Self, SemanticError> {
-        let id = id.into();
-        let name = name.into();
-        let value = value.into();
-        let lang = lang.into();
-        let alternative: Vec<SemanticAlternative> = alternative.into_iter().collect();
-
+    ///
+    /// # Errors
+    ///
+    /// Devolve `semantic.contract` quando `id`, `name`, `value` ou `lang` falham, quando `id`
+    /// sai do alfabeto de token canônico ou quando uma natureza `media` não traz alternativa.
+    pub fn try_new(input: SemanticNodeInput) -> Result<Self, SemanticError> {
+        let SemanticNodeInput {
+            id,
+            name,
+            nature,
+            value,
+            lang,
+            status,
+            alternative,
+        } = input;
         validate_id(&id)?;
         required("name", &name)?;
         required("value", &value)?;
         validate_lang(&lang)?;
         if nature == SemanticNature::Media && alternative.is_empty() {
-            return Err(SemanticError::contract(format!(
-                "SemanticNode com nature media exige pelo menos uma alternative"
+            return Err(SemanticError::contract(String::from(
+                "SemanticNode com nature media exige pelo menos uma alternative",
             )));
         }
 
@@ -712,7 +783,7 @@ impl SemanticNode {
     ///
     /// Nenhum texto do nó entra nesta saída: nome, valor e alternativas não vazam para telemetria.
     #[must_use]
-    pub fn telemetry_scalar(&self) -> Option<usize> {
+    pub const fn telemetry_scalar(&self) -> Option<usize> {
         if self.alternative.is_empty() {
             None
         } else {
@@ -723,13 +794,16 @@ impl SemanticNode {
     /// A projeção `telemetry`: `scalar|null`, sem PII.
     #[must_use]
     pub fn telemetry(&self) -> String {
-        match self.telemetry_scalar() {
-            Some(scalar) => scalar.to_string(),
-            None => String::from("null"),
-        }
+        self.telemetry_scalar()
+            .map_or_else(|| String::from("null"), |scalar| scalar.to_string())
     }
 
     /// O único despacho entre `kind` e projetor; novo `kind` sem braço aqui não compila.
+    ///
+    /// # Errors
+    ///
+    /// Nenhum `ProjectionKind` registrado falha hoje; a assinatura preserva a porta de erro para
+    /// um kind sem projetor, que o `match` exaustivo recusa em compilação.
     pub fn project(&self, kind: ProjectionKind) -> Result<String, SemanticError> {
         Ok(match kind {
             ProjectionKind::Semantic => self.semantic(),
@@ -744,6 +818,10 @@ impl SemanticNode {
     }
 
     /// Projeta um token externo: kind desconhecido falha `semantic.exhaustive`.
+    ///
+    /// # Errors
+    ///
+    /// Devolve `semantic.exhaustive` quando o token não tem projetor registrado.
     pub fn project_named(&self, kind: &str) -> Result<String, SemanticError> {
         self.project(ProjectionKind::parse(kind)?)
     }
@@ -766,8 +844,8 @@ fn validate_id(value: &str) -> Result<(), SemanticError> {
     if valid {
         Ok(())
     } else {
-        Err(SemanticError::contract(format!(
-            "SemanticNode.id fora do alfabeto de token canônico"
+        Err(SemanticError::contract(String::from(
+            "SemanticNode.id fora do alfabeto de token canônico",
         )))
     }
 }
@@ -780,8 +858,8 @@ fn validate_lang(value: &str) -> Result<(), SemanticError> {
     if valid {
         Ok(())
     } else {
-        Err(SemanticError::contract(format!(
-            "SemanticNode.lang não é uma etiqueta BCP 47"
+        Err(SemanticError::contract(String::from(
+            "SemanticNode.lang não é uma etiqueta BCP 47",
         )))
     }
 }
@@ -814,7 +892,7 @@ fn push_json_str(out: &mut String, value: &str) {
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
             other if other <= '\u{1f}' => {
-                out.push_str(&format!("\\u{:04x}", u32::from(other)));
+                let _written = write!(out, "\\u{:04x}", u32::from(other));
             }
             other => out.push(other),
         }

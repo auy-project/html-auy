@@ -137,16 +137,22 @@ let data = ShellData::new(title, heading, lang)
 ## CDN + script clássico
 
 ```rust
+let sri = Integrity::parse(SRI_FROM_BUILD).expect("SRI gerado no build");
 let assets: Assets = [
-    Asset::external_style("https://cdn.example/reset.css"),
-    Asset::external_classic_script("https://cdn.example/bootstrap.bundle.js"),
+    Asset::external_style("https://cdn.example/reset.css", sri, CrossOrigin::Anonymous),
+    Asset::external_classic_script("https://cdn.example/bootstrap.bundle.js", sri, CrossOrigin::Anonymous),
     Asset::classic_script("/assets/legacy.js"),
     Asset::script("/assets/app.js"),
 ].into_iter().collect();
 ```
 
-A ordem é a declarada. CDN exige CSP allowlist; prefira self-host. `Asset` não carrega SRI.
-Veja [Shell e assets](08-shell-assets-e-tema.md).
+A ordem é a declarada. CDN exige CSP allowlist e `Integrity` + `CrossOrigin` tipados: o digest vem do build, nunca de string solta. Veja [Shell e assets](08-shell-assets-e-tema.md).
+
+Até existir `auy gen`, `SRI_FROM_BUILD` é gerado no build do consumidor e versionado junto com o
+artefato: o digest precisa ser atualizado quando o arquivo muda. Um digest desatualizado falha no
+navegador em runtime, não na compilação. Para CDN pública use `CrossOrigin::Anonymous`; se usar
+`CrossOrigin::UseCredentials`, a resposta precisa de origem CORS explícita e
+`Access-Control-Allow-Credentials: true` — com `*` o navegador rejeita a resposta e não verifica SRI.
 
 ## Link externo seguro
 

@@ -79,7 +79,7 @@ fn color_and_range_are_typed_ports() {
         &state,
     );
     assert!(color.as_str().contains(r#"<input type="color""#));
-    assert!(color.as_str().contains(r#"value="#3366cc""#));
+    assert!(color.as_str().contains(r##"value="#3366cc""##));
 
     let range = Field::range(
         FieldName::new("faixa"),

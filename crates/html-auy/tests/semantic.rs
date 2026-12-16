@@ -2,9 +2,15 @@
 
 use html_auy::semantic::{
     ProjectionKind, SemanticAlternative, SemanticError, SemanticNature, SemanticNode,
-    SemanticStatus,
+    SemanticNodeInput, SemanticStatus,
 };
 
+type Case = (&'static str, Result<SemanticNode, SemanticError>);
+
+#[expect(
+    clippy::panic,
+    reason = "auxiliar de teste: a entrada fixa é válida; falha indica contrato quebrado"
+)]
 fn alternative() -> SemanticAlternative {
     SemanticAlternative::try_new(
         "image",
@@ -15,15 +21,21 @@ fn alternative() -> SemanticAlternative {
     .unwrap_or_else(|error| panic!("alternativa válida: {error}"))
 }
 
+#[expect(
+    clippy::panic,
+    reason = "auxiliar de teste: a entrada fixa é válida; falha indica contrato quebrado"
+)]
 fn node() -> SemanticNode {
     SemanticNode::try_new(
-        "issue_invoice.total",
-        "Valor total",
-        SemanticNature::Money,
-        "R$ 10,00",
-        "pt-BR",
-        Some(SemanticStatus::Saved),
-        [alternative()],
+        SemanticNodeInput::new(
+            "issue_invoice.total",
+            "Valor total",
+            SemanticNature::Money,
+            "R$ 10,00",
+            "pt-BR",
+        )
+        .status(SemanticStatus::Saved)
+        .alternative([alternative()]),
     )
     .unwrap_or_else(|error| panic!("nó válido: {error}"))
 }
@@ -90,34 +102,56 @@ fn closed_enums_cover_every_normative_value() {
 
 #[test]
 fn try_new_rejects_each_missing_required_field() {
-    let cases: [(&str, Result<SemanticNode, SemanticError>); 5] = [
+    let cases: [Case; 5] = [
         (
             "SemanticNode.id",
-            SemanticNode::try_new("", "Nome", SemanticNature::Text, "v", "pt-BR", None, []),
+            SemanticNode::try_new(SemanticNodeInput::new(
+                "",
+                "Nome",
+                SemanticNature::Text,
+                "v",
+                "pt-BR",
+            )),
         ),
         (
             "SemanticNode.name",
-            SemanticNode::try_new("id", "  ", SemanticNature::Text, "v", "pt-BR", None, []),
+            SemanticNode::try_new(SemanticNodeInput::new(
+                "id",
+                "  ",
+                SemanticNature::Text,
+                "v",
+                "pt-BR",
+            )),
         ),
         (
             "SemanticNode.value",
-            SemanticNode::try_new("id", "Nome", SemanticNature::Text, "", "pt-BR", None, []),
+            SemanticNode::try_new(SemanticNodeInput::new(
+                "id",
+                "Nome",
+                SemanticNature::Text,
+                "",
+                "pt-BR",
+            )),
         ),
         (
             "SemanticNode.lang",
-            SemanticNode::try_new("id", "Nome", SemanticNature::Text, "v", "", None, []),
+            SemanticNode::try_new(SemanticNodeInput::new(
+                "id",
+                "Nome",
+                SemanticNature::Text,
+                "v",
+                "",
+            )),
         ),
         (
             "SemanticNode.lang",
-            SemanticNode::try_new(
+            SemanticNode::try_new(SemanticNodeInput::new(
                 "id",
                 "Nome",
                 SemanticNature::Text,
                 "v",
                 "not a tag",
-                None,
-                [],
-            ),
+            )),
         ),
     ];
     for (field, result) in cases {
@@ -130,15 +164,13 @@ fn try_new_rejects_each_missing_required_field() {
         assert_eq!(error.to_string(), error.message());
     }
 
-    let media_without_alternative = SemanticNode::try_new(
+    let media_without_alternative = SemanticNode::try_new(SemanticNodeInput::new(
         "media.only",
         "Imagem",
         SemanticNature::Media,
         "v",
         "pt-BR",
-        None,
-        [],
-    );
+    ));
     assert_eq!(
         media_without_alternative.unwrap_err().code(),
         "semantic.contract"
@@ -216,15 +248,13 @@ fn all_projections_derive_from_the_same_node() {
 
 #[test]
 fn escapes_use_the_canonical_context_per_projection() {
-    let node = SemanticNode::try_new(
+    let node = SemanticNode::try_new(SemanticNodeInput::new(
         "esc.note",
         "A <b> & \"c\"",
         SemanticNature::Text,
         "linha\n</script>",
         "pt-BR",
-        None,
-        [],
-    )
+    ))
     .unwrap_or_else(|error| panic!("nó válido: {error}"));
 
     let semantic = node.semantic();
@@ -279,13 +309,14 @@ fn telemetry_is_scalar_or_null() {
     assert_eq!(node.telemetry(), "1".to_owned());
 
     let without_alternative = SemanticNode::try_new(
-        "plain.note",
-        "Nota",
-        SemanticNature::Text,
-        "texto com PII sensível",
-        "pt-BR",
-        Some(SemanticStatus::Error),
-        [],
+        SemanticNodeInput::new(
+            "plain.note",
+            "Nota",
+            SemanticNature::Text,
+            "texto com PII sensível",
+            "pt-BR",
+        )
+        .status(SemanticStatus::Error),
     )
     .unwrap_or_else(|error| panic!("nó válido: {error}"));
     assert_eq!(without_alternative.telemetry_scalar(), None);

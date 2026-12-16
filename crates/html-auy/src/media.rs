@@ -7,7 +7,8 @@
 use crate::hint::FetchPriority;
 use crate::msg::Text;
 use crate::value::{
-    Alt, AttrValue, HeightPx, Href, Lang, Media, Mime, Sizes, Src, SrcSet, WidthPx,
+    Alt, AttrValue, HeightPx, Href, ImageFormat, Lang, Media, Mime, Sizes, Src, SrcSet, Variant,
+    WidthPx,
 };
 use crate::{Markup, escape};
 use alloc::string::String;
@@ -36,16 +37,16 @@ pub struct CustomControls {
 }
 
 impl CustomControls {
-    /// Declara que os controles próprios têm nomes textuais e operação por teclado.
+    /// Único estado acessível: nomes textuais e operação por teclado.
+    pub const ACCESSIBLE: Self = Self {
+        textual_labels: true,
+        keyboard_operable: true,
+    };
+
+    /// Atalho para [`Self::ACCESSIBLE`]; não existe construtor com `false`.
     #[must_use]
-    pub const fn accessible(textual_labels: bool, keyboard_operable: bool) -> Option<Self> {
-        if !textual_labels || !keyboard_operable {
-            return None;
-        }
-        Some(Self {
-            textual_labels,
-            keyboard_operable,
-        })
+    pub const fn accessible() -> Self {
+        Self::ACCESSIBLE
     }
 }
 
@@ -205,6 +206,21 @@ impl<'a> Source<'a> {
     pub const fn mime(mut self, mime: Mime) -> Self {
         self.mime = Some(mime);
         self
+    }
+
+    /// `type=` a partir de um formato tipado, sem string solta.
+    #[must_use]
+    pub const fn format(self, format: ImageFormat) -> Self {
+        self.mime(format.mime())
+    }
+
+    /// `type=` a partir do formato declarado pela variante, quando houver.
+    #[must_use]
+    pub fn variant_format<V: Variant>(self, variant: &V) -> Self {
+        match variant.format() {
+            Some(format) => self.mime(format.mime()),
+            None => self,
+        }
     }
 
     /// O HTML do `<source>`.
@@ -459,10 +475,6 @@ impl<'a> Track<'a> {
 }
 
 /// Vídeo com legendas obrigatórias na construção (WCAG 1.2.2).
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "atributos HTML independentes (`muted`, `loop`, `playsinline`); um enum por combinação criaria estados que o HTML aceita mas o builder recusaria"
-)]
 #[derive(Debug, Clone)]
 pub struct Video<'a> {
     src: Src<'a>,
@@ -619,7 +631,7 @@ impl<'a> Video<'a> {
         }
         out.push_str("</video>");
         if let Some(transcript) = &self.transcript {
-            return with_transcript(Markup(out), transcript);
+            return with_transcript(&Markup(out), transcript);
         }
         Markup(out)
     }
@@ -728,12 +740,12 @@ impl<'a> Audio<'a> {
             escape::text(&mut out, text.as_str());
         }
         out.push_str("</audio>");
-        with_transcript(Markup(out), &self.transcript)
+        with_transcript(&Markup(out), &self.transcript)
     }
 }
 
 /// Envolve a mídia em `<figure>` com o link de transcrição.
-fn with_transcript(media: Markup, transcript: &Transcript<'_>) -> Markup {
+fn with_transcript(media: &Markup, transcript: &Transcript<'_>) -> Markup {
     let link = transcript.render();
     let mut out = String::with_capacity(
         media

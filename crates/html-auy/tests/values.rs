@@ -557,19 +557,36 @@ fn media_validates_shape_and_ignores_invalid() {
 
 #[test]
 fn integrity_validates_sri_metadata() {
+    let sha256 = format!("sha256-{}=", "A".repeat(43));
+    let sha384 = format!("sha384-{}", "A".repeat(64));
+    let sha512 = format!("sha512-{}==", "A".repeat(86));
     assert_eq!(
-        Integrity::parse("sha384-AbC123+/=").map(|i| i.as_str()),
-        Some("sha384-AbC123+/=")
+        Integrity::parse(&sha256).map(|i| i.as_str()),
+        Some(sha256.as_str())
     );
-    assert!(Integrity::parse("sha256-abc sha512-def").is_some());
+    assert_eq!(
+        Integrity::parse(&sha384).map(|i| i.as_str()),
+        Some(sha384.as_str())
+    );
+    assert_eq!(
+        Integrity::parse(&sha512).map(|i| i.as_str()),
+        Some(sha512.as_str())
+    );
+    assert!(Integrity::parse(&format!("{sha256} {sha512}")).is_some());
     for bad in [
         "",
         "sha1-abc",
         "md5-abc",
         "sha256",
         "sha256-",
+        "sha256-abc",
+        "sha384-AbC123+/=",
         "sha256-abc def",
         "sha256-abc;",
+        &format!("sha256-{}", "A".repeat(44)),
+        &format!("sha256-{}=", "A".repeat(42)),
+        &format!("sha384-{}=", "A".repeat(63)),
+        &format!("sha512-{}==", "A".repeat(85)),
     ] {
         assert!(
             Integrity::parse(bad).is_none(),

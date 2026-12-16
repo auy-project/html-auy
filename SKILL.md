@@ -284,6 +284,10 @@ let audio = Audio::new(Src::parse("/media/episode.mp3").expect("source"))
 - `ShellData::help(Markup)` fixes the help slot between header and `<main>`.
 - `ShellData::skip(Text)` emits the first-focusable skip link.
 - `ShellData::dir(Dir)` sets `<html dir>`; use `Dir::Ltr` explicitly and `Dir::Rtl` for RTL locales.
+- `ShellData::robots(Robots)` uses `RobotsDirective` (closed set); emission is canonical and follows `description`.
+- `ShellData::pwa(Pwa)` emits light then dark `theme-color` and `apple-mobile-web-app-capable`; `PwaIcon`/`IconPurpose` and `ServiceWorker` (`/sw.js`) are typed data for consumer-owned manifest/service-worker code.
+- `ImageFormat`/`AudioFormat` provide `mime()` for typed `type=`; `Variant::format()` is optional and keeps existing implementations source-compatible.
+- External assets require `Integrity` and `CrossOrigin`; `UseCredentials` needs an explicit CORS origin and credentials header.
 - `Assets` preserve order; duplicates do not move position. `collect::<Assets>()` accepts `Option<Asset>` and skips `None`; `Assets::extend_options([...])` is the incremental form.
 - Theme/CSS is consumer-owned; the crate does not emit CSS or resolve tokens.
 

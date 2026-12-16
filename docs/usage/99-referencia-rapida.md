@@ -8,12 +8,14 @@
 
 ```rust
 use html_auy::{
-    html, Action, Alt, Asset, Assets, AttrVal, Audio, Autocomplete, Class, ClassList, ClassToken,
-    ChoiceOption, CsrfToken, DataAttr, Date, DateTimeValue, Dir, ExternalUrl, Field, FieldName, FieldState, Form, Fragment,
-    HeightPx, Href, Img, InputType, Integrity, JsonGraph, JsonLd, Label, Lang, LUrl, Markup, Media,
-    Id, Method, Msg, Offset, Page, Partial, Picture, Regions, Render, RequestClass, RootAttributes, SelectOption, Source,
-    ShellData, Sizes, Src, SrcSet, Swap, Text, Timestamp, Tone, Track, Transcript, Variant, View,
-    Video, WidthPx, HtmxConfig, OpenGraph, OpenGraphKind, Hint, Preload,
+    html, Action, Alt, Asset, Assets, AttrVal, Audio, AudioFormat, Autocomplete, Class, ClassList,
+    ClassToken, ChoiceOption, ColorValue, CsrfToken, DataAttr, Date, DateTimeValue, Dir, ExternalUrl,
+    Field, FieldName, FieldState, Form, Fragment, HeightPx, Href, IconPurpose, IconSize, Id, Img,
+    ImageFormat, InputType, Integrity, JsonGraph, JsonLd, Label, Lang, LUrl, Markup, Media, Method,
+    Msg, Offset, Page, Partial, Picture, Pwa, PwaIcon, Regions, Render, RequestClass, Robots,
+    RobotsDirective, RootAttributes, SelectOption, ServiceWorker, ShellData, Sizes, Src,
+    SrcSet, Swap, Text, Timestamp, TimestampParts, Tone, Track, Transcript, Variant, View, Video,
+    WidthPx, HtmxConfig, OpenGraph, OpenGraphKind, Hint, Preload,
 };
 ```
 
@@ -167,6 +169,11 @@ let data = ShellData::new(title, heading, lang)
     .body_attributes(RootAttributes::new().data(
         DataAttr::new("data-bs-theme", "dark").expect("attr"),
     ))
+    .robots([RobotsDirective::NoIndex, RobotsDirective::NoFollow].into_iter().collect())
+    .pwa(Pwa::new(
+        ColorValue::new("#3366cc").expect("cor light"),
+        ColorValue::new("#101010").expect("cor dark"),
+    ))
     .regions(regions);
 ```
 
@@ -174,7 +181,11 @@ let data = ShellData::new(title, heading, lang)
 |---|---|
 | `style` / `style_media` | `<link rel="stylesheet">` |
 | `script` / `classic_script` | `<script defer>` (module ou clássico) |
-| `external_*` | CDN `http(s)` |
+| `external_*` | CDN `http(s)` com `Integrity` + `CrossOrigin` obrigatórios |
+
+`.robots(Robots)` emite `noindex, nofollow` em ordem canônica após `description`; diretiva inválida
+não constrói. `.pwa(Pwa)` emite dois `theme-color` (light, dark) e `apple-mobile-web-app-capable`.
+Ícones, manifesto e `/sw.js` (`ServiceWorker`) são dados do consumidor; o crate não gera JS.
 
 Ordem = declaração; dedupe sem mover. `Assets::extend_options([Option<Asset>])` compõe sem
 interromper no `None`. `View::asset` entra depois do shell.

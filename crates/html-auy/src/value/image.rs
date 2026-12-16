@@ -1,5 +1,6 @@
 //! Imagem responsiva: `alt` explícito, dimensões intrínsecas, `srcset` ordenado.
 
+use crate::value::mime::ImageFormat;
 use alloc::vec::Vec;
 use core::cmp::Ordering;
 
@@ -85,6 +86,14 @@ pub trait Variant {
 
     /// Largura intrínseca em pixels.
     fn width(&self) -> u32;
+
+    /// Formato da variante, quando o consumidor o conhece.
+    ///
+    /// O default `None` preserva as implementações existentes: `Source::variant_format` só
+    /// escreve `type=` quando há formato, e nenhuma string solta entra na emissão.
+    fn format(&self) -> Option<ImageFormat> {
+        None
+    }
 }
 
 /// Conjunto `srcset` ordenado por largura e deduplicado.

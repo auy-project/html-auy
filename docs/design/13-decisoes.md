@@ -431,6 +431,9 @@ contagem. A versão do vocabulário sobe para `2.1.0`; o crate entra em `0.1.0`.
 
 ## D34 — Assets, root e `style` controláveis sem quebrar o contrato
 
+**Estado vigente.** D34 permanece para ordem de assets, `RootAttributes` e `style=`; a parte que
+aceitava CDN sem SRI está **superada por [ADR 0013](../adr/0013-sri-em-assets.md)**.
+
 **Contexto.** O mundo real ordena CSS/JS manualmente, usa CDN, precisa de `class`/`data-*` no
 `<html>`/`<body>` (dark mode, `data-bs-theme`) e, ocasionalmente, de `style=` inline. O crate tratava
 tudo como se só existisse asset interno e CSS antes de JS.

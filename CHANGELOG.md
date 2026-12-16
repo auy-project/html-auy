@@ -4,6 +4,22 @@ All notable changes to `html-auy` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the policy in
 [`docs/design/11-estabilidade.md`](docs/design/11-estabilidade.md).
 
+## [Unreleased]
+
+### Added
+
+- `RobotsDirective`/`Robots` and `ShellData::robots` for closed-set `meta name="robots"`.
+- Typed PWA metadata: `Pwa`, `PwaIcon`, `IconPurpose`, `IconSize`, `ServiceWorker` and
+  `ShellData::pwa`; two `theme-color` metas plus `apple-mobile-web-app-capable`.
+- `ImageFormat`, `AudioFormat`, `Mime::OPUS`/`MP4_AAC`, `Source::format` and `Variant::format`.
+
+### Changed
+
+- External-asset constructors require `Integrity` and `CrossOrigin`; `Integrity::parse` is stricter
+  (ADR 0013). The `0.3.0` minor is pending release.
+- `SemanticNode::try_new`, `Timestamp::try_new` and `CustomControls::accessible` now take grouped
+  validated inputs (ADR 0017).
+
 ## [0.2.0] - 2026-11-10
 
 Minor release for the ergonomics work built on `0.1.1`: new public API, validated literal URLs,

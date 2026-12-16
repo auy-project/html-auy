@@ -25,7 +25,7 @@ fica em [`../usage/`](../usage/README.md) e as decisões novas em [`../adr/`](..
 | [17 — FAQ](17-faq.md) | respostas curtas |
 | [18 — Aprendizados](18-aprendizados/README.md) | análise dos corpus |
 | [19 — Revisão arquitetural](19-revisao-arquitetural.md) | auditoria do desenho |
-| [20 — Fronteira da aplicação](20-fronteira-de-aplicacao.md) | o que pertence ao consumidor |
+| [20 — Fronteira da aplicação](20-fronteira-de-aplicacao.md) | o que pertence ao consumidor e a ponte com `template-auy` |
 | [21 — Implementação](21-implementacao.md) | plano histórico F0–F6 |
 | [22 — Rigor](22-rigor.md) | lints, supply chain e CI |
 | [23 — Acessibilidade e CSS](23-acessibilidade-e-css.md) | estilos e gates de browser |

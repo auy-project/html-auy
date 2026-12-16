@@ -24,9 +24,9 @@ pub use integrity::Integrity;
 pub use jsonld::{JsonGraph, JsonGraphError, JsonLd};
 pub use lang::{Dir, Hreflang, Lang};
 pub use media::Media;
-pub use mime::{Mime, MimeError};
+pub use mime::{AudioFormat, ImageFormat, Mime, MimeError};
 pub use text::{AttrVal, FieldName, Id, Label};
-pub use timestamp::{Date, DateTimeValue, Offset, Timestamp};
+pub use timestamp::{Date, DateTimeValue, Offset, Timestamp, TimestampParts};
 pub(crate) use url::valid_path;
 pub use url::{ExternalUrl, Fragment, Href, LUrl, MailAddr, MediaPath, PhoneNumber, Src};
 
@@ -75,6 +75,7 @@ attr_value_via_escape!(
     Media<'_>,
     Integrity<'_>,
     Autocomplete<'_>,
+    Mime,
 );
 
 impl Sealed for Class {}

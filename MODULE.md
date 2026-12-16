@@ -3,13 +3,18 @@ id: html-auy
 token: html-auy
 name: HTML AUY
 owner: st-all-one
-summary: HTML tipado e determinístico: escape por contexto, contratos selados, semântica única e produto universal por construção.
+summary: HTML tipado e determinístico: escape por contexto e semântica única.
 public:
   contracts:
     - html_auy::Markup
     - html_auy::html
     - html_auy::Page
     - html_auy::Form
+    - html_auy::AssetPlan
+    - html_auy::AssetPolicy
+    - html_auy::ResolvedAssets
+    - html_auy::TrustedMarkup
+    - html_auy::ExternalFrame
     - html_auy::Field
     - html_auy::SemanticNode
     - html_auy::ProjectionKind
@@ -31,61 +36,67 @@ read_first:
   - spec/elements.toml
 invariants:
   - id: markup.no_raw_string
-    rule: "Markup não nasce de String; Raw, PreEscaped e |safe não existem."
+    rule: "Markup não nasce de String; sem Raw, PreEscaped ou |safe."
     test: tests/ui/markup_from_string.rs
   - id: escape.single_context
-    rule: "Todo escape passa por escape.rs; texto e atributo carregam o contexto no tipo."
+    rule: "Escape único em escape.rs; o contexto está no tipo."
     test: tests/escape_props.rs
   - id: vocabulary.generated
-    rule: "spec/elements.toml é a única fonte; table.rs é derivado."
+    rule: "spec/elements.toml é a fonte; table.rs é derivado."
     test: tools/gen_spec.py --check
   - id: id.audit_compatible
-    rule: "Id começa com letra, usa alfabeto fechado e cabe em 64 bytes."
+    rule: "Id: letra inicial, alfabeto fechado, até 64 bytes."
     test: tests/values.rs::id_and_field_name_normalize
+  - id: asset.plan.strict
+    rule: "strict() só em AssetPlan<StrictPlan>; o resto resolve em Assets."
+    test: tests/ui/asset_plan_strict_rejects_policy.rs
+  - id: third_party.single_producer
+    rule: "TrustedMarkup só nasce de RenderRegistry::render."
+    test: tests/third_party.rs::trusted_markup_only_from_registry
   - id: field.error_announced
-    rule: "Erro de campo é região viva role=alert no mesmo nó do aria-describedby."
+    rule: "Erro de campo: role=alert vivo no nó do aria-describedby."
     test: tests/field.rs::text_error
   - id: track.srclang
-    rule: "Track::subtitles exige Lang; o construtor sem srclang é interno."
+    rule: "Track::subtitles exige Lang; construtor sem srclang é interno."
     test: tests/media.rs::track_subtitles_carries_srclang
   - id: focus.contrast
-    rule: "Foco do preview com contraste ≥3:1, halo e fallback em forced-colors."
+    rule: "Foco: contraste ≥3:1, halo e fallback em forced-colors."
     test: tools/check_preview.py --check
   - id: trust.boundary
-    rule: "O crate não faz I/O, não lê ambiente e não escolhe locale."
+    rule: "Sem I/O, ambiente ou locale."
     test: repo verify module=html-auy --strict
   - id: sinks.sealed
-    rule: "Render e AttrValue são selados; nenhum consumidor implementa sink cru."
+    rule: "Render e AttrValue selados; consumidor não implementa sink cru."
     test: tests/ui/render_sealed.rs
   - id: json.validated
-    rule: "JsonLd::try_graph valida o grafo e escapa <, >, & e '."
+    rule: "JsonLd::try_graph valida e escapa <, >, & e '."
     test: tests/jsonld.rs
   - id: media.typed_ports
-    rule: "Mime, Controls, Transcript, ColorValue e RangeValue substituem strings e booleanos livres."
+    rule: "Mime, Controls, Transcript, ColorValue e RangeValue: sem string/booleano livre."
     test: tests/media.rs, tests/forms.rs
   - id: semantic.base
-    rule: "Toda projeção deriva de SemanticNode; não existe canal a11y paralelo."
+    rule: "Toda projeção deriva de SemanticNode; sem canal a11y paralelo."
     test: tests/semantic.rs
   - id: semantic.exhaustive
-    rule: "ProjectionKind é fechado; kind sem projetor falha."
+    rule: "ProjectionKind fechado; kind sem projetor falha."
     test: tests/semantic.rs::projection_kinds_are_exhaustive
   - id: semantic.telemetry
-    rule: "Telemetria é scalar|null, sem PII."
+    rule: "Telemetria: scalar|null, sem PII."
     test: tests/semantic.rs::telemetry_is_scalar_or_null
   - id: errors.structured.tools
-    rule: "Toda ferramenta aceita --json com code, message, reproduce e hint."
+    rule: "Ferramenta: --json com code, message, reproduce e hint."
     test: tools/tests/test_aioa_io.py
   - id: index.derived
-    rule: "index.json é derivado dos MODULE.md e comparado por manifestsHash."
+    rule: "index.json deriva dos MODULE.md; compara por manifestsHash."
     test: ./repo index --check
   - id: evidence.semantic
-    rule: "Sem amostragem real, o gate reporta pending/manual; nunca aprovado."
+    rule: "Sem amostragem real: pending/manual, nunca aprovado."
     test: tools/semantic_evidence.py validate
   - id: agent.measure
-    rule: "agent-measure/1 não publica razão com output_tokens null."
+    rule: "agent-measure/1 não publica razão sem output_tokens."
     test: tools/agent_measure.py validate
   - id: adr.linked
-    rule: "Mudança de gate, contrato ou fronteira tem ADR ligada ao diff."
+    rule: "Gate, contrato ou fronteira: ADR no diff."
     test: docs/adr/README.md
 ---
 
@@ -94,14 +105,15 @@ invariants:
 ## Como mudar
 
 - Elemento ou atributo: edite `spec/elements.toml`, regenere e valide.
-- Valor tipado: coloque em `value/`, reexporte em `lib.rs`, escreva o escape e teste.
+- Valor tipado: `value/`, reexporte em `lib.rs`, escape e teste.
 - Semântica: use `SemanticNode`; projeção nova exige projetor em `ProjectionKind::ALL`.
-- Gate novo: sinal observável, erro acionável, população, teste de remoção e medição antes de entrar em `verify`.
-- Preview e índice: são derivados; regenere com os scripts, nunca edite à mão.
+- Tipo pedido por `template-auy` (link, mídia, campo, semântica, assets, terceiros): entra aqui; a template só projeta. Ver design/20 §7, ADR 0018 e ADR 0019.
+- Gate novo: sinal, erro acionável, população, teste de remoção e medição antes de `verify`.
+- Preview e índice: derivados; regenere, nunca edite à mão.
 
 ## Não fazer
 
-- Não reintroduzir `Markup::from(String)`, `Raw`, `PreEscaped`, `|safe` ou `Display` para `Markup`.
+- Não reintroduzir `Markup::from(String)`, `Raw`, `PreEscaped`, `|safe` ou `Display` para `Markup`, nem segundo produtor de `TrustedMarkup`.
 - Não emitir document elements ou `<form>` dentro de `html!`; use `Page` e `Form::open`.
 - Não usar `&str`/`String` em atributo tipado, nem criar `on*`, `srcdoc`, atributo arbitrário ou `accesskey`.
 - Não adicionar I/O, relógio, aleatoriedade, ambiente, `unsafe` ou dependência normal ao crate.

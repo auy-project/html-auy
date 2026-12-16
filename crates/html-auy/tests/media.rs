@@ -166,7 +166,7 @@ fn video_controls_can_be_disabled() {
     let captions = Track::captions(src("/c.vtt"), Text::new("Legendas"));
     let s = Video::new(src("/v.mp4"), captions)
         .controls(html_auy::Controls::Custom(
-            html_auy::CustomControls::accessible(true, true).expect("controles acessíveis"),
+            html_auy::CustomControls::accessible(),
         ))
         .render();
     assert!(!s.as_str().contains(" controls"));

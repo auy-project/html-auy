@@ -311,7 +311,8 @@ Builders:
 |---|---|
 | `.skip(Text)` | skip link to `#main`; first focusable element |
 | `.help(Markup)` | fixed help block after header and before `<main>` |
-| `.description(Text)` | `<meta name="description">` |
+| `.robots(Robots)` | canonical `meta name="robots"` after `description` |
+| `.pwa(Pwa)` | two `theme-color` metas (light, dark) and `apple-mobile-web-app-capable` |
 | `.canonical(ExternalUrl)` | `<link rel="canonical">` and `og:url` |
 | `.manifest(LUrl)` | `<link rel="manifest">` |
 | `.dir(Dir)` | `dir` on `<html>` |
@@ -350,7 +351,8 @@ Empty slots emit nothing. Regions are the consumer's composition boundary for la
 <!DOCTYPE html>
 <html lang="..." [dir] [class] [data-*]>
   <head>
-    charset -> viewport -> title -> description -> og:* -> canonical -> manifest
+    charset -> viewport -> title -> description -> robots -> theme-color light
+    -> theme-color dark -> apple-mobile-web-app-capable -> og:* -> canonical -> manifest
     -> alternates -> hints -> htmx-config -> assets -> JSON-LD
   </head>
   <body [class] [data-*]>
@@ -392,14 +394,14 @@ Asset constructors:
 | `Asset::style_media("/...", Media)` | stylesheet with `media` |
 | `Asset::script("/...")` | `<script type="module" defer src="/..."></script>` |
 | `Asset::classic_script("/...")` | `<script defer src="/..."></script>` |
-| `Asset::external_style("https://...")` | external stylesheet |
-| `Asset::external_script("https://...")` | external module |
-| `Asset::external_classic_script("https://...")` | external classic script |
+| `Asset::external_style("https://...", Integrity, CrossOrigin)` | external stylesheet with mandatory SRI/CORS |
+| `Asset::external_script("https://...", Integrity, CrossOrigin)` | external module with mandatory SRI/CORS |
+| `Asset::external_classic_script("https://...", Integrity, CrossOrigin)` | external classic script with mandatory SRI/CORS |
 
 - Internal paths must start with `/`.
 - External assets require explicit `https`/`http` constructors.
 - Paths are `&'static str`; build-hashed names should be Rust constants.
-- `Asset` does not carry `integrity` in `0.2`; SRI is not emitted for `link`/`script` by this type.
+- `Asset` carries typed `integrity` and `crossorigin`; external constructors require both. `with_integrity` opts in for internal assets. The digest is generated at build time; a hash in the filename is not SRI. `UseCredentials` needs an explicit CORS origin and `Access-Control-Allow-Credentials: true`; `*` rejects the credentialed response.
 - `Hint` covers preconnect, dns-prefetch, preload, modulepreload, and prefetch.
 - Hints are emitted by species order, independent of vector order.
 - `Preload::font` includes `type="font/woff2"` and `crossorigin="anonymous"`.
@@ -515,7 +517,7 @@ Canonical field shape:
 - `Alt::decorative()` is the only empty alt.
 - `WidthPx::new(0)` saturates to 1.
 - `Picture::new(fallback_img).source(...)` orders `source` before the fallback image.
-- `Source::new(SrcSet, Sizes)` returns `None` when either part is empty.
+- `ImageFormat::{Avif, WebP, Jpeg}` and `AudioFormat::{Opus, Mp4Aac}` expose `mime()`; `Mime::new` accepts only the typed allowlist. `Source::format(ImageFormat)` and `Source::variant_format(&impl Variant)` write `type=` without loose strings; `Variant::format()` defaults to `None`.
 
 ### 9.2 Video and audio
 
@@ -639,7 +641,7 @@ script-src-attr 'none';
 - The default path has no inline script and needs no nonce.
 - `style=` requires an explicit `style-src-attr` change.
 - CDN use requires explicit source allowlisting.
-- `Asset` does not emit SRI in `0.2`; `Integrity` is available for `Preload`.
+- `Asset` emits SRI for external assets; `Integrity` is also available for `Preload`. The build-generated digest must be versioned with the artifact.
 - Headers such as HSTS, `X-Content-Type-Options`, and `Referrer-Policy` belong to the consumer.
 
 ## 12. HTTP and application integration

@@ -56,7 +56,7 @@ Regras:
 
 ```rust
 use html_auy::{
-    Alt, AttrVal, HeightPx, Img, Media, Picture, Sizes, Source, Src, SrcSet, Variant, WidthPx,
+    Alt, HeightPx, ImageFormat, Img, Media, Picture, Sizes, Source, Src, SrcSet, Variant, WidthPx,
 };
 
 struct ImageFile { src: &'static str, width: u32 }
@@ -87,22 +87,40 @@ let picture = Picture::new(fallback)
     .source(
         Source::new(SrcSet::from_variants(&avif), sizes)
             .expect("srcset e sizes")
-            .mime(AttrVal::new("image/avif")),
+            .format(ImageFormat::Avif),
     )
     .source(
         Source::new(SrcSet::from_variants(&webp), sizes)
             .expect("srcset e sizes")
-            .mime(AttrVal::new("image/webp"))
+            .format(ImageFormat::WebP)
             .media(Media::new("(min-width: 40em)")),
     );
 
 let markup = picture.render();
 ```
 
+Saída (trecho): `<source srcset="…" sizes="…" type="image/avif">`.
+
+
 - A ordem dos `Source` é a ordem de avaliação; preserve a intenção.
 - `Img` é o fallback obrigatório e o último filho.
 - `Source::new` devolve `None` se `srcset` ou `sizes` estiverem vazios.
-- `media` é opcional; `mime` é `AttrVal`, então não há tipo MIME inventado.
+- `format(ImageFormat)` e `mime(Mime)` escrevem `type=` a partir de valores tipados; `AttrVal`
+  não é necessário. Para áudio, use `AudioFormat::{Opus, Mp4Aac}` com `mime()` em `<source type>`.
+- `Variant::format()` é opcional: `Source::variant_format(&variant)` só emite `type=` quando a
+  variante declara `ImageFormat`; as implementações existentes de `Variant` não mudam.
+
+
+```rust
+use html_auy::{AudioFormat, Mime};
+
+assert_eq!(AudioFormat::Opus.mime(), Mime::OPUS);
+assert_eq!(AudioFormat::Mp4Aac.mime(), Mime::MP4_AAC);
+```
+
+`Mime::new` aceita apenas a allowlist (`image/*`, `audio/opus`, `audio/mp4`, `font/woff2`):
+`text/html` e `video/*` fora da lista não constroem. `source type=(AudioFormat::Opus.mime())`
+também funciona no `html!`.
 
 ## Vídeo
 

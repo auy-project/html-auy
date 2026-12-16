@@ -531,7 +531,7 @@ impl GroupKind {
         matches!(self, Self::Checkbox)
     }
 
-    const fn required_on_input(self) -> bool {
+    const fn required_on_input() -> bool {
         true
     }
 }
@@ -571,7 +571,7 @@ fn choice_group<M: Msg>(
         if option.disabled {
             out.push_str(" disabled");
         }
-        if kind.required_on_input() && state.required {
+        if GroupKind::required_on_input() && state.required {
             out.push_str(" required");
         }
         out.push('>');

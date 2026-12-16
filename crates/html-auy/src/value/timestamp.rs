@@ -155,6 +155,66 @@ impl Offset {
     }
 }
 
+/// Componentes de um instante, validados antes de virar `Timestamp`.
+///
+/// `Date` já garante ano/mês/dia; este tipo cobre hora, minuto, segundo e fuso, evitando uma
+/// chamada com sete argumentos posicionais.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TimestampParts {
+    date: Date,
+    hour: u8,
+    minute: u8,
+    second: u8,
+    offset: Offset,
+}
+
+impl TimestampParts {
+    /// Data e hora civil com fuso; recusa hora, minuto ou segundo fora do intervalo.
+    #[must_use]
+    pub const fn new(date: Date, hour: u8, minute: u8, second: u8, offset: Offset) -> Option<Self> {
+        if hour > 23 || minute > 59 || second > 59 {
+            return None;
+        }
+        Some(Self {
+            date,
+            hour,
+            minute,
+            second,
+            offset,
+        })
+    }
+
+    /// A data já validada.
+    #[must_use]
+    pub const fn date(&self) -> Date {
+        self.date
+    }
+
+    /// A hora (0..=23).
+    #[must_use]
+    pub const fn hour(&self) -> u8 {
+        self.hour
+    }
+
+    /// O minuto (0..=59).
+    #[must_use]
+    pub const fn minute(&self) -> u8 {
+        self.minute
+    }
+
+    /// O segundo (0..=59).
+    #[must_use]
+    pub const fn second(&self) -> u8 {
+        self.second
+    }
+
+    /// O fuso.
+    #[must_use]
+    pub const fn offset(&self) -> Offset {
+        self.offset
+    }
+}
+
 /// Instante em RFC 3339 com deslocamento (`2026-11-05T09:00:00-03:00`).
 ///
 /// A representação é um buffer fixo de 32 bytes: `Copy` e sem alocação. Instantes fora de
@@ -227,22 +287,16 @@ impl Timestamp {
         Some(Self::from_parts(&date, hour, minute, second, offset))
     }
 
-    /// Constrói um instante a partir de componentes (validação explícita).
+    /// Constrói um instante a partir de componentes já validados.
     #[must_use]
-    pub fn try_new(
-        year: u16,
-        month: u8,
-        day: u8,
-        hour: u8,
-        minute: u8,
-        second: u8,
-        offset: Offset,
-    ) -> Option<Self> {
-        let date = Date::new(year, month, day)?;
-        if hour > 23 || minute > 59 || second > 59 {
-            return None;
-        }
-        Some(Self::from_parts(&date, hour, minute, second, offset))
+    pub fn try_new(parts: TimestampParts) -> Option<Self> {
+        Some(Self::from_parts(
+            &parts.date,
+            parts.hour,
+            parts.minute,
+            parts.second,
+            parts.offset,
+        ))
     }
     fn from_parts(date: &Date, hour: u8, minute: u8, second: u8, offset: Offset) -> Self {
         let mut buf = [0u8; Self::CAPACITY];

@@ -1,8 +1,8 @@
 //! Shell: o documento tem uma ordem e ela não é negociável (docs/design/06, docs/design/09).
-
 use html_auy::{
-    Alternate, Asset, Class, DataAttr, Dir, ExternalUrl, HtmxConfig, JsonGraph, JsonLd, LUrl, Lang,
-    Msg, OpenGraph, OpenGraphKind, Page, Regions, RootAttributes, ShellData, Text, View, html,
+    Alternate, Asset, Class, CrossOrigin, DataAttr, Dir, ExternalUrl, HtmxConfig, Integrity,
+    JsonGraph, JsonLd, LUrl, Lang, Msg, OpenGraph, OpenGraphKind, Page, Regions, RootAttributes,
+    ShellData, Text, View, html,
 };
 
 #[derive(Clone, Copy)]
@@ -204,15 +204,46 @@ fn assets_keep_declaration_order_and_deduplicate() {
 }
 
 #[test]
-fn external_assets_and_classic_script_are_expressible() {
-    let css = Asset::external_style("https://cdn.example/app.css").expect("css");
-    let js = Asset::external_classic_script("https://cdn.example/bootstrap.js").expect("js");
+fn external_assets_carry_mandatory_sri_and_cors() {
+    let sri = "sha384-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+    let integrity = Integrity::parse(sri).expect("SRI válido");
+    let css = Asset::external_style(
+        "https://cdn.example/app.css",
+        integrity,
+        CrossOrigin::Anonymous,
+    )
+    .expect("css");
+    let js = Asset::external_classic_script(
+        "https://cdn.example/bootstrap.js",
+        integrity,
+        CrossOrigin::Anonymous,
+    )
+    .expect("js");
     let data = ShellData::new(Text::new("CDN"), Text::new("CDN"), lang())
         .assets([js, css].into_iter().collect());
     let drawn = Page::new(&data, View::new(html! { p { (Text::new("x")) } }));
     let s = drawn.markup().as_str();
-    assert!(s.contains("<script defer src=\"https://cdn.example/bootstrap.js\"></script>"));
-    assert!(s.contains("<link rel=\"stylesheet\" href=\"https://cdn.example/app.css\">"));
+    assert!(s.contains(&format!(
+        "<script defer src=\"https://cdn.example/bootstrap.js\" integrity=\"{sri}\" crossorigin=\"anonymous\"></script>"
+    )));
+    assert!(s.contains(&format!(
+        "<link rel=\"stylesheet\" href=\"https://cdn.example/app.css\" integrity=\"{sri}\" crossorigin=\"anonymous\">"
+    )));
+}
+
+#[test]
+fn internal_asset_can_opt_into_sri() {
+    let sri = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+    let integrity = Integrity::parse(sri).expect("SRI válido");
+    let css = Asset::style("/assets/app.css")
+        .expect("css")
+        .with_integrity(integrity, CrossOrigin::Anonymous);
+    let data = ShellData::new(Text::new("SRI"), Text::new("SRI"), lang())
+        .assets(core::iter::once(css).collect());
+    let drawn = Page::new(&data, View::new(html! { p { (Text::new("x")) } }));
+    let s = drawn.markup().as_str();
+    assert!(s.contains(&format!("integrity=\"{sri}\"")));
+    assert!(s.contains("crossorigin=\"anonymous\""));
 }
 
 #[test]

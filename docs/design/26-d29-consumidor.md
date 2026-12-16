@@ -93,8 +93,9 @@ ShellData::new(title, heading, lang)
 ```
 
 O `link rel="manifest"` sai entre `canonical` e `alternates` ([`06`](06-shell-e-tema.md)). Ícones,
-`theme-color` e `apple-mobile-web-app-capable` ainda são pós-MVP; quando entrarem, serão campos
-tipados do `ShellData`, não string solta.
+`theme-color` e `apple-mobile-web-app-capable` entraram como campos tipados do `ShellData`
+(`Pwa`, `PwaIcon`, `IconPurpose`, `ServiceWorker`); o consumidor continua dono da serialização do
+manifesto e do registro do service worker.
 
 ## 3. Como seria dentro do crate (e por que não)
 

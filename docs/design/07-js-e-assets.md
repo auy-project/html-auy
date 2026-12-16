@@ -21,18 +21,18 @@ impl Asset {
     pub fn style_media(href: &'static str, media: Media<'static>) -> Option<Asset>; // `media="print"`
     pub fn script(href: &'static str) -> Option<Asset>;            // `/assets/app.js`, módulo
     pub fn classic_script(href: &'static str) -> Option<Asset>;    // `/assets/app.js`, clássico
-    pub fn external_style(href: &'static str) -> Option<Asset>;    // `https://cdn…/app.css`
-    pub fn external_script(href: &'static str) -> Option<Asset>;   // CDN, módulo
-    pub fn external_classic_script(href: &'static str) -> Option<Asset>; // CDN, clássico
+    pub fn external_style(href: &'static str, integrity: Integrity<'static>, crossorigin: CrossOrigin) -> Option<Asset>;
+    pub fn external_script(href: &'static str, integrity: Integrity<'static>, crossorigin: CrossOrigin) -> Option<Asset>;
+    pub fn external_classic_script(href: &'static str, integrity: Integrity<'static>, crossorigin: CrossOrigin) -> Option<Asset>;
 }
 pub struct Assets { /* Vec na ordem declarada, com dedupe */ }
 
 // consumidor: a ordem é a do código, não a do tipo nem a do alfabeto
 fn base() -> Assets {
     [
-        Asset::external_style("https://cdn.example/reset.css"),
+        Asset::external_style("https://cdn.example/reset.css", integrity, CrossOrigin::Anonymous),
         Asset::style("/assets/app.css"),
-        Asset::external_classic_script("https://cdn.example/bootstrap.js"),
+        Asset::external_classic_script("https://cdn.example/bootstrap.js", integrity, CrossOrigin::Anonymous),
         Asset::script("/assets/app.js"),
     ]
     .into_iter()
@@ -42,8 +42,21 @@ fn base() -> Assets {
 
 O shell emite os assets **na ordem em que foram definidos**, misturando `link` e `script` sem
 inferência. Se a cascata exige reset → tema → componentes → utilities, essa é a ordem da lista (ou
-um único CSS com `@layer`). Dedupe é por igualdade de `(tipo, URL, media, módulo)`: repetir não
+um único CSS com `@layer`). Dedupe é por igualdade de `(tipo, URL, media, módulo, integrity, crossorigin)`: repetir não
 move a posição.
+
+### 2.1 Política e plano de assets
+
+`html_auy::asset_plan` decide **como** os assets acima chegam ao shell; `Asset`/`Assets` continuam
+intactos. `AssetKey` é dot-separated com alfabeto fechado, `AssetOrder` é `First | Normal | Last`,
+e `AssetPolicy` reúne nome, dono, modo (`Policy`/`Dynamic`), SRI, CORS, prioridade, mídia e ordem.
+
+`AssetPlan::new()` começa estrito: `insert_strict` mantém o estado, `insert_policy` abre o plano e
+`strict()` só existe no plano estrito (`trybuild` recusa o outro estado). `resolve()` existe nos
+dois e reduz tudo a `Assets` na ordem `(ordem, chave)`, com dedupe por chave e por asset; chave
+repetida com outro asset é erro estruturado. `same_origin` vem de `valid_path(href)` e `immutable`
+de um token hex minúsculo de 6–64 dígitos no path da própria origem — nunca de `bool` declarado.
+Ver [`ADR 0018`](../adr/0018-asset-policy-e-plano.md).
 
 ```rust
 let view = home_editor(&data)                // a view declara o que exige…
@@ -52,8 +65,11 @@ let shell = ShellData::new(title, heading, lang).assets(base()); // base do docu
 Page::new(&shell, view)                      // shell primeiro, depois assets da view, na ordem
 ```
 
-CDN é aceito por construtor próprio (`external_style`/`external_script`, `http`/`https` validados)
-e é **desencorajado** em produção: self-host dá CSP estrita, SRI e cache sob seu controle.
+CDN é aceito por construtor próprio (**com `Integrity` e `CrossOrigin` obrigatórios**) e não é
+desencorajado por falta de SRI: o shell emite `integrity` e `crossorigin` em todo asset externo,
+e `with_integrity` permite o mesmo opt-in em asset da própria origem. O que continua sob controle do
+consumidor é CSP, cache e a origem CORS. Self-host segue sendo o caminho preferido quando a política
+de origem é mais simples; a vantagem de SRI não é exclusiva dele.
 
 Mídia de conteúdo (`<img>`, `<picture>`, `<video>`, `<audio>`) **não** é `Asset`: ela carrega dados do
 documento e usa `Src`/`SrcSet`/`Alt` em [`media`](../../crates/html-auy/src/media.rs), sem hash de build.
@@ -224,16 +240,19 @@ icons (svg inline)        ─┘
   o manifest tem `start_url`/`scope` resolvidos contra a URL dele — hashear mudaria a base relativa.
   Os dois são servidos com `ETag` do corpo e `Cache-Control: no-cache`.
 - Nome com hash é para o que é **imutável**: `Cache-Control: public, max-age=31536000, immutable`.
-- `integrity` (SRI) obrigatório para asset **enviado pelo usuário** (ex.: painel de suporte).
 - Asset novo que não esteja no registro falha o **teste de assets** do consumidor (evita 404 silencioso).
+
+O resolvedor de `AssetPlan` deriva `immutable` desse segmento com hash e `same_origin` de
+`valid_path`; nenhum dos dois é declarado pelo chamador (ADR 0018).
 
 ### 8.1 PWA — a fronteira
 
 Entra na crate: `link rel="manifest"` via `ShellData::manifest(LUrl)` (já emitido, com URL fixa e
-`ETag` no consumidor). `meta name="theme-color"`, `meta name="apple-mobile-web-app-capable`, os ícones
-(192/512/maskable) e a referência ao `/sw.js` continuam no roadmap tipado, alimentados pelo tema (D12) —
-`theme_color`/`background_color` são o terceiro e o quarto consumidores do token, nunca configuração
-paralela.
+`ETag` no consumidor), os dois `meta name="theme-color"` (light e dark, nessa ordem) e
+`meta name="apple-mobile-web-app-capable` via `ShellData::pwa(Pwa)`, com cores tipadas
+([`ADR 0015`](../adr/0015-pwa-tipada.md)). `IconPurpose`/`PwaIcon` alimentam o manifesto gerado
+pelo consumidor; `ServiceWorker` é a referência tipada ao `/sw.js`, sem hash.
+`theme_color`/`background_color` derivam da cor light, nunca de configuração paralela.
 
 Não entra: o service worker em si (estratégia de cache, `skipWaiting`, precache). Ele é arquivo do
 consumidor, servido na URL fixa, e a crate só garante que ele **não** é hasheado e **não** é precacheado

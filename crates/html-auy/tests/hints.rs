@@ -184,15 +184,16 @@ fn empty_responsive_set_does_not_emit_empty_attributes() {
 
 #[test]
 fn preload_carries_integrity_and_referrerpolicy() {
-    let integrity = Integrity::parse("sha384-AbC123+/=").expect("SRI válido");
+    let sri = format!("sha384-{}", "A".repeat(64));
+    let integrity = Integrity::parse(&sri).expect("SRI válido");
     let preload = Preload::style(Src::parse("/app.css").expect("caminho interno"))
         .crossorigin(CrossOrigin::Anonymous)
         .integrity(integrity)
         .referrerpolicy(ReferrerPolicy::StrictOriginWhenCrossOrigin);
     let data = ShellData::new(Text::new("A"), Text::new("A"), lang()).hint(Hint::Preload(preload));
     let drawn = Page::new(&data, View::new(html! { p { (Text::new("corpo")) } }));
-    assert!(drawn.markup().as_str().contains(concat!(
-        "<link rel=\"preload\" href=\"/app.css\" as=\"style\" crossorigin=\"anonymous\" ",
-        "integrity=\"sha384-AbC123+/=\" referrerpolicy=\"strict-origin-when-cross-origin\">"
-    )));
+    let expected = format!(
+        "<link rel=\"preload\" href=\"/app.css\" as=\"style\" crossorigin=\"anonymous\" integrity=\"{sri}\" referrerpolicy=\"strict-origin-when-cross-origin\">"
+    );
+    assert!(drawn.markup().as_str().contains(&expected));
 }

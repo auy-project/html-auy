@@ -11,6 +11,10 @@ pub trait JsonGraph {
     /// O erro é acionável: `code`, `message`, `reproduce`, `hint` e `retryable` no envelope AIOA.
     /// Nunca escreva um JSON parcial em `out` antes de devolver erro — [`JsonLd::try_graph`]
     /// descarta o buffer em caso de falha.
+    ///
+    /// # Errors
+    ///
+    /// Devolve `json.serialize` quando a serialização do grafo falhar.
     fn write_json(&self, out: &mut String) -> Result<(), JsonGraphError>;
 }
 
@@ -101,7 +105,11 @@ impl JsonLd {
     /// A validação é estrutural e sem dependência externa: o documento precisa ser um objeto
     /// (`{…}`), com chaves entre aspas, sem texto fora do objeto e sem vírgula à esquerda.
     /// Não é um parser completo: o escape de `</script` é o que o crate garante.
-    #[must_use]
+    ///
+    /// # Errors
+    ///
+    /// Devolve o erro do `JsonGraph` ou `json.invalid` se o resultado não for um objeto mínimo;
+    /// nada é escapado antes da validação.
     pub fn try_graph<G: JsonGraph>(graph: &G) -> Result<Self, JsonGraphError> {
         let mut raw = String::new();
         graph.write_json(&mut raw)?;

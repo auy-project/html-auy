@@ -85,6 +85,13 @@ O ADR real e completo que inaugura esta pasta é o
 | [0010](0010-evidence-semantic-honesto.md) | `evidence.semantic` honesto: `pending` ou `observed`, sem uso inventado | aceito |
 | [0011](0011-excecao-ncsa-do-fuzz.md) | Exceção NCSA nomeada e versionada apenas para `libfuzzer-sys` no fuzz | aceito |
 | [0012](0012-preview-como-golden-com-sidecar.md) | Preview como golden derivado com sidecar de oito chaves | aceito |
+| [0013](0013-sri-em-assets.md) | SRI obrigatório e CORS tipado em assets externos; D34 superada neste ponto | aceito |
+| [0014](0014-robots-e-formatos-tipados.md) | `RobotsDirective`/`Robots` e formatos de imagem/áudio tipados | aceito |
+| [0015](0015-pwa-tipada.md) | PWA tipada: dois `theme-color`, apple-capable, ícones de manifesto e `/sw.js` fixo | aceito |
+| [0016](0016-instalacao-pwa-bloqueada.md) | Sem `<install>` e sem módulo JS; `delivery.pwa` permanece bloqueado | aceito |
+| [0017](0017-api-sem-allow-amplo.md) | Reestrutura de API exigida pelo clippy, sem `allow` amplo | aceito |
+| [0018](0018-asset-policy-e-plano.md) | `AssetPolicy`/`AssetPlan` com type-state estrito, ordem canônica e metadados derivados | aceito |
+| [0019](0019-terceiros-isolados.md) | Terceiros isolados: iframe estrito e `TrustedMarkup` de um único produtor registrado | aceito |
 
 ## Registro histórico (D0–D35)
 

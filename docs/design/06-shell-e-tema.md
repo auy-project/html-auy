@@ -47,10 +47,17 @@ Consequências:
 
 ### Ordem fixa do `<head>`
 
-`charset` → `viewport` → `title` → `meta name="description"` → Open Graph (`og:*`, opcional) →
+`charset` → `viewport` → `title` → `meta name="description"` → `meta name="robots"` (opcional) →
+`meta name="theme-color"` light → `meta name="theme-color"` dark → `meta name="apple-mobile-web-app-capable"`
+(opcionais, quando `Pwa` é declarado) → Open Graph (`og:*`, opcional) →
 `link rel="canonical"` → `link rel="manifest"` (opcional) → `link rel="alternate" hreflang` (opcional) → resource hints
 (`preconnect` → `dns-prefetch` → `preload` → `modulepreload` → `prefetch`) → `link rel="stylesheet"`
 (`app.css`, `/theme.css`) → `script type="module"` com `defer` → JSON-LD.
+
+`robots` vem de `ShellData::robots(Robots)` e é emitido em ordem canônica; os dois `theme-color`
+e o `apple-mobile-web-app-capable` vêm de `ShellData::pwa(Pwa)`, nessa ordem, com a cor light
+antes da dark. Não existe enum de `meta.content`: description, robots e theme-color são campos
+distintos do shell.
 
 O `Page` emite essa sequência; cada bloco só aparece quando o dado existe. `canonical`, os
 `hreflang` alternates e `og:url`/`og:image` são URLs absolutas (`ExternalUrl`): o Google exige

@@ -2986,6 +2986,7 @@ pub static ATTR_VALUES: &[AttrValues] = &[
         attr: "name",
         kind: ValueKind::Enum,
         values: &[
+            "apple-mobile-web-app-capable",
             "author",
             "description",
             "keywords",

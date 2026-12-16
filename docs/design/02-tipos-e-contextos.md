@@ -40,13 +40,16 @@ tem **um** tipo, com **um** construtor seguro e nenhum construtor cru.
 | `LUrl` | rota interna | `LUrl::new("/…")` · `LUrl::with_segments(base, &[seg])` | começa com `/`, sem `//`, sem `:`, sem `..` (nem `%2e%2e`); o locale/rota é helper do consumidor (C2) |
 | `Src` | URL de recurso | `Src::media(&impl MediaPath)` · `Src::asset(Asset)` · `Src::parse(&str)` | interno validado (`LUrl`) ou `http(s)` absoluto; `javascript:`/`data:` não constroem |
 | `SrcSet` | conjunto responsivo | `SrcSet::from_variants(&[Variant])` | `src` interno validado ou `http(s)` absoluto; ordena por largura, deduplica e emite `Nw`; **determinístico** |
+| `ImageFormat` / `AudioFormat` | `type=` de `<source>` e variantes | `ImageFormat::{Avif, WebP, Jpeg}` · `AudioFormat::{Opus, Mp4Aac}` | `mime()` canônico; `Variant::format()` é opcional e mantém as implementações existentes |
+| `RobotsDirective` / `Robots` | `<meta name="robots">` | `RobotsDirective::parse` · `Robots::parse` · `FromIterator` | enum fechado, dedupe, par contraditório resolvido e ordem canônica fixa |
+| `ColorValue` / `Pwa` | `theme-color` light/dark e manifesto | `ColorValue::new` · `Pwa::new(light, dark)` | `#rrggbb`/`rgb()` validados; dois `meta` em ordem fixa; ícones e `/sw.js` são tipos do consumidor |
 | `Sizes<'a>` | tamanho de exibição | `Sizes::new(&str)` validado | gramática `(condition) length`, com `length = <n><unidade> \| auto \| calc(…) \| min(…) \| max(…) \| clamp(a, b, c)` |
 | `Media<'a>` | `link media` / preload condicional | `Media::print()`, `Media::new(&str)` | vazia/inválida não emite o atributo |
 | `OpenGraphKind` | `og:type` | `OpenGraphKind::{Website, Article, Product}` | enum fechado; `Website` é o padrão |
 | `Loading` | `loading` de imagem | `Loading::{Eager, Lazy}` | presença explícita; `Img::lazy()` é o atalho |
 | `MediaPreload` | `preload` de vídeo/áudio | `MediaPreload::{None, Metadata, Auto}` | enum fechado |
 | `TrackKind` | `kind` de `<track>` | `TrackKind::{Subtitles, Captions, Descriptions, Chapters, Metadata}` | `subtitles` exige `srclang` (`Track::subtitles`) |
-| `Integrity<'a>` | SRI de preload/stylesheet | `Integrity::parse(&str)` | só `sha256/384/512` + base64; o resto não constrói |
+| `Integrity<'a>` | SRI de preload, `link` e `script` | `Integrity::parse(&str)` | só `sha256/384/512` com comprimento e padding canônicos; o resto não constrói |
 | `JsonLd` | dado em `<script type="application/ld+json">` | `JsonLd::try_graph(&Graph)` | valida o grafo e escapa `<` `>` `&` `'` como `\u003c` `\u003e` `\u0026` `\u0027` |
 | `Alt<'a>` | texto alternativo | `Alt::new(&str)` · `Alt::decorative()` | `decorative()` é explícito; `new("")` equivale a `decorative()` |
 | `Class` | classes CSS | `Class::of(&[Token])` · `Class::new("a b")` · `class="a b"` | divide, ordena e deduplica; o enum de tokens continua disponível para o consumidor |

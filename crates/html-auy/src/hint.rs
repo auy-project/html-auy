@@ -183,7 +183,7 @@ impl LegacyReferrerPolicy {
 
 impl From<LegacyReferrerPolicy> for ReferrerPolicy {
     fn from(_legacy: LegacyReferrerPolicy) -> Self {
-        ReferrerPolicy::DEFAULT
+        Self::DEFAULT
     }
 }
 
