@@ -3,7 +3,16 @@ id: html-auy-macros
 token: html-auy-macros
 name: HTML AUY — proc-macros
 owner: st-all-one
+context:
+  token: html-auy-macros.html-auy-macros
 summary: Superfície de compilação de html! e #[derive(Msg)]; converte TokenStream em chamadas ao contrato público sem conter regras de domínio.
+roles:
+  contract:
+    - crates/html-auy-macros/src/lib.rs
+  world:
+    - crates/html-auy-macros/src
+  proof:
+    - crates/html-auy-macros/tests
 public:
   contracts:
     - html_auy_macros::html

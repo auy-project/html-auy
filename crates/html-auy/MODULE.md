@@ -3,7 +3,16 @@ id: html-auy
 token: html-auy-api
 name: HTML AUY — API pública
 owner: st-all-one
+context:
+  token: html-auy.html-auy-api
 summary: Valores tipados, Markup, shell, componentes, semântica e auditoria opcional; converte dados decididos em bytes determinísticos.
+roles:
+  contract:
+    - crates/html-auy/src/lib.rs
+  use_case:
+    - crates/html-auy/src
+  proof:
+    - crates/html-auy/tests
 public:
   contracts:
     - html_auy::Markup

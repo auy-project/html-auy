@@ -3,7 +3,14 @@ id: html-auy-macros-core
 token: html-auy-macros-core
 name: HTML AUY — núcleo do macro
 owner: st-all-one
+context:
+  token: html-auy-macros-core.html-auy-macros-core
 summary: Parser, AST, validação, diagnóstico e codegen de html! e Msg; biblioteca comum, testável e fuzzável sem proc-macro.
+roles:
+  use_case:
+    - crates/html-auy-macros-core/src
+  proof:
+    - crates/html-auy-macros-core/tests
 public:
   contracts:
     - html_auy_macros_core::expand

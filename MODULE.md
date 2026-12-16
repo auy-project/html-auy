@@ -3,7 +3,16 @@ id: html-auy
 token: html-auy
 name: HTML AUY
 owner: st-all-one
+context:
+  token: html-auy.html-auy
 summary: HTML tipado e determinístico: escape por contexto e semântica única.
+roles:
+  use_case:
+    - crates/html-auy/src
+  world:
+    - crates/html-auy-macros/src
+  proof:
+    - crates/html-auy/tests
 public:
   contracts:
     - html_auy::Markup
@@ -22,6 +31,8 @@ public:
     - html_auy::ToolForm
     - html_auy::AgentLiveRegion
     - html_auy::JsonForScript
+    - html_auy::Decoding
+    - html_auy::table
     - html_auy::audit::check
   events: []
 data:

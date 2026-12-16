@@ -235,7 +235,7 @@ invariants = ["shell_only_elements", "link_rel_enum", "preload_requires_as_and_c
 [element.script]
 only = "shell"                          # só o `Page` emite; `html!` recusa
 category = "metadata"
-required = []                             # formas exclusivas: src | JSON-LD | importmap
+required = []                             # formas exclusivas: src externo | JSON-LD (`script_is_jsonld_only`; importmap não é emitido)
 allowed = ["src", "type", "defer", "async", "integrity", "crossorigin"]
 accessible_name = "none"
 children = ["json"]                       # SOMENTE JSON-LD (`type=application/ld+json`)

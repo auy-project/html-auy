@@ -109,6 +109,11 @@ def _items(value: Any) -> list[str]:
         return [value]
     return []
 
+def _roles(value: Any) -> dict[str, list[str]]:
+    if isinstance(value, dict):
+        return {str(key): _items(item) for key, item in value.items()}
+    return {}
+
 
 def _commands(meta: dict[str, Any]) -> dict[str, str]:
     """Comandos vêm de `commands:` no front matter; nada é inventado."""
@@ -131,7 +136,8 @@ def parse_module(path: Path, root: Path) -> dict[str, Any]:
         "id": str(meta.get("id") or path.parent.name),
         "token": str(meta.get("token") or path.parent.name),
         "owner": str(meta.get("owner") or ""),
-        "roles": _items(meta.get("roles")),
+        "context": meta.get("context") if isinstance(meta.get("context"), dict) else {},
+        "roles": _roles(meta.get("roles")),
         "public_contracts": _items(public.get("contracts")),
         "published_events": _items(public.get("events")),
         "data": {"tables": _items(data.get("tables"))},

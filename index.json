@@ -1,12 +1,25 @@
 {
   "schema": "index/1",
-  "manifestsHash": "sha256:1bcad86ed50cf43a71225ec0ab3802d58d449a3d49dec8f4ef9eb2b8c465c3c6",
+  "manifestsHash": "sha256:eba535b91ff73cf1429a2363fb3e7b28238dba80ac957c2a413ef42822963644",
   "modules": [
     {
       "id": "html-auy",
       "token": "html-auy",
       "owner": "st-all-one",
-      "roles": [],
+      "context": {
+        "token": "html-auy.html-auy"
+      },
+      "roles": {
+        "use_case": [
+          "crates/html-auy/src"
+        ],
+        "world": [
+          "crates/html-auy-macros/src"
+        ],
+        "proof": [
+          "crates/html-auy/tests"
+        ]
+      },
       "public_contracts": [
         "html_auy::Markup",
         "html_auy::html",
@@ -24,6 +37,8 @@
         "html_auy::ToolForm",
         "html_auy::AgentLiveRegion",
         "html_auy::JsonForScript",
+        "html_auy::Decoding",
+        "html_auy::table",
         "html_auy::audit::check"
       ],
       "published_events": [],
@@ -43,7 +58,17 @@
       "id": "html-auy-macros-core",
       "token": "html-auy-macros-core",
       "owner": "st-all-one",
-      "roles": [],
+      "context": {
+        "token": "html-auy-macros-core.html-auy-macros-core"
+      },
+      "roles": {
+        "use_case": [
+          "crates/html-auy-macros-core/src"
+        ],
+        "proof": [
+          "crates/html-auy-macros-core/tests"
+        ]
+      },
       "public_contracts": [
         "html_auy_macros_core::expand",
         "html_auy_macros_core::expand_msg_derive"
@@ -63,7 +88,20 @@
       "id": "html-auy-macros",
       "token": "html-auy-macros",
       "owner": "st-all-one",
-      "roles": [],
+      "context": {
+        "token": "html-auy-macros.html-auy-macros"
+      },
+      "roles": {
+        "contract": [
+          "crates/html-auy-macros/src/lib.rs"
+        ],
+        "world": [
+          "crates/html-auy-macros/src"
+        ],
+        "proof": [
+          "crates/html-auy-macros/tests"
+        ]
+      },
       "public_contracts": [
         "html_auy_macros::html",
         "html_auy_macros::Msg"
@@ -83,7 +121,20 @@
       "id": "html-auy",
       "token": "html-auy-api",
       "owner": "st-all-one",
-      "roles": [],
+      "context": {
+        "token": "html-auy.html-auy-api"
+      },
+      "roles": {
+        "contract": [
+          "crates/html-auy/src/lib.rs"
+        ],
+        "use_case": [
+          "crates/html-auy/src"
+        ],
+        "proof": [
+          "crates/html-auy/tests"
+        ]
+      },
       "public_contracts": [
         "html_auy::Markup",
         "html_auy::Render",

@@ -12,6 +12,9 @@ All notable changes to `html-auy` are documented here. The format follows
 - Typed PWA metadata: `Pwa`, `PwaIcon`, `IconPurpose`, `IconSize`, `ServiceWorker` and
   `ShellData::pwa`; two `theme-color` metas plus `apple-mobile-web-app-capable`.
 - `ImageFormat`, `AudioFormat`, `Mime::OPUS`/`MP4_AAC`, `Source::format` and `Variant::format`.
+- `Decoding` (`Img::decoding`) and the structural `table` module (`Table`, `TableHead`,
+  `TableBody`, `TableFoot`, `Row`, `HeaderCell`, `DataCell`, `Caption`, `Phrasing`, `Scope`,
+  `Sort`, `CellSpan`, `Headers`, `TableError`); the everyday names are also in `prelude`.
 
 ### Changed
 
