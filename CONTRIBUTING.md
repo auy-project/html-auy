@@ -58,7 +58,7 @@ MSRV no alvo do CI:
 cargo +1.92 test --workspace --lib --locked
 ```
 
-Os `.stderr` de `trybuild` são artefatos do rustc 1.99 e não são comparados na MSRV. Não os regenere para “consertar” uma diferença de compilador sem intenção.
+Os `.stderr` de `trybuild` são artefatos do rustc 1.100 e não são comparados na MSRV. Não os regenere para “consertar” uma diferença de compilador sem intenção.
 
 O CI também roda `cargo deny check`, `cargo audit`, `cargo machete`, Miri e o smoke de fuzz. O workflow `.github/workflows/release.yml` é o único que publica: tag `v*` → verificação → crates.io em ordem de dependência → GitHub Release sem binários.
 

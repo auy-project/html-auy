@@ -26,7 +26,11 @@ impl Markup {
     /// de escrever `(a)(b)`, que o parser lê como uma chamada.
     #[must_use]
     pub fn concat(parts: impl IntoIterator<Item = Self>) -> Self {
-        let mut out = String::new();
+        let mut parts = parts.into_iter();
+        let Some(first) = parts.next() else {
+            return Self(String::new());
+        };
+        let mut out = first.0;
         for part in parts {
             out.push_str(&part.0);
         }

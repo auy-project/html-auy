@@ -70,6 +70,29 @@ impl Loading {
     }
 }
 
+/// Estratégia de decodificação da imagem (`decoding`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Decoding {
+    /// `decoding="sync"`.
+    Sync,
+    /// `decoding="async"`.
+    Async,
+    /// `decoding="auto"`.
+    Auto,
+}
+
+impl Decoding {
+    /// O valor do atributo.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Sync => "sync",
+            Self::Async => "async",
+            Self::Auto => "auto",
+        }
+    }
+}
+
 /// Imagem com `alt` e dimensões intrínsecas obrigatórios.
 ///
 /// A ordem de atributos segue `src`, `srcset`, `sizes`, `alt`, `width`, `height`; `srcset` só é
@@ -84,6 +107,7 @@ pub struct Img<'a> {
     sizes: Option<Sizes<'a>>,
     loading: Option<Loading>,
     fetchpriority: Option<FetchPriority>,
+    decoding: Option<Decoding>,
 }
 
 impl<'a> Img<'a> {
@@ -99,6 +123,7 @@ impl<'a> Img<'a> {
             sizes: None,
             loading: None,
             fetchpriority: None,
+            decoding: None,
         }
     }
 
@@ -133,6 +158,13 @@ impl<'a> Img<'a> {
         self
     }
 
+    /// `decoding`.
+    #[must_use]
+    pub const fn decoding(mut self, decoding: Decoding) -> Self {
+        self.decoding = Some(decoding);
+        self
+    }
+
     /// O HTML da imagem.
     #[must_use]
     pub fn render(&self) -> Markup {
@@ -162,6 +194,11 @@ impl<'a> Img<'a> {
         if let Some(priority) = self.fetchpriority {
             out.push_str(" fetchpriority=\"");
             out.push_str(priority.as_str());
+            out.push('"');
+        }
+        if let Some(decoding) = self.decoding {
+            out.push_str(" decoding=\"");
+            out.push_str(decoding.as_str());
             out.push('"');
         }
         out.push('>');

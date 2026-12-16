@@ -139,7 +139,7 @@ Novas regras que dependem do documento inteiro pertencem a `output`/`audit`; nã
 
 - A API pública é a de `html-auy`; `html-auy-macros` e `html-auy-macros-core` existem para a macro e não devem virar dependências de aplicação.
 - Mudança que quebra código previamente válido é breaking; em `0.x`, sobe o minor. Siga `docs/design/11-estabilidade.md`.
-- MSRV é **1.92**, edition 2024. O toolchain de desenvolvimento é fixado em 1.99; não confunda os dois.
+- MSRV é **1.92**, edition 2024. O toolchain de desenvolvimento é fixado em 1.100; não confunda os dois.
 - Mantenha a licença dual **MIT OR Apache-2.0** e os arquivos `LICENSE-MIT`/`LICENSE-APACHE` na raiz e nos três crates.
 - O projeto não publica binário. Releases publicam os três crates em ordem de dependência.
 
@@ -171,7 +171,7 @@ MSRV no alvo do CI:
 cargo +1.92 test --workspace --lib --locked
 ```
 
-Os `.stderr` de `trybuild` são artefatos do rustc 1.99 e não são comparados na MSRV. Não os regenere para “consertar” uma diferença de compilador sem intenção.
+Os `.stderr` de `trybuild` são artefatos do rustc 1.100 e não são comparados na MSRV. Não os regenere para “consertar” uma diferença de compilador sem intenção.
 
 Quando mexer em dependências ou supply chain, rode também:
 

@@ -4,7 +4,7 @@
 #   html-auy-macros-core → html-auy-macros → html-auy
 #
 # `sniff-css/` e `fuzz/` NÃO são membros (workspace próprio / workspace-excluded).
-# O pin do compilador é `rust-toolchain.toml` (1.99); a MSRV é `rust-version` (1.92).
+# O pin do compilador é `rust-toolchain.toml` (1.100); a MSRV é `rust-version` (1.92).
 # São dois números diferentes por decisão (docs/design/22 §2, D32).
 [workspace]
 members = [
@@ -123,6 +123,9 @@ large_stack_arrays = "deny"
 large_stack_frames = "warn"
 large_futures = "warn"
 
+
+[workspace.lints.cargo]
+unused_dependencies = "deny"
 [profile.release]
 overflow-checks = true
 lto = "fat"

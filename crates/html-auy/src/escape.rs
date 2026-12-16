@@ -13,6 +13,13 @@ use alloc::string::String;
 /// assert_eq!(out, "a &lt; b &amp; &quot;c&quot;");
 /// ```
 pub fn text(out: &mut String, input: &str) {
+    if !input
+        .bytes()
+        .any(|byte| matches!(byte, b'&' | b'<' | b'>' | b'"' | b'\'' | 0))
+    {
+        out.push_str(input);
+        return;
+    }
     write_with(out, input, |ch| match ch {
         '&' => Some("&amp;"),
         '<' => Some("&lt;"),
@@ -29,6 +36,15 @@ pub fn text(out: &mut String, input: &str) {
 /// Além dos caracteres de texto, espaço em branco vira entidade numérica: é o que impede um valor
 /// de quebrar a linha do atributo na serialização.
 pub fn attr(out: &mut String, input: &str) {
+    if !input.bytes().any(|byte| {
+        matches!(
+            byte,
+            b'&' | b'<' | b'>' | b'"' | b'\'' | 0 | b'\r' | b'\n' | b'\t'
+        )
+    }) {
+        out.push_str(input);
+        return;
+    }
     write_with(out, input, |ch| match ch {
         '&' => Some("&amp;"),
         '<' => Some("&lt;"),
@@ -49,6 +65,13 @@ pub fn attr(out: &mut String, input: &str) {
 /// `</script` impossível por construção. U+2028/U+2029 também são escapados: são quebras de linha
 /// em JavaScript e quebram um parser ingênuo.
 pub fn json_script(out: &mut String, input: &str) {
+    let special = input
+        .bytes()
+        .any(|byte| matches!(byte, b'<' | b'>' | b'&' | b'\''));
+    if !special && !input.contains('\u{2028}') && !input.contains('\u{2029}') {
+        out.push_str(input);
+        return;
+    }
     write_with(out, input, |ch| match ch {
         '<' => Some("\\u003c"),
         '>' => Some("\\u003e"),

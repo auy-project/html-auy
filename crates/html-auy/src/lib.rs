@@ -48,6 +48,7 @@ mod sealed;
 pub mod semantic;
 pub mod shell;
 pub mod spec;
+pub mod table;
 pub mod third_party;
 pub mod value;
 pub mod view;
@@ -69,8 +70,8 @@ pub use hint::{
 pub use html_auy_macros::{Msg, html};
 pub use markup::{Markup, Render};
 pub use media::{
-    Audio, Controls, CustomControls, Img, Loading, MediaPreload, Picture, Source, Track, TrackKind,
-    Transcript, Video,
+    Audio, Controls, CustomControls, Decoding, Img, Loading, MediaPreload, Picture, Source, Track,
+    TrackKind, Transcript, Video,
 };
 pub use msg::{Msg, Text};
 pub use response::{MainSwap, Partial, RegionUpdate, RequestClass, Swap, Sync};
@@ -82,6 +83,10 @@ pub use shell::{
     Alternate, Asset, AssetKind, Assets, DataAttr, HtmxConfig, IconPurpose, IconSize, OpenGraph,
     OpenGraphKind, Page, Pwa, PwaIcon, Regions, Robots, RobotsDirective, RootAttributes,
     ServiceWorker, ShellData,
+};
+pub use table::{
+    Caption, Cell, CellSpan, DataCell, HeaderCell, Headers, Phrasing, Row, Scope, Sort, Table,
+    TableBody, TableFoot, TableHead,
 };
 pub use third_party::{
     ExternalFrame, ExternalHtml, RenderPolicy, RenderRegistry, Sandbox, SandboxToken,
