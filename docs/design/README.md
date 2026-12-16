@@ -35,6 +35,7 @@ fica em [`../usage/`](../usage/README.md) e as decisões novas em [`../adr/`](..
 | [27 — Lições do Eta](27-licoes-do-eta.md) | lições do `eta` para o 0.1.0 |
 | [28 — Base CSS](28-base-css.md) | plano do repositório irmão `css-auy` (proposta) |
 | [29 — Semântica e gates](29-semantica-e-gates.md) | `SemanticNode`, projeções, fronteiras de confiança e gates de produto |
+| [30 — Integração com IA](30-integracao-ia-profunda.md) | WebMCP tipado, semântica de agente, streaming acessível e fronteira de conteúdo de modelo |
 | [Acessibilidade](acessibility.md) | arquitetura de acessibilidade em português |
 
 ## Regras
