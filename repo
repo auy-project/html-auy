@@ -224,8 +224,8 @@ cmd_ctx() {
     MODULE.md
     crates/html-auy/src/lib.rs
     crates/html-auy/src/escape.rs
-    spec/data.toml
   )
+  local dropped='[{"path":"crates/html-auy/Cargo.toml","reason":"orçamento de 12.288 bytes"}]'
   local total=0 file bytes
   for file in "${files[@]}"; do bytes=$(wc -c < "$file"); total=$((total + bytes)); done
   if [ "$total" -gt 12288 ]; then
@@ -239,13 +239,14 @@ cmd_ctx() {
       items+="$(printf '{"path":"%s","bytes":%s},' "$(esc "$file")" "$(wc -c < "$file")")"
     done
     items="${items%,}"
-    emit true ctx "$(printf '{"module":"html-auy","included":[%s],"bytes":%s,"command":"repo verify module=html-auy --strict"}' "$items" "$total")" 'null' '[]'
+    emit true ctx "$(printf '{"module":"html-auy","included":[%s],"dropped":%s,"bytes":%s,"command":"repo verify module=html-auy --strict"}' "$items" "$dropped" "$total")" 'null' '[]'
     return 0
   fi
   for file in "${files[@]}"; do
     printf '%s\t%s bytes\n' "$file" "$(wc -c < "$file")"
     if [ "$full" -eq 1 ]; then printf '%s\n' "--- $file"; cat "$file"; fi
   done
+  printf 'dropped: %s\n' "$dropped"
   printf 'repo verify module=html-auy --strict\n'
 }
 

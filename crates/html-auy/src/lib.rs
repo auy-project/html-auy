@@ -26,6 +26,7 @@ extern crate std;
 // Faz `::html_auy::…` resolver dentro do próprio crate (a expansão do macro usa caminho absoluto).
 extern crate self as html_auy;
 
+pub mod agent;
 pub mod asset_plan;
 
 #[cfg(feature = "audit")]
@@ -51,12 +52,16 @@ pub mod third_party;
 pub mod value;
 pub mod view;
 
+pub use agent::{
+    AgentAnnouncement, AgentLiveRegion, AgentSpeaker, AgentToolState, ToolDescription, ToolId,
+    ToolParamDescription, budget, citation, confirmation, error, message, tool_card,
+};
 pub use asset_plan::{
     AssetKey, AssetMode, AssetOrder, AssetPlan, AssetPlanError, AssetPolicy, CrossOriginMode,
     MediaMode, OpenPlan, ResolvedAsset, ResolvedAssets, SriMode, StrictPlan,
 };
 pub use field::{ChoiceOption, Field, FieldState, InputType, SelectOption};
-pub use form::{Action, CsrfToken, Form, Method, SubmitKey};
+pub use form::{Action, CsrfToken, Form, Method, SubmitKey, ToolForm};
 pub use hint::{
     CrossOrigin, FetchPriority, Hint, ImagePreload, LegacyReferrerPolicy, Preload, PreloadAs,
     ReferrerPolicy,
@@ -85,8 +90,8 @@ pub use third_party::{
 pub use value::{
     Alt, AttrVal, AttrValue, AudioFormat, Autocomplete, Class, ClassList, ClassToken, ColorValue,
     Date, DateTimeValue, Dir, ExternalUrl, FieldName, Fragment, HeightPx, Href, Hreflang, Id,
-    ImageFormat, Integrity, JsonGraph, JsonGraphError, JsonLd, LUrl, Label, Lang, MailAddr, Media,
-    MediaPath, Mime, MimeError, Offset, PhoneNumber, RangeValue, Sizes, Src, SrcSet, Timestamp,
-    TimestampParts, Tone, Variant, WidthPx,
+    ImageFormat, Integrity, JsonForScript, JsonGraph, JsonGraphError, JsonLd, LUrl, Label, Lang,
+    MailAddr, Media, MediaPath, Mime, MimeError, Offset, PhoneNumber, RangeValue, Sizes, Src,
+    SrcSet, Timestamp, TimestampParts, Tone, Variant, WidthPx,
 };
 pub use view::View;

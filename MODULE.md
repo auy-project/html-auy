@@ -18,6 +18,10 @@ public:
     - html_auy::Field
     - html_auy::SemanticNode
     - html_auy::ProjectionKind
+    - html_auy::ToolId
+    - html_auy::ToolForm
+    - html_auy::AgentLiveRegion
+    - html_auy::JsonForScript
     - html_auy::audit::check
   events: []
 data:

@@ -11,6 +11,8 @@ Vocabulário HTML tipado para Rust — atributos validados em compilação, esca
 
 </div>
 
+Checklist de release: [`docs/release/0.2.0.md`](docs/release/0.2.0.md).
+
 O `html-auy` é uma biblioteca Rust que trata HTML como **artefato**, não como projeção de uma árvore reativa. O macro `html!` valida elementos, atributos, aninhamento e semântica em tempo de compilação; valores tipados escolhem o escape; a saída é determinística e acessível por construção. Não há VDOM, hidratação, template de runtime, JavaScript embutido ou dependência de framework HTTP.
 
 ```toml

@@ -21,7 +21,7 @@ pub use class::{Class, ClassList, ClassToken, Tone};
 pub use image::{Alt, HeightPx, Sizes, SrcSet, Variant, WidthPx};
 pub use input_value::{ColorValue, RangeValue};
 pub use integrity::Integrity;
-pub use jsonld::{JsonGraph, JsonGraphError, JsonLd};
+pub use jsonld::{JsonForScript, JsonGraph, JsonGraphError, JsonLd};
 pub use lang::{Dir, Hreflang, Lang};
 pub use media::Media;
 pub use mime::{AudioFormat, ImageFormat, Mime, MimeError};

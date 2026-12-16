@@ -1,6 +1,6 @@
 {
   "schema": "index/1",
-  "manifestsHash": "sha256:df1e083933d72e5bb72bc7188ca0651a43782653c82e85c91790efd63623acdd",
+  "manifestsHash": "sha256:1bcad86ed50cf43a71225ec0ab3802d58d449a3d49dec8f4ef9eb2b8c465c3c6",
   "modules": [
     {
       "id": "html-auy",
@@ -20,6 +20,10 @@
         "html_auy::Field",
         "html_auy::SemanticNode",
         "html_auy::ProjectionKind",
+        "html_auy::ToolId",
+        "html_auy::ToolForm",
+        "html_auy::AgentLiveRegion",
+        "html_auy::JsonForScript",
         "html_auy::audit::check"
       ],
       "published_events": [],

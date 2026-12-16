@@ -1,5 +1,6 @@
 //! `<form>`: o único elemento que `html!` recusa, porque exige CSRF por tipo.
 
+use crate::agent::{ToolDescription, ToolId};
 use crate::escape;
 use crate::markup::Markup;
 use crate::value::LUrl;
@@ -127,7 +128,7 @@ impl Form {
     /// Emite `<form>` com o token e o `_method` que o método exige.
     #[must_use]
     pub fn open(action: &Action<'_>, method: Method<'_>, children: Markup) -> Markup {
-        Self::open_inner(action, method, None, children)
+        Self::open_inner(action, method, None, children, None)
     }
 
     /// Como [`Form::open`], mas acrescenta o campo `_submit` para métodos não-GET.
@@ -141,7 +142,16 @@ impl Form {
         submit: &SubmitKey<'_>,
         children: Markup,
     ) -> Markup {
-        Self::open_inner(action, method, Some(submit), children)
+        Self::open_inner(action, method, Some(submit), children, None)
+    }
+
+    /// Ferramenta `WebMCP` declarada: `toolname` e `tooldescription` no formulário.
+    ///
+    /// A origem exposta (`exposedTo`/`fromOrigins`) é do adaptador/manifesto e não é emitida
+    /// aqui; o chamador não a escolhe.
+    #[must_use]
+    pub const fn tool<'a>(id: ToolId<'a>, description: ToolDescription<'a>) -> ToolForm<'a> {
+        ToolForm { id, description }
     }
 
     fn open_inner(
@@ -149,6 +159,7 @@ impl Form {
         method: Method<'_>,
         submit: Option<&SubmitKey<'_>>,
         children: Markup,
+        tool: Option<(&ToolId<'_>, &ToolDescription<'_>)>,
     ) -> Markup {
         let children = children.into_string();
         let mut out = String::with_capacity(64usize.saturating_add(children.len()));
@@ -156,8 +167,15 @@ impl Form {
         out.push_str(method.as_str());
         out.push_str("\" action=\"");
         escape::attr(&mut out, action.as_str());
-        out.push_str("\">");
-
+        out.push('"');
+        if let Some((id, description)) = tool {
+            out.push_str(" toolname=\"");
+            escape::attr(&mut out, id.as_str());
+            out.push_str("\" tooldescription=\"");
+            escape::attr(&mut out, description.as_str());
+            out.push('"');
+        }
+        out.push('>');
         if let Some(token) = method.token() {
             out.push_str("<input type=\"hidden\" name=\"_token\" value=\"");
             escape::attr(&mut out, token.as_str());
@@ -178,5 +196,43 @@ impl Form {
         out.push_str(&children);
         out.push_str("</form>");
         Markup(out)
+    }
+}
+/// Formulário com ferramenta `WebMCP` tipada, criado por [`Form::tool`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToolForm<'a> {
+    id: ToolId<'a>,
+    description: ToolDescription<'a>,
+}
+
+impl ToolForm<'_> {
+    /// Emite o formulário com `toolname`/`tooldescription`, CSRF e `_method`.
+    #[must_use]
+    pub fn open(&self, action: &Action<'_>, method: Method<'_>, children: Markup) -> Markup {
+        Form::open_inner(
+            action,
+            method,
+            None,
+            children,
+            Some((&self.id, &self.description)),
+        )
+    }
+
+    /// Como [`ToolForm::open`], com `_submit` para métodos não-GET.
+    #[must_use]
+    pub fn open_with_submit(
+        &self,
+        action: &Action<'_>,
+        method: Method<'_>,
+        submit: &SubmitKey<'_>,
+        children: Markup,
+    ) -> Markup {
+        Form::open_inner(
+            action,
+            method,
+            Some(submit),
+            children,
+            Some((&self.id, &self.description)),
+        )
     }
 }

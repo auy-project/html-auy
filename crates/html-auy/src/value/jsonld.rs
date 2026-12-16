@@ -111,11 +111,7 @@ impl JsonLd {
     /// Devolve o erro do `JsonGraph` ou `json.invalid` se o resultado não for um objeto mínimo;
     /// nada é escapado antes da validação.
     pub fn try_graph<G: JsonGraph>(graph: &G) -> Result<Self, JsonGraphError> {
-        let mut raw = String::new();
-        graph.write_json(&mut raw)?;
-        validate_object(&raw)?;
-        let mut json = String::with_capacity(raw.len());
-        crate::escape::json_script(&mut json, &raw);
+        let json = escaped_graph(graph)?;
         Ok(Self { json })
     }
 
@@ -133,6 +129,53 @@ impl Render for JsonLd {
         out.push_str(&self.json);
         out.push_str("</script>");
     }
+}
+
+/// JSON já escapado para um elemento `<script type="application/json">`.
+///
+/// Mesmo contrato de [`JsonLd`], com tipo de script próprio para configuração de cliente:
+/// nenhum `<` sai cru, então `</script` é impossível mesmo vindo de dado.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct JsonForScript {
+    json: String,
+}
+
+impl JsonForScript {
+    /// Serializa, valida o objeto mínimo e escapa para script.
+    ///
+    /// # Errors
+    ///
+    /// Devolve o erro do `JsonGraph` ou `json.invalid` quando o resultado não é objeto mínimo.
+    pub fn try_graph<G: JsonGraph>(graph: &G) -> Result<Self, JsonGraphError> {
+        Ok(Self {
+            json: escaped_graph(graph)?,
+        })
+    }
+
+    /// O corpo já escapado, para embutir num script existente.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.json
+    }
+}
+
+impl Sealed for JsonForScript {}
+impl Render for JsonForScript {
+    fn render_to(&self, out: &mut String) {
+        out.push_str(r#"<script type="application/json">"#);
+        out.push_str(&self.json);
+        out.push_str("</script>");
+    }
+}
+
+/// Serializa, valida e escapa um grafo; nada parcial sai em caso de erro.
+fn escaped_graph<G: JsonGraph>(graph: &G) -> Result<String, JsonGraphError> {
+    let mut raw = String::new();
+    graph.write_json(&mut raw)?;
+    validate_object(&raw)?;
+    let mut json = String::with_capacity(raw.len());
+    crate::escape::json_script(&mut json, &raw);
+    Ok(json)
 }
 
 /// Validação mínima: objeto raiz, chaves entre aspas, sem lixo fora do objeto.

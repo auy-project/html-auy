@@ -1,5 +1,6 @@
 //! Campos de formulário: um controle, seu rótulo e o `aria-*` que a acessibilidade exige.
 
+use crate::agent::ToolParamDescription;
 use crate::escape;
 use crate::markup::Markup;
 use crate::msg::{Msg, Text};
@@ -16,6 +17,7 @@ pub struct FieldState<'a> {
     error: Option<Text<'a>>,
     help: Option<Text<'a>>,
     autocomplete: Option<Autocomplete<'a>>,
+    tool_param: Option<ToolParamDescription<'a>>,
 }
 
 impl<'a> FieldState<'a> {
@@ -29,6 +31,7 @@ impl<'a> FieldState<'a> {
             error: None,
             help: None,
             autocomplete: None,
+            tool_param: None,
         }
     }
 
@@ -64,6 +67,13 @@ impl<'a> FieldState<'a> {
     #[must_use]
     pub const fn help(mut self, text: Text<'a>) -> Self {
         self.help = Some(text);
+        self
+    }
+
+    /// Descrição do parâmetro `WebMCP` emitida no controle.
+    #[must_use]
+    pub const fn tool_param(mut self, description: ToolParamDescription<'a>) -> Self {
+        self.tool_param = Some(description);
         self
     }
 }
@@ -617,6 +627,11 @@ fn state_attributes(out: &mut String, id: &str, state: &FieldState<'_>) {
     }
     if state.error.is_some() {
         out.push_str(" aria-invalid=\"true\"");
+    }
+    if let Some(description) = state.tool_param {
+        out.push_str(" toolparamdescription=\"");
+        escape::attr(out, description.as_str());
+        out.push('"');
     }
 }
 

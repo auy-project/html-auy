@@ -386,7 +386,7 @@ impl SemanticError {
     const EXHAUSTIVE_HINT: &'static str =
         "kinds válidos: semantic, json, summary, trace, visual, voice, cli, telemetry";
 
-    const fn contract(message: String) -> Self {
+    pub(crate) const fn contract(message: String) -> Self {
         Self {
             code: "semantic.contract",
             message,
