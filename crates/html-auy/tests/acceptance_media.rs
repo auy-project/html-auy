@@ -41,7 +41,7 @@ fn page() -> Page {
     let sizes = Sizes::new("(min-width: 48em) 50vw, 100vw");
     let hero = Img::new(
         src("/media/hero-1280.avif"),
-        Alt::new("Frota no pátio"),
+        Alt::new("Frota no pátio").expect("alt"),
         WidthPx::new(1280),
         HeightPx::new(720),
     )
@@ -55,7 +55,7 @@ fn page() -> Page {
         .mime(html_auy::Mime::AVIF);
     let fallback = Img::new(
         src("/media/hero-640.avif"),
-        Alt::new("Frota no pátio"),
+        Alt::new("Frota no pátio").expect("alt"),
         WidthPx::new(640),
         HeightPx::new(360),
     );

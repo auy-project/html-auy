@@ -382,10 +382,13 @@ fn dimensions_saturate() {
 
 #[test]
 fn alt_has_no_implicit_empty() {
-    assert_eq!(Alt::new("Ônibus no pátio").as_str(), "Ônibus no pátio");
-    assert_eq!(Alt::new(""), Alt::decorative());
-    assert_eq!(attr_value(&Alt::new("")), "");
-    assert_eq!(attr_value(&Alt::new("a\"b")), "a&quot;b");
+    assert_eq!(
+        Alt::new("Ônibus no pátio").expect("alt").as_str(),
+        "Ônibus no pátio"
+    );
+    assert_eq!(Alt::new(""), None);
+    assert_eq!(attr_value(&Alt::decorative()), "");
+    assert_eq!(attr_value(&Alt::new("a\"b").expect("alt")), "a&quot;b");
 }
 
 #[test]
@@ -611,4 +614,27 @@ fn autocomplete_accepts_passkey_tokens() {
     );
     assert!(Autocomplete::parse("username  webauthn").is_none());
     assert!(Autocomplete::parse("passkey").is_none());
+}
+
+#[test]
+fn rel_is_canonical_and_rejects_opener() {
+    let rel = html_auy::Rel::parse("noopener external noopener").expect("rel");
+    assert_eq!(rel.tokens(), &["external", "noopener"]);
+    assert!(html_auy::Rel::parse("").is_none());
+    assert!(html_auy::Rel::parse("opener").is_none());
+    assert!(html_auy::Rel::parse("External").is_none());
+}
+
+#[test]
+fn target_and_referrer_policy_are_closed() {
+    assert_eq!(
+        html_auy::Target::parse("_blank"),
+        Some(html_auy::Target::Blank)
+    );
+    assert!(html_auy::Target::parse("frame").is_none());
+    assert_eq!(
+        html_auy::ReferrerPolicy::parse("no-referrer"),
+        Some(html_auy::ReferrerPolicy::NoReferrer)
+    );
+    assert!(html_auy::ReferrerPolicy::parse("unsafe-url").is_none());
 }

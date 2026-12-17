@@ -459,7 +459,9 @@ fn check_required(element: &Element, spec: &'static table::Element, ctx: &mut Ct
 
 fn requirement_hint(element: &str, attr: &str) -> (String, String) {
     let hint = match (element, attr) {
-        ("img", "alt") => String::from("`Alt::new(\"Descrição objetiva\")` ou `Alt::decorative()`"),
+        ("img", "alt") => String::from(
+            "`Alt::new(\"Descrição objetiva\").expect(\"alt\")` ou `Alt::decorative()`",
+        ),
         ("img" | "source", "width" | "height") => {
             String::from("`WidthPx::new(720)` / `HeightPx::new(480)` (CLS 0)")
         }
@@ -677,7 +679,7 @@ fn check_attr_value(element: &Element, spec: &'static table::Element, attr: &Att
             check_literal(element, spec, &key, text, *span, kind, values, ctx);
         }
         AttrValue::Computed { span, .. } => {
-            if kind == ValueKind::Enum {
+            if kind == ValueKind::Enum && !runtime_typed(spec.name, &key) {
                 ctx.error(
                     Diag::new(
                         *span,
@@ -689,6 +691,11 @@ fn check_attr_value(element: &Element, spec: &'static table::Element, attr: &Att
             }
         }
     }
+}
+
+/// Atributos enumerados que aceitam valor de runtime tipado (`Target`/`ReferrerPolicy`).
+fn runtime_typed(element: &str, name: &str) -> bool {
+    element == "a" && matches!(name, "target" | "referrerpolicy")
 }
 
 fn literal_url_error(key: &str, text: &str, span: Span) -> Option<Diag> {
@@ -724,7 +731,7 @@ fn literal_rejected(element: &str, key: &str, span: Span) -> Diag {
         "src" | "poster" => String::from("use `src=(Src::media(&lurl))` / `Src::asset(…)`"),
         "srcset" => String::from("use `srcset=(SrcSet::from_variants(&[…]))`"),
         "sizes" => String::from("use `sizes=(Sizes::new(\"…\"))`"),
-        "alt" => String::from("use `alt=(Alt::new(\"…\"))` ou `Alt::decorative()`"),
+        "alt" => String::from("use `alt=(Alt::new(\"…\").expect(\"alt\"))` ou `Alt::decorative()`"),
         "class" => String::from("use `class=(Class::of(&[Token::…]))`"),
         "datetime" => String::from("use `datetime=(Timestamp::new(segundos, fuso))`"),
         "width" | "height" => String::from("use `WidthPx::new(…)` / `HeightPx::new(…)` (CLS 0)"),

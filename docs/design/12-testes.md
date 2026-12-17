@@ -54,7 +54,7 @@ Uma fixture por mensagem normativa de [`10-ergonomia.md`](10-ergonomia.md) §2, 
 - elemento inexistente na spec;
 - `style`/`on*` (não existem: erro de atributo desconhecido com dica).
 
-- `Alt::new("")` **não** é caso de `trybuild`: equivale a `Alt::decorative()`; a prova é de runtime.
+- `Alt::new("")` devolve `None` e é provado em runtime; decoração só existe por `Alt::decorative()`.
 - `href="javascript:…"` e `src="https://…"` literais são casos de `trybuild`; a forma tipada
   (`ExternalUrl::parse`/`Src::parse`) devolve `None` e é provada em runtime.
 - Caso que prova a **ausência** de API de template por string: qualquer tentativa de compilar template

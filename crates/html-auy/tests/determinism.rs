@@ -48,7 +48,7 @@ fn attribute_order_is_canonical() {
     let markup = html! {
         picture {
             img width=(html_auy::WidthPx::new(1)) src=(html_auy::Src::media(&media()))
-                alt=(html_auy::Alt::new("a")) height=(html_auy::HeightPx::new(1));
+                alt=(html_auy::Alt::new("a").expect("alt")) height=(html_auy::HeightPx::new(1));
         }
     };
     assert_eq!(

@@ -39,7 +39,7 @@ fn picture_with_source_and_sizes() {
     let drawn = html! {
         picture {
             source type="image/avif" srcset=(SrcSet::from_variants(&variants)) sizes=(Sizes::new("100vw"));
-            img src=(Src::media(&media())) alt=(Alt::new("capa")) width=(WidthPx::new(720)) height=(HeightPx::new(480));
+            img src=(Src::media(&media())) alt=(Alt::new("capa").expect("alt")) width=(WidthPx::new(720)) height=(HeightPx::new(480));
         }
     };
     insta::assert_snapshot!("port_picture", drawn.as_str());
@@ -108,7 +108,7 @@ fn picture_art_direction_with_media_and_sizes() {
             img src=(Src::media(&media()))
                 srcset=(SrcSet::from_variants(&fallback))
                 sizes=(Sizes::new("(min-width: 48em) 50vw, 100vw"))
-                alt=(Alt::new("capa"))
+                alt=(Alt::new("capa").expect("alt"))
                 width=(WidthPx::new(720)) height=(HeightPx::new(480))
                 loading="lazy" decoding="async" fetchpriority="low";
         }
@@ -128,10 +128,29 @@ fn picture_source_behind_if_keeps_order_and_fallback() {
                     sizes=(Sizes::new("100vw"));
             }
             img src=(Src::media(&media()))
-                alt=(Alt::new("capa"))
+                alt=(Alt::new("capa").expect("alt"))
                 width=(WidthPx::new(720)) height=(HeightPx::new(480))
                 loading="lazy" decoding="async";
         }
     };
     insta::assert_snapshot!("port_picture_if", drawn.as_str());
+}
+
+#[test]
+fn runtime_link_attributes_are_typed() {
+    let href = html_auy::Href::internal(LUrl::new("/x").expect("url"));
+    let rel = html_auy::Rel::parse("external").expect("rel").for_blank();
+    let drawn = html! {
+        a href=(href) rel=(rel) target=(html_auy::Target::Blank)
+            referrerpolicy=(html_auy::ReferrerPolicy::NoReferrer) {
+            html_auy::Text::new("x")
+        }
+    };
+    let html = drawn.as_str();
+    assert!(html.contains("target=\"_blank\""), "{html}");
+    assert!(
+        html.contains("rel=\"external noopener noreferrer\""),
+        "{html}"
+    );
+    assert!(html.contains("referrerpolicy=\"no-referrer\""), "{html}");
 }

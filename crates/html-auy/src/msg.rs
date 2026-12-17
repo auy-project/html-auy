@@ -12,6 +12,12 @@ pub trait Msg: Copy {
     fn as_str(self) -> &'static str;
 }
 
+impl Msg for &'static str {
+    fn as_str(self) -> &'static str {
+        self
+    }
+}
+
 /// Texto destinado a conteúdo: sempre escapado na escrita.
 ///
 /// Dois construtores, dois mundos: [`Text::msg`] para mensagem estática (o compilador exige um

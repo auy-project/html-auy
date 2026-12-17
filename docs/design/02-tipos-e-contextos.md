@@ -51,7 +51,7 @@ tem **um** tipo, com **um** construtor seguro e nenhum construtor cru.
 | `TrackKind` | `kind` de `<track>` | `TrackKind::{Subtitles, Captions, Descriptions, Chapters, Metadata}` | `subtitles` exige `srclang` (`Track::subtitles`) |
 | `Integrity<'a>` | SRI de preload, `link` e `script` | `Integrity::parse(&str)` | só `sha256/384/512` com comprimento e padding canônicos; o resto não constrói |
 | `JsonLd` | dado em `<script type="application/ld+json">` | `JsonLd::try_graph(&Graph)` | valida o grafo e escapa `<` `>` `&` `'` como `\u003c` `\u003e` `\u0026` `\u0027` |
-| `Alt<'a>` | texto alternativo | `Alt::new(&str)` · `Alt::decorative()` | `decorative()` é explícito; `new("")` equivale a `decorative()` |
+| `Alt<'a>` | texto alternativo | `Alt::new(&str)` (devolve `Option`) · `Alt::decorative()` | `decorative()` é explícito; `new("")` é `None`, nunca decoração implícita |
 | `Class` | classes CSS | `Class::of(&[Token])` · `Class::new("a b")` · `class="a b"` | divide, ordena e deduplica; o enum de tokens continua disponível para o consumidor |
 | `Tone` | cor por identidade | `Tone::Primary` … (enum) | nunca hex; ver [`06-shell-e-tema.md`](06-shell-e-tema.md) |
 | `SectionId` | identidade de seção | enum por módulo | chave do mapa de tokens |

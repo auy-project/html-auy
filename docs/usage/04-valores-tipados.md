@@ -104,7 +104,7 @@ let height = HeightPx::new(480);
 - `Sizes` inválida vira vazia; `Img::responsive` só emite `srcset` e `sizes` quando ambos têm
   conteúdo.
 - `WidthPx::new(0)` satura para `1`; dimensão zero não existe.
-- `Alt::new("")` é `Alt::decorative()`; o vazio só existe por declaração.
+- `Alt::new("")` devolve `None`; o vazio só existe por `Alt::decorative()`.
 - Para `Src` de um objeto do consumidor, implemente `MediaPath`:
 
 ```rust

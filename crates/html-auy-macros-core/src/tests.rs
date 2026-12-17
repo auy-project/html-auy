@@ -23,7 +23,7 @@ fn valid_forms_parse() {
     let cases = [
         "div { }",
         "br;",
-        r#"img src=(Src::media(&m)) alt=(Alt::new("x")) width=(WidthPx::new(1)) height=(HeightPx::new(1));"#,
+        r#"img src=(Src::media(&m)) alt=(Alt::new("x").expect("alt")) width=(WidthPx::new(1)) height=(HeightPx::new(1));"#,
         "a href=(Href::internal(url)) { Msg::Home }",
         "div class=(Class::of(&[Token::Card])) { }",
         "div hidden=(true) { }",

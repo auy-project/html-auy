@@ -45,7 +45,7 @@ Saída (uma linha):
 
 Regras:
 
-- `alt` é obrigatório; `Alt::new("")` é `Alt::decorative()`, então o vazio é uma decisão explícita.
+- `alt` é obrigatório; `Alt::new` recusa vazio e `Alt::decorative()` é a declaração explícita.
 - `width` e `height` são obrigatórios e nunca zero (`0` satura para `1`).
 - `responsive` só emite `srcset` **e** `sizes` quando os dois têm conteúdo.
 - `SrcSet` ordena por largura, deduplica e descarta `src` inválido.

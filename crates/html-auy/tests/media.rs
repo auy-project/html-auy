@@ -37,7 +37,7 @@ fn responsive() -> (SrcSet<'static>, Sizes<'static>) {
 fn img_emits_required_attributes_in_canonical_order() {
     let img = Img::new(
         src("/hero.png"),
-        Alt::new("Frota azul"),
+        Alt::new("Frota azul").expect("alt"),
         WidthPx::new(1200),
         HeightPx::new(630),
     );
@@ -77,7 +77,7 @@ fn img_responsive_emits_both_or_neither() {
 fn img_lazy_and_fetchpriority() {
     let img = Img::new(
         src("/below.png"),
-        Alt::new(""),
+        Alt::decorative(),
         WidthPx::new(1),
         HeightPx::new(1),
     )
@@ -93,7 +93,7 @@ fn img_lazy_and_fetchpriority() {
 fn img_escapes_alt() {
     let img = Img::new(
         src("/x.png"),
-        Alt::new("\"<script>"),
+        Alt::new("\"<script>").expect("alt"),
         WidthPx::new(1),
         HeightPx::new(1),
     );
@@ -111,7 +111,7 @@ fn picture_keeps_source_order_then_fallback() {
         .mime(html_auy::Mime::PNG);
     let fallback = Img::new(
         src("/fallback.png"),
-        Alt::new("Frota"),
+        Alt::new("Frota").expect("alt"),
         WidthPx::new(800),
         HeightPx::new(600),
     );

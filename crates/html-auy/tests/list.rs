@@ -1,10 +1,5 @@
 //! Listas dinâmicas: tags do crate, itens do chamador e atributos tipados.
 
-#![expect(
-    clippy::expect_used,
-    reason = "teste: entradas fixas e válidas; o panic é diagnóstico"
-)]
-
 use html_auy::{ClassList, Id, List, Render, Text, html};
 #[test]
 fn unordered_list_renders_items_in_order() {

@@ -56,7 +56,7 @@ fn img_order() {
             img src=(Src::media(&media()))
                 srcset=(SrcSet::from_variants(&variants))
                 sizes=(Sizes::new("(min-width: 48em) 33vw, 100vw"))
-                alt=(Alt::new("Gráfico de vendas"))
+                alt=(Alt::new("Gráfico de vendas").expect("alt"))
                 width=(WidthPx::new(720))
                 height=(HeightPx::new(480));
         }

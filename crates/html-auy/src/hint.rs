@@ -156,6 +156,19 @@ impl ReferrerPolicy {
             Self::StrictOriginWhenCrossOrigin => "strict-origin-when-cross-origin",
         }
     }
+
+    /// Interpreta uma política restritiva; políticas legadas devolvem `None`.
+    #[must_use]
+    pub fn parse(input: &str) -> Option<Self> {
+        match input {
+            "no-referrer" => Some(Self::NoReferrer),
+            "origin" => Some(Self::Origin),
+            "same-origin" => Some(Self::SameOrigin),
+            "strict-origin" => Some(Self::StrictOrigin),
+            "strict-origin-when-cross-origin" => Some(Self::StrictOriginWhenCrossOrigin),
+            _ => None,
+        }
+    }
 }
 
 /// Políticas legadas de `referrerpolicy`, com risco de vazamento em origem cruzada.

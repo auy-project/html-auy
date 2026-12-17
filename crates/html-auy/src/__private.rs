@@ -4,11 +4,12 @@
 //! já na forma canônica (ordem, escape, presença). Se este arquivo mudar, o macro muda junto.
 
 use crate::escape;
+use crate::hint::ReferrerPolicy;
 use crate::markup::{Markup, Render};
 use crate::msg::Msg;
 use crate::value::{
-    Alt, AttrValue, DateTimeValue, FieldName, Fragment, Href, Id, Label, Sizes, Src, SrcSet,
-    Timestamp,
+    Alt, AttrValue, DateTimeValue, FieldName, Fragment, Href, Id, Label, Rel, Sizes, Src, SrcSet,
+    Target, Timestamp,
 };
 use alloc::string::String;
 
@@ -134,7 +135,7 @@ impl Writer {
         self.attr("src", value);
     }
 
-    /// `alt` de imagem (vazio é decorativo e continua emitido).
+    /// `alt` de imagem (o vazio só vem de `Alt::decorative`).
     pub fn attr_alt(&mut self, value: &Alt<'_>) {
         self.attr("alt", value);
     }
@@ -142,6 +143,26 @@ impl Writer {
     /// `aria-label`.
     pub fn attr_label(&mut self, value: &Label<'_>) {
         self.attr("aria-label", value);
+    }
+
+    /// `target` já validado.
+    pub fn attr_target(&mut self, value: &Target) {
+        self.attr_static("target", value.as_str());
+    }
+
+    /// `referrerpolicy` restritiva já validada.
+    pub fn attr_referrerpolicy(&mut self, value: &ReferrerPolicy) {
+        self.attr_static("referrerpolicy", value.as_str());
+    }
+
+    /// `rel` como conjunto de tokens validado.
+    pub fn attr_rel(&mut self, value: &Rel<'_>) {
+        if value.is_empty() {
+            return;
+        }
+        self.buf.push_str(" rel=\"");
+        value.write_attr(&mut self.buf);
+        self.buf.push('"');
     }
 
     /// `id`.

@@ -6,8 +6,8 @@ use core::cmp::Ordering;
 
 /// Texto alternativo: descrição ou declaração explícita de que a imagem é decorativa.
 ///
-/// Não há default. `Alt::new("")` equivale a [`Alt::decorative`] — o vazio só existe quando o
-/// autor disse que é decorativa, nunca por esquecimento.
+/// Não há default. [`Alt::new`] recusa o vazio: decoração é [`Alt::decorative`], dita pelo autor,
+/// nunca o residual de um texto esquecido.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Alt<'a> {
     /// Imagem decorativa (`alt=""`), ignorada por leitores de tela.
@@ -17,13 +17,13 @@ pub enum Alt<'a> {
 }
 
 impl<'a> Alt<'a> {
-    /// Descrição da imagem (vazio = decorativa).
+    /// Descrição não vazia; `None` quando não há conteúdo.
     #[must_use]
-    pub const fn new(description: &'a str) -> Self {
+    pub const fn new(description: &'a str) -> Option<Self> {
         if description.is_empty() {
-            Self::Decorative
+            None
         } else {
-            Self::Text(description)
+            Some(Self::Text(description))
         }
     }
 

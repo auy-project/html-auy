@@ -20,7 +20,7 @@ Não existe camada advisory. Uma regra ou faz código válido deixar de compilar
 ### 2.1 Imagens e conteúdo não textual
 
 - `Img::new` exige `Src`, `Alt`, `WidthPx` e `HeightPx`.
-- `Alt::new("")` significa decoração explícita; não existe caminho para alt vazio acidental.
+- `Alt::new("")` devolve `None`; decoração é `Alt::decorative()`, nunca o vazio acidental.
 - SVG decorativo tem caminho tipado; SVG informativo exige nome.
 - As dimensões intrínsecas são obrigatórias para evitar layout shift e espaço reservado vazio.
 

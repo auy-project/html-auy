@@ -251,7 +251,7 @@ use html_auy::{Img, Src};
 
 let image = Img::new(
     Src::parse("/media/cover.avif").expect("source"),
-    Alt::new("Bus at the terminal"),
+    Alt::new("Bus at the terminal").expect("alt"),
     WidthPx::new(720),
     HeightPx::new(480),
 );

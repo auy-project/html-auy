@@ -99,7 +99,7 @@ pub use value::{
     Alt, AttrVal, AttrValue, AudioFormat, Autocomplete, Class, ClassList, ClassToken, ColorValue,
     Date, DateTimeValue, Dir, ExternalUrl, FieldName, Fragment, HeightPx, Href, Hreflang, Id,
     ImageFormat, Integrity, JsonForScript, JsonGraph, JsonGraphError, JsonLd, LUrl, Label, Lang,
-    MailAddr, Media, MediaPath, Mime, MimeError, Offset, PhoneNumber, RangeValue, Sizes, Src,
-    SrcSet, Timestamp, TimestampParts, Tone, Variant, WidthPx,
+    MailAddr, Media, MediaPath, Mime, MimeError, Offset, PhoneNumber, RangeValue, Rel, Sizes, Src,
+    SrcSet, Target, Timestamp, TimestampParts, Tone, Variant, WidthPx,
 };
 pub use view::View;

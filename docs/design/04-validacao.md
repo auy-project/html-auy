@@ -126,7 +126,7 @@ documentada (ou o contrário). O nome é a chave da mensagem de erro e do teste.
 | `landmark_names_required` | `nav`, `aside` | com dois ou mais landmarks do mesmo tipo, cada um precisa de nome acessível (`aria-label`/`aria-labelledby`) |
 | `aria_current_unique_per_nav` | `nav` (conteúdo) | no máximo um `aria-current` **atual** (valor diferente de `false`) por `<nav>`; navegações distintas podem ter o seu próprio item atual |
 | `section_has_heading_or_name` | `section` | `section` sem heading e sem nome acessível não é seção — use `div` |
-| `alt_empty_means_decorative` | `img` | `alt` só é vazio via `Alt::decorative()` (imagem decorativa explícita) |
+| `alt_empty_means_decorative` | `img` | `alt` só é vazio via `Alt::decorative()`; `Alt::new("")` devolve `None` (imagem decorativa explícita) |
 | `intrinsic_dimensions_required` | `img` | `width` + `height` obrigatórios: sem dimensão intrínseca o espaço reservado é zero e o `CLS` estoura |
 | `script_src_requires_defer` | `script` | na forma `src` externo, `defer` é obrigatório e `async` é proibido (ordem determinística e sem bloqueio de render) |
 | `srcset_requires_sizes_and_dims` | `img` | `srcset` exige `sizes` + `width`/`height` (CLS 0) |
