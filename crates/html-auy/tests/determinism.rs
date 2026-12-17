@@ -46,12 +46,14 @@ fn whitespace() {
 #[test]
 fn attribute_order_is_canonical() {
     let markup = html! {
-        img width=(html_auy::WidthPx::new(1)) src=(html_auy::Src::media(&media()))
-            alt=(html_auy::Alt::new("a")) height=(html_auy::HeightPx::new(1));
+        picture {
+            img width=(html_auy::WidthPx::new(1)) src=(html_auy::Src::media(&media()))
+                alt=(html_auy::Alt::new("a")) height=(html_auy::HeightPx::new(1));
+        }
     };
     assert_eq!(
         markup.as_str(),
-        r#"<img src="/media/a.png" alt="a" width="1" height="1">"#
+        r#"<picture><img src="/media/a.png" alt="a" width="1" height="1"></picture>"#
     );
 }
 
@@ -77,8 +79,10 @@ fn media() -> Media {
 fn no_forbidden_attribute_shape() {
     let markup = html! {
         div class=(Class::of(&[Tone::Neutral])) id="a" {
-            img src=(html_auy::Src::media(&media())) alt=(html_auy::Alt::decorative())
-                width=(html_auy::WidthPx::new(16)) height=(html_auy::HeightPx::new(16));
+            picture {
+                img src=(html_auy::Src::media(&media())) alt=(html_auy::Alt::decorative())
+                    width=(html_auy::WidthPx::new(16)) height=(html_auy::HeightPx::new(16));
+            }
         }
     };
     let drawn = markup.as_str();

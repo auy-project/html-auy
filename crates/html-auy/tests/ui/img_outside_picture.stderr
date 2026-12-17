@@ -1,0 +1,7 @@
+error: `<img>` só é permitido dentro de `<picture>`
+         = regra: conteúdo-modelo (spec:element.img)
+         = ajuda: envolva a imagem em `picture { source …; img …; }`
+ --> tests/ui/img_outside_picture.rs:6:21
+  |
+6 |     let _ = html! { img src=(s) alt=(a) width=(w) height=(h); };
+  |                     ^^^

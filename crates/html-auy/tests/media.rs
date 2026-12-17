@@ -41,12 +41,10 @@ fn img_emits_required_attributes_in_canonical_order() {
         WidthPx::new(1200),
         HeightPx::new(630),
     );
-    let s = img.render();
-    assert!(
-        s.as_str().starts_with(
-            "<img src=\"/hero.png\" alt=\"Frota azul\" width=\"1200\" height=\"630\">"
-        )
-    );
+    let s = Picture::new(img).render();
+    assert!(s.as_str().starts_with(
+        "<picture><img src=\"/hero.png\" alt=\"Frota azul\" width=\"1200\" height=\"630\">"
+    ));
 }
 
 #[test]
@@ -59,7 +57,7 @@ fn img_responsive_emits_both_or_neither() {
         HeightPx::new(630),
     )
     .responsive(srcset, sizes);
-    let s = img.render();
+    let s = Picture::new(img).render();
     assert!(s.as_str().contains(
         "srcset=\"/a-640.png 640w, /a-1280.png 1280w\" sizes=\"(min-width: 600px) 50vw, 100vw\""
     ));
@@ -72,7 +70,7 @@ fn img_responsive_emits_both_or_neither() {
         HeightPx::new(1),
     )
     .responsive(empty, Sizes::new("100vw"));
-    assert!(!img.render().as_str().contains("srcset="));
+    assert!(!Picture::new(img).render().as_str().contains("srcset="));
 }
 
 #[test]
@@ -85,7 +83,7 @@ fn img_lazy_and_fetchpriority() {
     )
     .lazy()
     .fetchpriority(FetchPriority::Low);
-    let s = img.render();
+    let s = Picture::new(img).render();
     assert!(s.as_str().contains("loading=\"lazy\""));
     assert!(s.as_str().contains("fetchpriority=\"low\""));
     assert!(s.as_str().contains("alt=\"\""));
@@ -99,7 +97,7 @@ fn img_escapes_alt() {
         WidthPx::new(1),
         HeightPx::new(1),
     );
-    let s = img.render();
+    let s = Picture::new(img).render();
     assert!(!s.as_str().contains("<script>"));
     assert!(!s.as_str().contains("\"\"<"));
 }

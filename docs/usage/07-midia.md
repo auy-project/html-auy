@@ -8,7 +8,7 @@ os builders exigem `alt`, dimensões e legendas onde a acessibilidade exige.
 ## Imagem
 
 ```rust
-use html_auy::{Alt, HeightPx, Img, Sizes, Src, SrcSet, Variant, WidthPx};
+use html_auy::{Alt, HeightPx, Img, Picture, Sizes, Src, SrcSet, Variant, WidthPx};
 
 struct Avif { src: &'static str, width: u32 }
 
@@ -34,13 +34,13 @@ let img = Img::new(
 )
 .lazy();
 
-let markup = img.render();
+let markup = Picture::new(img).render();
 ```
 
 Saída (uma linha):
 
 ```html
-<img src="/media/capa.avif" srcset="/media/capa-360.avif 360w, /media/capa-720.avif 720w" sizes="(min-width: 48em) 33vw, 100vw" alt="Fachada da prefeitura" width="720" height="480" loading="lazy">
+<picture><img src="/media/capa.avif" srcset="/media/capa-360.avif 360w, /media/capa-720.avif 720w" sizes="(min-width: 48em) 33vw, 100vw" alt="Fachada da prefeitura" width="720" height="480" loading="lazy"></picture>
 ```
 
 Regras:
@@ -50,7 +50,7 @@ Regras:
 - `responsive` só emite `srcset` **e** `sizes` quando os dois têm conteúdo.
 - `SrcSet` ordena por largura, deduplica e descarta `src` inválido.
 - `lazy()` é atalho para `loading="lazy"`; `fetchpriority(FetchPriority::High)` para a imagem LCP.
-- O `img` cru no `html!` também exige esses tipos; o builder só evita repetir a ordem dos atributos.
+- `img` só é aceito dentro de `picture`; o builder evita repetir a ordem dos atributos.
 
 ## `picture`
 

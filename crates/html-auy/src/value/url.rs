@@ -141,11 +141,16 @@ impl<'a> MailAddr<'a> {
 pub struct PhoneNumber<'a>(&'a str);
 
 impl<'a> PhoneNumber<'a> {
-    /// Valida `^\+[0-9]{1,15}$`.
+    /// Valida E.164 (`^\+[0-9]{1,15}$`) ou um código curto de 3 a 6 dígitos (`188`).
     #[must_use]
     pub fn parse(input: &'a str) -> Option<Self> {
-        let digits = input.strip_prefix('+')?;
+        let (digits, short) = input
+            .strip_prefix('+')
+            .map_or((input, true), |digits| (digits, false));
         if digits.is_empty() || digits.len() > 15 || !digits.chars().all(|ch| ch.is_ascii_digit()) {
+            return None;
+        }
+        if short && !(3..=6).contains(&digits.len()) {
             return None;
         }
         Some(Self(input))

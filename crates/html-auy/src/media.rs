@@ -165,9 +165,9 @@ impl<'a> Img<'a> {
         self
     }
 
-    /// O HTML da imagem.
+    /// O HTML do fallback, usado por [`Picture`].
     #[must_use]
-    pub fn render(&self) -> Markup {
+    pub(crate) fn render(&self) -> Markup {
         let mut out = String::with_capacity(256);
         out.push_str("<img src=\"");
         self.src.write_attr(&mut out);

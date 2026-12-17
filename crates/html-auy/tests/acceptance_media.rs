@@ -80,7 +80,7 @@ fn page() -> Page {
     let view = View::new(html! {
         section {
             h2 { Text::new("Mídia") }
-            for media in [hero.render(), picture.render(), video.render(), audio.render()] {
+            for media in [Picture::new(hero).render(), picture.render(), video.render(), audio.render()] {
                 (media)
             }
         }
@@ -101,7 +101,7 @@ fn media_page_keeps_every_contract() {
     assert!(body.contains("loading=\"lazy\""));
     assert!(body.contains("fetchpriority=\"low\""));
     assert!(body.contains("<picture><source"));
-    let picture_start = body.find("<picture>").expect("picture");
+    let picture_start = body.find("<picture><source").expect("picture");
     let picture_end = picture_start + body[picture_start..].find("</picture>").expect("fim");
     let picture = &body[picture_start..picture_end];
     assert!(picture.find("<source").expect("source") < picture.find("<img").expect("img"));

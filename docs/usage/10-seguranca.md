@@ -77,12 +77,13 @@ let markup = html! {
 ```
 
 - O valor é escapado como atributo; isso impede quebrar a aspa, **não** sanitiza CSS.
-- Valor dinâmico (`style=(AttrVal::new(&css))`) é possível, mas só com dado confiável; CSS aceita
-  `url()`, `@import`, `expression` histórica e outras superfícies.
+- Valor dinâmico (`style=(AttrVal::new(&css))`) continua sendo escape hatch cru; prefira
+  `legacy::StyleAttribute`, que exige política com dono, motivo, remediação e hash/nonce.
 - `audit` reporta `no_style_attribute`.
 - CSP padrão (`style-src 'self'`) não permite `style=`; você precisa de `style-src-attr
   'unsafe-inline'` ou `'unsafe-hashes'` com hashes dos valores.
-- Prefira `Class`/token. `<style>` não existe.
+- Prefira `Class`/token. `<style>`/`<script>` inline só pela camada `legacy`, que valida o
+  fechamento, registra `LegacyWarning` e expõe a fonte CSP (ADR 0020).
 
 ## JSON-LD é dado, não script
 

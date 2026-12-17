@@ -1,6 +1,6 @@
-error: atributo desconhecido `aria-live` em `p`
-         = ajuda: atributos válidos em `p`: class, id
- --> tests/ui/aria_not_allowed_here.rs:6:23
+error: atributo desconhecido `aria-live` em `code`
+         = ajuda: atributos válidos em `code`: class
+ --> tests/ui/aria_not_allowed_here.rs:6:26
   |
-6 |     let _ = html! { p aria_live="polite" { } };
-  |                       ^^^^^^^^^
+6 |     let _ = html! { code aria_live="polite" { } };
+  |                          ^^^^^^^^^

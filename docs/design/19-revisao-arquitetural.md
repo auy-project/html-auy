@@ -98,8 +98,9 @@ elements! {
     a    : phrasing, interactive => required(href), allowed(hreflang, target, download, type),
            children(phrasing), forbid(a, button, input, select, textarea, details, summary, dialog),
            name(required), invariants(href_is_typed, a_rel_enum, referrer_policy_enum);
-    img  : phrasing, media, void => required(src, alt, width, height), allowed(srcset, sizes, loading),
+    img  : media, void => required(src, alt, width, height), allowed(srcset, sizes, loading),
            name(alt), invariants(alt_empty_means_decorative, intrinsic_dimensions_required);
+    // img só existe como fallback dentro de picture.
     // …
 }
 ```

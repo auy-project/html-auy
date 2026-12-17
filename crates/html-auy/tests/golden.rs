@@ -52,12 +52,14 @@ fn img_order() {
         },
     ];
     let markup = html! {
-        img src=(Src::media(&media()))
-            srcset=(SrcSet::from_variants(&variants))
-            sizes=(Sizes::new("(min-width: 48em) 33vw, 100vw"))
-            alt=(Alt::new("Gráfico de vendas"))
-            width=(WidthPx::new(720))
-            height=(HeightPx::new(480));
+        picture {
+            img src=(Src::media(&media()))
+                srcset=(SrcSet::from_variants(&variants))
+                sizes=(Sizes::new("(min-width: 48em) 33vw, 100vw"))
+                alt=(Alt::new("Gráfico de vendas"))
+                width=(WidthPx::new(720))
+                height=(HeightPx::new(480));
+        }
     };
     insta::assert_snapshot!("img_order", markup.as_str());
 }

@@ -1,6 +1,6 @@
 {
   "schema": "index/1",
-  "manifestsHash": "sha256:eba535b91ff73cf1429a2363fb3e7b28238dba80ac957c2a413ef42822963644",
+  "manifestsHash": "sha256:b6b8fa1a4fe4a85e066c891bd6065b6d0698a0abb8adb3e4ab6561d4cd7efb1f",
   "modules": [
     {
       "id": "html-auy",
@@ -39,6 +39,7 @@
         "html_auy::JsonForScript",
         "html_auy::Decoding",
         "html_auy::table",
+        "html_auy::List",
         "html_auy::audit::check"
       ],
       "published_events": [],

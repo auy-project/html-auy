@@ -69,15 +69,19 @@ fn regions_builder_and_option_assets() {
 fn literal_href_and_src_are_validated_and_typed() {
     let markup = html! {
         a href="/noticias?a=1&b=2#topo" { Text::new("link") }
-        img src="/media/a.png"
-            alt=(Alt::decorative())
-            width=(WidthPx::new(1))
-            height=(HeightPx::new(1));
+        picture {
+            img src="/media/a.png"
+                alt=(Alt::decorative())
+                width=(WidthPx::new(1))
+                height=(HeightPx::new(1));
+        }
         a href="#conteudo" { Text::new("âncora") }
     };
     let text = markup.as_str();
     assert!(text.contains("<a href=\"/noticias?a=1&amp;b=2#topo\">link</a>"));
-    assert!(text.contains("<img src=\"/media/a.png\" alt=\"\" width=\"1\" height=\"1\">"));
+    assert!(text.contains(
+        "<picture><img src=\"/media/a.png\" alt=\"\" width=\"1\" height=\"1\"></picture>"
+    ));
     assert!(text.contains("<a href=\"#conteudo\">âncora</a>"));
 }
 

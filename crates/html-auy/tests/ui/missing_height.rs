@@ -3,5 +3,5 @@
 use html_auy::html;
 
 fn main() {
-    let _ = html! { img src=(s) alt=(a) width=(w); };
+    let _ = html! { picture { img src=(s) alt=(a) width=(w); } };
 }

@@ -141,7 +141,7 @@ fn elements_match_toml_field_by_field() {
     let doc = spec();
     let els = spec_elements(&doc);
     assert_eq!(els.len(), ELEMENTS.len(), "quantidade de elementos");
-    assert_eq!(els.len(), 111, "o vocabulário declarado é de 111 elementos");
+    assert_eq!(els.len(), 112, "o vocabulário declarado é de 112 elementos");
 
     for (name, value) in els {
         let spec_el = value.as_table().expect("elemento não é tabela");
@@ -395,8 +395,8 @@ fn roles_are_closed_and_typed() {
             continue;
         }
         assert!(
-            matches!(spec_el.name, "div" | "dialog"),
-            "`{}` declara roles; só `div`/`dialog` podem (D4)",
+            matches!(spec_el.name, "button" | "div" | "dialog" | "form"),
+            "`{}` declara roles fora dos donos fechados (D4)",
             spec_el.name
         );
         for role in spec_el.roles {
@@ -596,7 +596,7 @@ fn docs_declare_the_same_counts() {
         .collect();
     assert_eq!(
         vocab.first().copied(),
-        Some(111),
+        Some(112),
         "docs/design/03 declara outro número de elementos"
     );
 

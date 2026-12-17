@@ -75,11 +75,13 @@ pub fn news_list(data: &NewsList) -> Markup {
                     for item in &data.items {
                         li {
                             a href=(Href::internal(noticia(&item.slug))) {
-                                img src=(Src::media(&item.cover))
-                                    srcset=(SrcSet::from_variants(&item.variants))
-                                    sizes=(Sizes::new("(min-width: 48em) 33vw, 100vw"))
-                                    alt=(Alt::new(&item.cover_alt))
-                                    width=(WidthPx::new(720)) height=(HeightPx::new(480));
+                                picture {
+                                    img src=(Src::media(&item.cover))
+                                        srcset=(SrcSet::from_variants(&item.variants))
+                                        sizes=(Sizes::new("(min-width: 48em) 33vw, 100vw"))
+                                        alt=(Alt::new(&item.cover_alt))
+                                        width=(WidthPx::new(720)) height=(HeightPx::new(480));
+                                }
                                 h3 { Text::new(&item.title) }
                                 time datetime=(Timestamp::new(item.published_at, item.tz)) {
                                     Text::new(&item.date_label)
@@ -191,6 +193,7 @@ let cover = Img::new(
 )
 .responsive(SrcSet::from_variants(&item.variants), Sizes::new("(min-width: 48em) 33vw, 100vw"))
 .lazy();
+let cover = Picture::new(cover).render();
 
 let video = Video::new(
     Src::parse("/media/aula.mp4").expect("asset"),
@@ -243,7 +246,7 @@ error: `<form>` não é elemento de `html!`
 O fragmento de §3, com 2 itens, produz (uma linha, sem indentação — a marcação do fonte é irrelevante):
 
 ```html
-<section class="news-list"><h2>Últimas notícias</h2><ul class="cards"><li><a href="/noticias/a-frota-nova"><img src="/media/abc.avif" srcset="/media/abc-360.avif 360w, /media/abc-720.avif 720w, /media/abc-1200.avif 1200w" sizes="(min-width: 48em) 33vw, 100vw" alt="Ônibus estacionados no pátio" width="720" height="480"><h3>Prefeitura entrega a frota nova</h3><time datetime="2026-11-05T09:00:00-03:00">5 de novembro de 2026</time></a></li>…
+<section class="news-list"><h2>Últimas notícias</h2><ul class="cards"><li><a href="/noticias/a-frota-nova"><picture><img src="/media/abc.avif" srcset="/media/abc-360.avif 360w, /media/abc-720.avif 720w, /media/abc-1200.avif 1200w" sizes="(min-width: 48em) 33vw, 100vw" alt="Ônibus estacionados no pátio" width="720" height="480"></picture><h3>Prefeitura entrega a frota nova</h3><time datetime="2026-11-05T09:00:00-03:00">5 de novembro de 2026</time></a></li>…
 ```
 
 Propriedades que o consumidor passa a ter **por construção**:
@@ -303,7 +306,7 @@ Escrever o uso final obrigou a decidir três pontos que estavam **inconsistentes
 | Ponto | Antes | Agora (normativo em [`21`](21-implementacao.md) F2) |
 |---|---|---|
 | valor de atributo | `div(class: …)` em `docs/design/02`, `href = expr` em F2, `.list` em `docs/design/01` | `nome=(expr)` para cálculo; `nome="literal"` para enum da spec e para `class`; `href`/`src`/`alt` continuam tipados e texto visível literal não é aceito. Os parênteses **delimitam** a expressão no `TokenStream` (`href=x rel=y` é ambíguo) |
-| elemento vazio | sem terminador definido | `img src=(…) alt=(…);` — o `;` fecha o `void` |
+| elemento vazio | sem terminador definido | `picture { img src=(…) alt=(…); }` — o `;` fecha o `void` |
 | `class` | `Class::of(&[Tone])` + atalho `.token` | `Class::of(&[Token::…])` com `trait ClassToken` ou `class="a b"` estático; ambos ordenam e deduplicam |
 
 O que **continua** sendo trabalho de F2: os erros de sintaxe com span (tag não fechada, atributo sem

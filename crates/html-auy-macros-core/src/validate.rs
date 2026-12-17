@@ -260,6 +260,13 @@ fn check_parent(
     ctx: &mut Ctx,
 ) {
     let Some(parent) = ancestors.last().copied() else {
+        if spec.name == "img" {
+            ctx.error(
+                Diag::new(element.span, "`<img>` só é permitido dentro de `<picture>`")
+                    .rule("conteúdo-modelo (spec:element.img)")
+                    .hint("envolva a imagem em `picture { source …; img …; }`"),
+            );
+        }
         return;
     };
     // Nome de elemento em `forbidden_children` é sempre direto (`ul > ul` é inválido, mas
@@ -287,7 +294,13 @@ fn check_parent(
         return;
     }
 
-    let (message, hint, rule) = if forbidden {
+    let (message, hint, rule) = if spec.name == "img" && parent.name != "picture" {
+        (
+            format!("`<img>` não é permitido dentro de `<{}>`", parent.tag),
+            String::from("envolva a imagem em `picture { source …; img …; }`"),
+            String::from("conteúdo-modelo (spec:element.img)"),
+        )
+    } else if forbidden {
         (
             format!(
                 "`<{}>` não é permitido dentro de `<{}>`",

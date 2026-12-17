@@ -317,7 +317,7 @@ children = ["flow"]
 
 [element.div]
 category = ["flow"]
-roles = ["status", "alert", "tooltip"]   # só regiões vivas e tooltip (D4)
+roles = ["alert", "grid", "region", "status", "tablist", "tooltip"]
 allowed = ["class", "id", "data-*", "aria-*"]
 accessible_name = "none"
 children = ["flow"]
@@ -328,9 +328,15 @@ allowed = ["class", "id", "data-*", "aria-*", "lang"]
 accessible_name = "none"
 children = ["phrasing"]
 
+[element.i]
+category = ["phrasing"]
+allowed = ["class", "id", "data-*", "aria-*"]
+accessible_name = "none"
+children = ["phrasing"]
+
 [element.p]
 category = ["flow"]
-allowed = ["class", "id", "data-*"]
+allowed = ["class", "id", "data-*", "aria-*"]
 accessible_name = "none"
 children = ["phrasing"]
 invariants = ["no_flow_inside_phrasing"]   # <div> em <p> é erro de compilação
@@ -491,7 +497,7 @@ children = ["none"]
 
 [element.ul]
 category = ["flow"]
-allowed = ["class", "data-*"]
+allowed = ["class", "data-*", "aria-*"]
 accessible_name = "none"
 children = ["li"]
 forbidden_children = ["ul", "ol"]
@@ -545,7 +551,8 @@ invariants = ["no_aria_hidden_on_focusable", "control_has_accessible_name", "hre
 # ─────────────────────────── mídia ───────────────────────────
 
 [element.img]
-category = ["phrasing", "media"]
+# `img` não é phrasing solto: a imagem entra em `picture`, que o declara como fallback.
+category = ["media"]
 void = true
 required = ["src", "alt", "width", "height"]
 allowed = ["referrerpolicy", "loading", "decoding", "fetchpriority", "sizes", "srcset", "class", "data-*"]
@@ -619,7 +626,7 @@ invariants = ["cross_origin_requires_sandbox"]
 
 [element.svg]
 category = ["phrasing", "media"]
-allowed = ["viewBox", "class", "width", "height", "fill", "stroke", "aria-*", "focusable"]   # case-sensitive
+allowed = ["viewBox", "class", "width", "height", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "aria-*", "focusable"]   # case-sensitive
 accessible_name = "optional"              # <title> como filho, ou aria-labelledby
 children = ["svg_title", "desc", "svg_shape"]
 invariants = ["svg_icon_default_decorative", "svg_informative_has_name"]
@@ -718,6 +725,7 @@ children = ["flow"]
 [element.form]
 only = "component"                        # só `Form::open` emite (exige CSRF); `html!` recusa
 category = ["flow", "form"]
+roles = ["search"]
 required = ["method"]
 allowed = ["action", "class", "id", "data-*", "enctype", "aria-*"]
 accessible_name = "optional"              # obrigatório quando há mais de um form na página
@@ -795,6 +803,7 @@ children = ["text"]
 [element.button]
 category = ["phrasing", "interactive"]
 required = ["type"]
+roles = ["tab"]
 allowed = ["class", "id", "name", "value", "disabled", "form", "popovertarget",
            "popovertargetaction", "aria-*", "data-*"]
 accessible_name = "required"

@@ -25,9 +25,11 @@ Cada elemento usa `<tag atributo=valor …> { filhos }`; elementos vazios termin
 ```rust
 html! {
     br;
-    img src="/media/a.avif"
-        alt=(Alt::new("Descrição"))
-        width=(WidthPx::new(640)) height=(HeightPx::new(480));
+    picture {
+        img src="/media/a.avif"
+            alt=(Alt::new("Descrição"))
+            width=(WidthPx::new(640)) height=(HeightPx::new(480));
+    }
 }
 ```
 
@@ -67,7 +69,7 @@ confiável, `(markup)`. A regra completa está em [Texto e i18n](05-texto-e-i18n
 html! {
     a href="/noticias" { M::News }
     a href="#conteudo" { M::SkipToContent }
-    img src="/media/a.avif" alt=(Alt::decorative()) width=(WidthPx::new(1)) height=(HeightPx::new(1));
+    picture { img src="/media/a.avif" alt=(Alt::decorative()) width=(WidthPx::new(1)) height=(HeightPx::new(1)); }
     a href=(Href::external(url)) target="_blank" rel="external" { M::Site }
     button type="button" disabled=(true) { M::Close }
 }
@@ -176,7 +178,7 @@ html! {
 
 ## Primitivos e componentes
 
-O crate tem componentes que devolvem `Markup` (`Form::open`, `Field::*`, `Img::render`,
+O crate tem componentes que devolvem `Markup` (`Form::open`, `Field::*`, `Picture::render`,
 `Video::render`, …). Eles entram como composição:
 
 ```rust
@@ -207,7 +209,8 @@ O macro valida o conteúdo-modelo:
 | `p { div { … } }` | erro: `flow` dentro de `phrasing` |
 | `a { button { … } }` | erro: interativo dentro de interativo |
 | `table { tr { … } }` | erro: `tr` só em `thead`/`tbody`/`tfoot` |
-| `picture { img … }` | erro se faltar `source` ou se o `img` não for o fallback final |
+| `img { … }` | erro: imagem só é permitida dentro de `picture` |
+| `picture { source …; img … }` | ok; `img` é o fallback final |
 | `select { option value="x" { … } }` | ok; `option` exige `value` |
 | `button { … }` | erro se faltar `type` |
 | `th { … }` | erro se faltar `scope` |
@@ -248,6 +251,7 @@ html! {
 | `atributo desconhecido 'hreff' em 'a'` | corrija o nome ou veja a lista válida na mensagem |
 | `img exige alt` | `Alt::new("…")` ou `Alt::decorative()` |
 | `img exige width/height` | `WidthPx::new(…)`/`HeightPx::new(…)` |
+| `img fora de picture` | `picture { img …; }` |
 | `texto literal não é permitido` | `M::X` (estático) ou `Text::new(&valor)` (dinâmico) |
 | `duas expressões (…) seguidas` | `Markup::concat([a, b])` |
 | `href`/`src` literal inválido | `/caminho` interno ou forma tipada |

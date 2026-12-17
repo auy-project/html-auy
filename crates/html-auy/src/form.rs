@@ -3,7 +3,7 @@
 use crate::agent::{ToolDescription, ToolId};
 use crate::escape;
 use crate::markup::Markup;
-use crate::value::LUrl;
+use crate::value::{Class, LUrl};
 use alloc::string::String;
 
 /// Ação do formulário (`action`): caminho interno já validado.
@@ -128,7 +128,18 @@ impl Form {
     /// Emite `<form>` com o token e o `_method` que o método exige.
     #[must_use]
     pub fn open(action: &Action<'_>, method: Method<'_>, children: Markup) -> Markup {
-        Self::open_inner(action, method, None, children, None)
+        Self::open_inner(action, method, None, children, None, None)
+    }
+
+    /// Como [`Form::open`], com a classe canônica do formulário.
+    #[must_use]
+    pub fn open_with_class(
+        action: &Action<'_>,
+        method: Method<'_>,
+        class: &Class,
+        children: Markup,
+    ) -> Markup {
+        Self::open_inner(action, method, None, children, None, Some(class))
     }
 
     /// Como [`Form::open`], mas acrescenta o campo `_submit` para métodos não-GET.
@@ -142,7 +153,7 @@ impl Form {
         submit: &SubmitKey<'_>,
         children: Markup,
     ) -> Markup {
-        Self::open_inner(action, method, Some(submit), children, None)
+        Self::open_inner(action, method, Some(submit), children, None, None)
     }
 
     /// Ferramenta `WebMCP` declarada: `toolname` e `tooldescription` no formulário.
@@ -154,12 +165,17 @@ impl Form {
         ToolForm { id, description }
     }
 
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "espelha os atributos opcionais do `<form>`; agrupar esconderia a ordem fixa"
+    )]
     fn open_inner(
         action: &Action<'_>,
         method: Method<'_>,
         submit: Option<&SubmitKey<'_>>,
         children: Markup,
         tool: Option<(&ToolId<'_>, &ToolDescription<'_>)>,
+        class: Option<&Class>,
     ) -> Markup {
         let children = children.into_string();
         let mut out = String::with_capacity(64usize.saturating_add(children.len()));
@@ -168,6 +184,18 @@ impl Form {
         out.push_str("\" action=\"");
         escape::attr(&mut out, action.as_str());
         out.push('"');
+        if let Some(class) = class
+            && !class.is_empty()
+        {
+            out.push_str(" class=\"");
+            for (index, token) in class.tokens().iter().enumerate() {
+                if index > 0 {
+                    out.push(' ');
+                }
+                escape::attr(&mut out, token);
+            }
+            out.push('"');
+        }
         if let Some((id, description)) = tool {
             out.push_str(" toolname=\"");
             escape::attr(&mut out, id.as_str());
@@ -215,6 +243,7 @@ impl ToolForm<'_> {
             None,
             children,
             Some((&self.id, &self.description)),
+            None,
         )
     }
 
@@ -233,6 +262,7 @@ impl ToolForm<'_> {
             Some(submit),
             children,
             Some((&self.id, &self.description)),
+            None,
         )
     }
 }

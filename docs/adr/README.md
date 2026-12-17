@@ -92,6 +92,7 @@ O ADR real e completo que inaugura esta pasta é o
 | [0017](0017-api-sem-allow-amplo.md) | Reestrutura de API exigida pelo clippy, sem `allow` amplo | aceito |
 | [0018](0018-asset-policy-e-plano.md) | `AssetPolicy`/`AssetPlan` com type-state estrito, ordem canônica e metadados derivados | aceito |
 | [0019](0019-terceiros-isolados.md) | Terceiros isolados: iframe estrito e `TrustedMarkup` de um único produtor registrado | aceito |
+| [0020](0020-legado-inline-explicito.md) | Legado inline explícito com política, hash/nonce CSP e aviso estruturado | aceito |
 
 ## Registro histórico (D0–D35)
 

@@ -38,6 +38,8 @@ pub mod escape;
 pub mod field;
 pub mod form;
 pub mod hint;
+pub mod legacy;
+pub mod list;
 mod markup;
 pub mod media;
 mod msg;
@@ -68,6 +70,7 @@ pub use hint::{
     ReferrerPolicy,
 };
 pub use html_auy_macros::{Msg, html};
+pub use list::List;
 pub use markup::{Markup, Render};
 pub use media::{
     Audio, Controls, CustomControls, Decoding, Img, Loading, MediaPreload, Picture, Source, Track,

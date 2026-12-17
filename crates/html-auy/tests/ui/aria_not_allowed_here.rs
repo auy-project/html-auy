@@ -3,5 +3,5 @@
 use html_auy::html;
 
 fn main() {
-    let _ = html! { p aria_live="polite" { } };
+    let _ = html! { code aria_live="polite" { } };
 }

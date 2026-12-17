@@ -1,13 +1,10 @@
 error[E0599]: no method named `strict` found for struct `AssetPlan<OpenPlan>` in the current scope
   --> tests/ui/asset_plan_strict_rejects_policy.rs:10:10
    |
- 7 |       let _ = AssetPlan::new()
-   |  _____________-
- 8 | |         .insert_policy(key, asset, policy)
- 9 | |         .expect("política inserida")
-10 | |         .strict();
-   | |         -^^^^^^ method not found in `AssetPlan<OpenPlan>`
-   | |_________|
-   |
+ 7 |     let _ = AssetPlan::new()
+ 8 |         .insert_policy(key, asset, policy)
+ 9 |         .expect("política inserida")
+10 |         .strict();
+   |          ^^^^^^ method not found in `AssetPlan<OpenPlan>`
    |
    = note: the method was found for `AssetPlan`

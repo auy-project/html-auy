@@ -62,7 +62,7 @@ let html = page.markup().as_str();
 | Construção | Sintaxe |
 |---|---|
 | elemento | `div { … }` |
-| vazio | `br;` / `img …;` |
+| vazio | `br;` / `picture { img …; }` |
 | mensagem | `p { M::Title }` |
 | texto dinâmico | `p { Text::new(&s) }` |
 | markup | `div { (markup) }` |
@@ -139,6 +139,7 @@ let field = Field::text(FieldName::new("nome"), M::Name, &state);
 let img = Img::new(src, Alt::new("…"), WidthPx::new(720), HeightPx::new(480))
     .responsive(srcset, sizes)
     .lazy();
+let markup = Picture::new(img).render();
 
 let video = Video::new(src, Track::captions(vtt, Text::msg(M::Captions)))
     .track(Track::descriptions(ad_vtt, Text::msg(M::AudioDescription)))

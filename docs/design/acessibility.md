@@ -25,12 +25,13 @@ Não existe camada advisory. Uma regra ou faz código válido deixar de compilar
 - As dimensões intrínsecas são obrigatórias para evitar layout shift e espaço reservado vazio.
 
 ```rust
-let image = Img::new(
+let image = Picture::new(Img::new(
     Src::parse("/media/capa.avif").expect("fonte válida"),
     Alt::new("Ônibus no terminal"),
     WidthPx::new(720),
     HeightPx::new(480),
-);
+))
+.render();
 ```
 
 ### 2.2 Formulários e nomes acessíveis

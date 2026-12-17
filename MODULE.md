@@ -33,6 +33,7 @@ public:
     - html_auy::JsonForScript
     - html_auy::Decoding
     - html_auy::table
+    - html_auy::List
     - html_auy::audit::check
   events: []
 data:
@@ -122,9 +123,9 @@ invariants:
 - Elemento ou atributo: edite `spec/elements.toml`, regenere e valide.
 - Valor tipado: `value/`, reexporte em `lib.rs`, escape e teste.
 - Semântica: use `SemanticNode`; projeção nova exige projetor em `ProjectionKind::ALL`.
-- Tipo pedido por `template-auy` (link, mídia, campo, semântica, assets, terceiros): entra aqui; a template só projeta. Ver design/20 §7, ADR 0018 e ADR 0019.
+- Tipo pedido por `template-auy`: entra aqui; a template só projeta. Ver design/20 §7 e ADRs 0018/0019.
 - Gate novo: sinal, erro acionável, população, teste de remoção e medição antes de `verify`.
-- Preview e índice: derivados; regenere, nunca edite à mão.
+- Preview e índice: derivados; regenere.
 
 ## Não fazer
 

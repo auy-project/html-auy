@@ -14,7 +14,7 @@ impl MediaPath for Media {
 fn main() {
     let media = Media(LUrl::new("/m.png").unwrap());
     let _ = html! {
-        img src=(Src::media(&media)) alt=(Alt::new("x"))
-            width=(AttrVal::new("100%")) height=(HeightPx::new(1));
+            picture { img src=(Src::media(&media)) alt=(Alt::new("x"))
+                width=(AttrVal::new("100%")) height=(HeightPx::new(1)); }
     };
 }

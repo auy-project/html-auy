@@ -3,8 +3,8 @@ error[E0308]: mismatched types
    |
 16 |       let _ = html! {
    |  _____________^
-17 | |         img src=(Src::media(&media)) alt=(Alt::new("x"))
-18 | |             width=(AttrVal::new("100%")) height=(HeightPx::new(1));
+17 | |             picture { img src=(Src::media(&media)) alt=(Alt::new("x"))
+18 | |                 width=(AttrVal::new("100%")) height=(HeightPx::new(1)); }
 19 | |     };
    | |     ^
    | |     |
