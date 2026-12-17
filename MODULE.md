@@ -86,7 +86,7 @@ invariants:
     test: tests/ui/render_sealed.rs
   - id: json.validated
     rule: "JsonLd::try_graph valida e escapa <, >, & e '."
-    test: tests/jsonld.rs
+    test: tests/values.rs, tests/golden.rs, tests/page.rs, tests/escape_props.rs
   - id: media.typed_ports
     rule: "Mime, Controls, Transcript, ColorValue e RangeValue: sem string/booleano livre."
     test: tests/media.rs, tests/forms.rs

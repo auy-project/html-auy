@@ -203,9 +203,10 @@ impl From<LegacyReferrerPolicy> for ReferrerPolicy {
 /// Um `<link rel="preload">` genérico.
 ///
 /// Os construtores cobrem os casos que mais erram na mão; [`Preload::new`] aceita qualquer
-/// combinação de `as`. `font` sempre emite `type="font/woff2"` e `crossorigin="anonymous"` (sem
-/// `crossorigin` o navegador baixa a fonte duas vezes). Para imagem responsiva, use
-/// [`Preload::image`], que devolve [`ImagePreload`].
+/// combinação de `as`, normalizando o que é obrigatório: `font` sempre emite
+/// `type="font/woff2"` e `crossorigin="anonymous"` (sem `crossorigin` o navegador baixa a
+/// fonte duas vezes). Para imagem responsiva, use [`Preload::image`], que devolve
+/// [`ImagePreload`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Preload<'a> {
     href: Src<'a>,
@@ -222,11 +223,16 @@ impl<'a> Preload<'a> {
     /// Preload com `as` explícito; os demais atributos entram pelos builders.
     #[must_use]
     pub const fn new(href: Src<'a>, as_: PreloadAs) -> Self {
+        let font = matches!(as_, PreloadAs::Font);
         Self {
             href,
             as_,
-            type_: None,
-            crossorigin: None,
+            type_: if font { Some("font/woff2") } else { None },
+            crossorigin: if font {
+                Some(CrossOrigin::Anonymous)
+            } else {
+                None
+            },
             integrity: None,
             referrerpolicy: None,
             media: None,
@@ -238,8 +244,6 @@ impl<'a> Preload<'a> {
     #[must_use]
     pub const fn font(href: Src<'a>) -> Self {
         Self::new(href, PreloadAs::Font)
-            .with_type("font/woff2")
-            .crossorigin(CrossOrigin::Anonymous)
     }
 
     /// Imagem: `as="image"`; o `imagesrcset`/`imagesizes` só existe em [`ImagePreload`].

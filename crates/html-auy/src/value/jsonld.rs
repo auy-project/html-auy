@@ -173,6 +173,9 @@ fn escaped_graph<G: JsonGraph>(graph: &G) -> Result<String, JsonGraphError> {
     let mut raw = String::new();
     graph.write_json(&mut raw)?;
     validate_object(&raw)?;
+    if !crate::escape::needs_json_script_escape(&raw) {
+        return Ok(raw);
+    }
     let mut json = String::with_capacity(raw.len());
     crate::escape::json_script(&mut json, &raw);
     Ok(json)

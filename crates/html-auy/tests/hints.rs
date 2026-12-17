@@ -129,6 +129,19 @@ fn generic_preload_keeps_as_and_type() {
 }
 
 #[test]
+fn font_preload_from_generic_new_keeps_mandatory_attributes() {
+    let preload = Preload::new(
+        Src::parse("/fonts/inter.woff2").expect("caminho interno"),
+        PreloadAs::Font,
+    );
+    let data = ShellData::new(Text::new("A"), Text::new("A"), lang()).hint(Hint::Preload(preload));
+    let drawn = Page::new(&data, View::new(html! { p { (Text::new("corpo")) } }));
+    assert!(drawn.markup().as_str().contains(
+        "<link rel=\"preload\" href=\"/fonts/inter.woff2\" as=\"font\" type=\"font/woff2\" crossorigin=\"anonymous\">"
+    ));
+}
+
+#[test]
 fn stylesheet_media_is_emitted() {
     let data = ShellData::new(Text::new("A"), Text::new("A"), lang()).assets(
         std::iter::once(Asset::style_media("/print.css", Media::print()).expect("css")).collect(),

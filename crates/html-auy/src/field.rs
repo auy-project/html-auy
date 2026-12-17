@@ -4,6 +4,9 @@ use crate::agent::ToolParamDescription;
 use crate::escape;
 use crate::markup::Markup;
 use crate::msg::{Msg, Text};
+use crate::semantic::{
+    SemanticError, SemanticNature, SemanticNode, SemanticNodeInput, SemanticStatus,
+};
 use crate::value::{AttrVal, Autocomplete, ColorValue, FieldName, RangeValue};
 use alloc::format;
 use alloc::string::String;
@@ -75,6 +78,45 @@ impl<'a> FieldState<'a> {
     pub const fn tool_param(mut self, description: ToolParamDescription<'a>) -> Self {
         self.tool_param = Some(description);
         self
+    }
+
+    /// Nó semântico do campo: a mesma identidade que o markup emite.
+    ///
+    /// O valor do nó é um vocabulário fixo que nunca expõe o dado do usuário:
+    /// `marcado`/`desmarcado` para [`SemanticNature::Boolean`] e `preenchido`/`vazio`
+    /// para o resto. Erro do campo vira [`SemanticStatus::Error`].
+    ///
+    /// # Errors
+    ///
+    /// Devolve `semantic.contract` quando `id`, `name`, `value` ou `lang` falham.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "mesmo contrato dos outros campos: o nome é consumido na construção do id"
+    )]
+    pub fn semantic(
+        &self,
+        name: FieldName<'_>,
+        label: Text<'_>,
+        nature: SemanticNature,
+        lang: &str,
+    ) -> Result<SemanticNode, SemanticError> {
+        let value = match nature {
+            SemanticNature::Boolean => {
+                if self.checked {
+                    "marcado"
+                } else {
+                    "desmarcado"
+                }
+            }
+            _ if self.value.as_str().is_empty() => "vazio",
+            _ => "preenchido",
+        };
+        let mut input =
+            SemanticNodeInput::new(identifier(&name), label.as_str(), nature, value, lang);
+        if self.error.is_some() {
+            input = input.status(SemanticStatus::Error);
+        }
+        SemanticNode::try_new(input)
     }
 }
 

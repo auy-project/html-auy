@@ -24,7 +24,7 @@ impl Page {
 
 // ShellData é builder de DADOS: `ShellData::new(title, heading, lang)`, depois
 // `.description(…)`, `.canonical(…)`, `.alternates(…)`, `.open_graph(…)`, `.hints(…)`, `.dir(…)`,
-// `.schemas(…)`, `.assets(…)`, `.regions(…)`, `.skip(Text)`, `.help(Markup)` e `.noscript(Markup)`.
+// `.schemas(…)`, `.assets(…)`, `.regions(…)`, `.skip(Text)`, `.help(Markup)` e `.noscript(Text)`.
 
 // consumidor (6 linhas, o crate não participa):
 impl IntoResponse for Responder {          // Responder { status, page: Page }
@@ -81,11 +81,11 @@ streaming se perde.
 | direção | `ShellData::dir(Dir)` | `dir` do `<html>`; o crate não infere de `lang` |
 | título e `h1` | `ShellData::new(title, heading, …)` | `<title>` e `<h1>` obrigatórios |
 | SEO | `description`, `canonical`, `alternates`, `open_graph` | `<meta>`/`<link>` no `<head>` |
-| JSON-LD | `schemas(Vec<JsonLd>)` | `<script type="application/ld+json">` |
-| assets | `assets(Assets)` | CSS/JS na ordem declarada |
+| JSON-LD | `schemas(impl IntoIterator<Item = JsonLd>)` / `schema(JsonLd)` | `<script type="application/ld+json">`; acrescenta, `replace_schemas` substitui |
+| assets | `assets(Assets)` | CSS/JS na ordem declarada; acrescenta aos da view, `replace_assets` substitui |
 | regiões | `regions(Regions)` | header, before-main, after-main, footer |
 | root | `html_attributes`/`body_attributes` | classe e `data-*` validados |
-| sem JS | `noscript(Markup)` | fallback no início do `<body>` |
+| sem JS | `noscript(Text)` | fallback no início do `<body>` |
 | main | `View::new(Markup)` | um único miolo |
 | modais/assets da tela | `View::modal`/`View::asset` | depois do footer e do shell |
 
@@ -243,7 +243,7 @@ mapa — não N folhas inline, não cache fragmentado por página.
 1. Nenhuma página existe sem base estrutural (tipo, não lint).
 2. Skip link (quando `ShellData::skip` recebe texto) e região viva `role="status"` persistente.
    `ShellData::help(Markup)` fixa o bloco de ajuda depois do header e antes do `<main>` (3.2.6).
-   `ShellData::noscript(Markup)` emite o fallback sem JS logo depois da região viva, antes do header,
+   `ShellData::noscript(Text)` emite o fallback sem JS logo depois da região viva, antes do header,
    sem deslocar o skip link como primeiro focável. `ShellData::htmx_config(HtmxConfig::safe())`
    emite o `<meta name="htmx-config">` seguro antes de qualquer asset.
 3. `lang`/`dir`/`canonical` do locale ativo; `hreflang` alternates e Open Graph quando declarados.

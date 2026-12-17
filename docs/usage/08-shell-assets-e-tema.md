@@ -35,19 +35,19 @@ let data = ShellData::new(
 | `.canonical(ExternalUrl)` | `<link rel="canonical">` e `og:url` |
 | `.manifest(LUrl)` | `<link rel="manifest">` |
 | `.dir(Dir)` | `dir` do `<html>` |
-| `.schemas(Vec<JsonLd>)` | JSON-LD no fim do `<head>` (substitui a lista) |
-| `.alternates(Vec<Alternate>)` | `link rel="alternate"` (substitui a lista) |
+| `.schemas(impl IntoIterator<Item = JsonLd>)` / `.schema(JsonLd)` | JSON-LD no fim do `<head>` (acrescenta; `replace_schemas` substitui) |
+| `.alternates(impl IntoIterator<Item = Alternate>)` | `link rel="alternate"` (acrescenta; `replace_alternates` substitui) |
 | `.open_graph(OpenGraph)` | `og:*` derivado do documento |
-| `.hints(Vec<Hint>)` / `.hint(Hint)` | resource hints, deduplicados |
+| `.hints(impl IntoIterator<Item = Hint>)` / `.hint(Hint)` | resource hints, deduplicados (acrescenta; `replace_hints` substitui) |
 | `.htmx_config(HtmxConfig)` | meta de configuração segura do htmx |
-| `.assets(Assets)` | assets do documento (substitui o conjunto) |
+| `.assets(Assets)` | assets do documento, somados aos da view (acrescenta; `replace_assets` substitui) |
 | `.html_attributes(RootAttributes)` | classe/`data-*` do `<html>` |
 | `.body_attributes(RootAttributes)` | classe/`data-*` do `<body>` |
 | `.regions(Regions)` | header/breadcrumb/aside/footer |
-| `.noscript(Markup)` | fallback sem JS, no início do `<body>` |
+| `.noscript(Text)` | fallback sem JS, no início do `<body>` |
 
-`hints`/`hint` **acrescentam** e deduplicam; `schemas`, `alternates`, `assets` e `regions`
-substituem o valor anterior.
+`hints`/`hint` **acrescentam** e deduplicam; `schemas`, `alternates` e `assets` também
+acrescentam (os métodos `replace_*` substituem); `regions` substitui o valor anterior.
 
 ## `View`: o miolo e o que ele exige
 

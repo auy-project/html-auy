@@ -65,10 +65,7 @@ pub fn attr(out: &mut String, input: &str) {
 /// `</script` impossível por construção. U+2028/U+2029 também são escapados: são quebras de linha
 /// em JavaScript e quebram um parser ingênuo.
 pub fn json_script(out: &mut String, input: &str) {
-    let special = input
-        .bytes()
-        .any(|byte| matches!(byte, b'<' | b'>' | b'&' | b'\''));
-    if !special && !input.contains('\u{2028}') && !input.contains('\u{2029}') {
+    if !needs_json_script_escape(input) {
         out.push_str(input);
         return;
     }
@@ -81,6 +78,15 @@ pub fn json_script(out: &mut String, input: &str) {
         '\u{2029}' => Some("\\u2029"),
         _ => None,
     });
+}
+
+/// `true` quando [`json_script`] precisa reescrever o corpo.
+pub(crate) fn needs_json_script_escape(input: &str) -> bool {
+    input
+        .bytes()
+        .any(|byte| matches!(byte, b'<' | b'>' | b'&' | b'\''))
+        || input.contains('\u{2028}')
+        || input.contains('\u{2029}')
 }
 
 /// Uma passada: copia trechos seguros, substitui o que precisa de entidade.

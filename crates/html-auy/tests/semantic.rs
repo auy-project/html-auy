@@ -4,6 +4,7 @@ use html_auy::semantic::{
     ProjectionKind, SemanticAlternative, SemanticError, SemanticNature, SemanticNode,
     SemanticNodeInput, SemanticStatus,
 };
+use html_auy::{AttrVal, Field, FieldName, FieldState, Text};
 
 type Case = (&'static str, Result<SemanticNode, SemanticError>);
 
@@ -328,4 +329,39 @@ fn telemetry_is_scalar_or_null() {
     assert!(!scalar.contains("Error"));
     assert!(!scalar.contains("texto"));
     assert!(scalar.parse::<usize>().is_err());
+}
+
+#[test]
+fn field_node_matches_markup_identity_and_redacts_value() {
+    let name = FieldName::new("email");
+    let state = FieldState::new(AttrVal::new("ana@example.com"))
+        .required(true)
+        .error(Text::new("informe um e-mail válido"));
+    let node = state
+        .semantic(
+            name.clone(),
+            Text::new("E-mail"),
+            SemanticNature::Text,
+            "pt-BR",
+        )
+        .expect("nó válido");
+    let markup = Field::text(name, "E-mail", &state);
+    assert!(markup.as_str().contains(&format!("id=\"{}\"", node.id())));
+    assert_eq!(node.value(), "preenchido");
+    assert!(node.json().contains("\"status\":\"error\""));
+}
+
+#[test]
+fn boolean_field_node_reads_check_state() {
+    let state = FieldState::new(AttrVal::new("on")).checked(true);
+    let node = state
+        .semantic(
+            FieldName::new("aceite"),
+            Text::new("Aceito os termos"),
+            SemanticNature::Boolean,
+            "pt-BR",
+        )
+        .expect("nó válido");
+    assert_eq!(node.value(), "marcado");
+    assert!(node.json().contains("\"status\":null"));
 }

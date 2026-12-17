@@ -204,6 +204,67 @@ fn assets_keep_declaration_order_and_deduplicate() {
 }
 
 #[test]
+fn schema_builders_append_and_replace_explicitly() {
+    let first = JsonLd::try_graph(&Graph).expect("grafo válido");
+    let second = JsonLd::try_graph(&Graph).expect("grafo válido");
+    let composed = ShellData::new(Text::new("A"), Text::new("A"), lang())
+        .schemas([first.clone()])
+        .schema(second.clone());
+    let page = Page::new(&composed, View::new(html! { p { (Text::new("corpo")) } }));
+    assert_eq!(
+        page.markup()
+            .as_str()
+            .matches("application/ld+json")
+            .count(),
+        2
+    );
+
+    let replaced = ShellData::new(Text::new("A"), Text::new("A"), lang())
+        .schemas([first])
+        .replace_schemas([second]);
+    let page = Page::new(&replaced, View::new(html! { p { (Text::new("corpo")) } }));
+    assert_eq!(
+        page.markup()
+            .as_str()
+            .matches("application/ld+json")
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn asset_and_alternate_builders_append_and_replace_explicitly() {
+    let css = Asset::style("/assets/a.css").expect("css");
+    let js = Asset::script("/assets/a.js").expect("js");
+    let en = Alternate::new(
+        lang(),
+        ExternalUrl::parse("https://example.com/en").expect("URL absoluta"),
+    );
+    let fallback =
+        Alternate::x_default(ExternalUrl::parse("https://example.com").expect("URL absoluta"));
+
+    let composed = ShellData::new(Text::new("A"), Text::new("A"), lang())
+        .assets(core::iter::once(css).collect())
+        .assets(core::iter::once(js).collect())
+        .alternates([en.clone()])
+        .alternates([fallback.clone()]);
+    let page = Page::new(&composed, View::new(html! { p { (Text::new("corpo")) } }));
+    let drawn = page.markup().as_str();
+    assert!(drawn.contains("/assets/a.css") && drawn.contains("/assets/a.js"));
+    assert_eq!(drawn.matches("rel=\"alternate\"").count(), 2);
+
+    let replaced = ShellData::new(Text::new("A"), Text::new("A"), lang())
+        .assets(core::iter::once(css).collect())
+        .replace_assets(core::iter::once(js).collect())
+        .alternates([en])
+        .replace_alternates([fallback]);
+    let page = Page::new(&replaced, View::new(html! { p { (Text::new("corpo")) } }));
+    let drawn = page.markup().as_str();
+    assert!(!drawn.contains("/assets/a.css") && drawn.contains("/assets/a.js"));
+    assert_eq!(drawn.matches("rel=\"alternate\"").count(), 1);
+}
+
+#[test]
 fn external_assets_carry_mandatory_sri_and_cors() {
     let sri = "sha384-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
     let integrity = Integrity::parse(sri).expect("SRI válido");

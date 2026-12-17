@@ -69,6 +69,9 @@ invariants:
   - id: field.error_announced
     rule: "Erro de campo é região viva role=alert no mesmo nó semântico do aria-describedby."
     test: tests/snapshots/field__field_text_error.snap
+  - id: field.semantic_redacted
+    rule: "O nó semântico do campo tem a mesma identidade do markup e nunca leva o valor cru; erro do campo vira status error."
+    test: tests/semantic.rs
   - id: track.srclang
     rule: "Track::subtitles exige Lang; o construtor sem srclang é interno ao crate."
     test: tests/media.rs::track_subtitles_carries_srclang

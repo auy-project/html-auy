@@ -1003,13 +1003,13 @@ impl<'a> ShellData<'a> {
         self
     }
 
-    /// Resource hints do documento (`preconnect`, `preload`, ...), deduplicados.
+    /// Soma hints ao documento, deduplicando por igualdade.
+    ///
+    /// Para substituir a lista, use [`ShellData::replace_hints`].
     #[must_use]
-    pub fn hints(mut self, hints: Vec<crate::hint::Hint<'a>>) -> Self {
+    pub fn hints(mut self, hints: impl IntoIterator<Item = crate::hint::Hint<'a>>) -> Self {
         for hint in hints {
-            if !self.hints.contains(&hint) {
-                self.hints.push(hint);
-            }
+            self.push_hint(hint);
         }
         self
     }
@@ -1017,10 +1017,24 @@ impl<'a> ShellData<'a> {
     /// Um hint, para encadear casos isolados.
     #[must_use]
     pub fn hint(mut self, hint: crate::hint::Hint<'a>) -> Self {
+        self.push_hint(hint);
+        self
+    }
+
+    /// Substitui todos os hints, explicitamente, mantendo a deduplicação.
+    #[must_use]
+    pub fn replace_hints(mut self, hints: impl IntoIterator<Item = crate::hint::Hint<'a>>) -> Self {
+        self.hints.clear();
+        for hint in hints {
+            self.push_hint(hint);
+        }
+        self
+    }
+
+    fn push_hint(&mut self, hint: crate::hint::Hint<'a>) {
         if !self.hints.contains(&hint) {
             self.hints.push(hint);
         }
-        self
     }
 
     /// Conteúdo de fallback em `<noscript>`, emitido no início do `<body>`.
@@ -1040,19 +1054,50 @@ impl<'a> ShellData<'a> {
         self
     }
 
-    /// Blocos JSON-LD, emitidos no fim do `<head>`.
+    /// Soma blocos JSON-LD ao grafo da página, na ordem recebida.
+    ///
+    /// O merge de grafo (site + página, `@id`) é do root; aqui não há substituição
+    /// silenciosa: para trocar o grafo, use [`ShellData::replace_schemas`].
     #[must_use]
-    pub fn schemas(mut self, schemas: Vec<crate::value::JsonLd>) -> Self {
-        self.schemas = schemas;
+    pub fn schemas(mut self, schemas: impl IntoIterator<Item = crate::value::JsonLd>) -> Self {
+        self.schemas.extend(schemas);
         self
     }
 
-    /// Versões do documento em outros idiomas, após o `canonical`.
+    /// Um bloco JSON-LD a mais no grafo da página.
+    #[must_use]
+    pub fn schema(mut self, schema: crate::value::JsonLd) -> Self {
+        self.schemas.push(schema);
+        self
+    }
+
+    /// Substitui o grafo JSON-LD da página, explicitamente.
+    #[must_use]
+    pub fn replace_schemas(
+        mut self,
+        schemas: impl IntoIterator<Item = crate::value::JsonLd>,
+    ) -> Self {
+        self.schemas = schemas.into_iter().collect();
+        self
+    }
+
+    /// Soma versões do documento em outros idiomas, após o `canonical`.
     ///
     /// Sem chamada, nenhum `link rel="alternate"` é emitido: i18n é opcional.
+    /// Para substituir a lista, use [`ShellData::replace_alternates`].
     #[must_use]
-    pub fn alternates(mut self, alternates: Vec<Alternate<'a>>) -> Self {
-        self.alternates = alternates;
+    pub fn alternates(mut self, alternates: impl IntoIterator<Item = Alternate<'a>>) -> Self {
+        self.alternates.extend(alternates);
+        self
+    }
+
+    /// Substitui as versões alternativas, explicitamente.
+    #[must_use]
+    pub fn replace_alternates(
+        mut self,
+        alternates: impl IntoIterator<Item = Alternate<'a>>,
+    ) -> Self {
+        self.alternates = alternates.into_iter().collect();
         self
     }
 
@@ -1070,9 +1115,18 @@ impl<'a> ShellData<'a> {
         self
     }
 
-    /// Assets do documento (a view soma os dela).
+    /// Soma assets ao documento (a view soma os dela), sem duplicar.
+    ///
+    /// Para substituir o conjunto, use [`ShellData::replace_assets`].
     #[must_use]
     pub fn assets(mut self, assets: Assets) -> Self {
+        self.assets.extend(assets);
+        self
+    }
+
+    /// Substitui os assets do documento, explicitamente.
+    #[must_use]
+    pub fn replace_assets(mut self, assets: Assets) -> Self {
         self.assets = assets;
         self
     }
@@ -1124,7 +1178,17 @@ impl Page {
         let mut out = alloc::string::String::with_capacity(
             1_024usize
                 .saturating_add(data.title.as_str().len())
-                .saturating_add(view.main().len()),
+                .saturating_add(view.main().len())
+                .saturating_add(
+                    data.schemas
+                        .iter()
+                        .map(|schema| schema.as_str().len())
+                        .sum::<usize>(),
+                )
+                .saturating_add(data.assets.len().saturating_mul(64))
+                .saturating_add(view.assets().len().saturating_mul(64))
+                .saturating_add(data.alternates.len().saturating_mul(64))
+                .saturating_add(data.hints.len().saturating_mul(64)),
         );
 
         out.push_str("<!DOCTYPE html><html lang=\"");
@@ -1179,9 +1243,12 @@ impl Page {
             out.push_str("\">");
         }
 
-        let mut assets = data.assets.clone();
-        assets.extend(view.assets().iter().copied());
-        for asset in &assets {
+        for asset in data.assets.iter().copied().chain(
+            view.assets()
+                .iter()
+                .copied()
+                .filter(|asset| !data.assets.contains(asset)),
+        ) {
             match asset.kind() {
                 AssetKind::Style => {
                     out.push_str("<link rel=\"stylesheet\" href=\"");

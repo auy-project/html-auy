@@ -1,4 +1,5 @@
 [toolchain]
-channel = "1.100"
+# Patch exato: os snapshots de trybuild em tests/ui dependem do texto do diagnóstico.
+channel = "1.100.1"
 components = ["clippy", "rustfmt"]
 profile = "minimal"

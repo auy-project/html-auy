@@ -36,6 +36,8 @@ fica em [`../usage/`](../usage/README.md) e as decisões novas em [`../adr/`](..
 | [28 — Base CSS](28-base-css.md) | plano do repositório irmão `css-auy` (proposta) |
 | [29 — Semântica e gates](29-semantica-e-gates.md) | `SemanticNode`, projeções, fronteiras de confiança e gates de produto |
 | [30 — Integração com IA](30-integracao-ia-profunda.md) | WebMCP tipado, semântica de agente, streaming acessível e fronteira de conteúdo de modelo |
+| [31 — Identidade, SEO e JSON-LD](31-identidade-seo-e-jsonld.md) | canonical, metadados sociais, grafo de entidades e fronteira com o root `auy` |
+| [32 — Scripts e ciclo de vida](32-scripts-e-ciclo-de-vida.md) | hints, assets, JSON-LD e workers na fronteira do documento |
 | [Acessibilidade](acessibility.md) | arquitetura de acessibilidade em português |
 
 ## Regras
