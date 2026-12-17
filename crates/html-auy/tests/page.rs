@@ -2,7 +2,7 @@
 use html_auy::{
     Alternate, Asset, Class, CrossOrigin, DataAttr, Dir, ExternalUrl, HtmxConfig, Integrity,
     JsonGraph, JsonLd, LUrl, Lang, Msg, OpenGraph, OpenGraphKind, Page, Regions, RootAttributes,
-    ShellData, Text, View, html,
+    SearchLink, ShellData, Text, View, html,
 };
 
 #[derive(Clone, Copy)]
@@ -496,6 +496,27 @@ fn manifest_escapes_the_path() {
             .as_str()
             .contains("href=\"/manifest?x=1&amp;y=2\"")
     );
+}
+
+#[test]
+fn icon_and_search_follow_manifest_and_escape() {
+    let manifest = LUrl::new("/manifest.webmanifest").expect("caminho válido");
+    let icon = LUrl::new("/favicon.ico").expect("caminho válido");
+    let search = LUrl::new("/opensearch.xml?x=1&y=2").expect("caminho válido");
+    let data = shell()
+        .manifest(manifest)
+        .icon(icon)
+        .search(SearchLink::new(search, Text::new("Buscar <site>")));
+    let page = Page::new(&data, View::new(html! { p { (Text::new("corpo")) } }));
+    let drawn = page.markup().as_str();
+    assert!(drawn.contains("<link rel=\"icon\" href=\"/favicon.ico\">"));
+    assert!(drawn.contains(
+        "<link rel=\"search\" type=\"application/opensearchdescription+xml\" href=\"/opensearch.xml?x=1&amp;y=2\" title=\"Buscar &lt;site&gt;\">"
+    ));
+    let manifest = drawn.find("rel=\"manifest\"").expect("manifest");
+    let icon = drawn.find("rel=\"icon\"").expect("icon");
+    let search = drawn.find("rel=\"search\"").expect("search");
+    assert!(manifest < icon && icon < search);
 }
 
 #[test]

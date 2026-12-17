@@ -763,7 +763,7 @@ impl IconSize {
     }
 }
 
-/// Ícone tipado para o manifesto PWA; o crate não emite `<link rel="icon">`.
+/// Ícone tipado para o manifesto PWA; `<link rel="icon">` é declarado em [`ShellData::icon`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct PwaIcon<'a> {
     src: crate::value::Src<'a>,
@@ -815,6 +815,33 @@ impl ServiceWorker {
     #[must_use]
     pub const fn path(self) -> &'static str {
         Self::PATH
+    }
+}
+
+/// Descritor OpenSearch anunciado por `<link rel="search">`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SearchLink<'a> {
+    href: crate::value::LUrl<'a>,
+    title: crate::msg::Text<'a>,
+}
+
+impl<'a> SearchLink<'a> {
+    /// Descritor com URL e título obrigatórios.
+    #[must_use]
+    pub const fn new(href: crate::value::LUrl<'a>, title: crate::msg::Text<'a>) -> Self {
+        Self { href, title }
+    }
+
+    /// URL do descritor.
+    #[must_use]
+    pub const fn href(&self) -> &crate::value::LUrl<'a> {
+        &self.href
+    }
+
+    /// Título exibido pelo navegador.
+    #[must_use]
+    pub const fn title(&self) -> crate::msg::Text<'a> {
+        self.title
     }
 }
 
@@ -901,6 +928,8 @@ pub struct ShellData<'a> {
     pub(crate) canonical: Option<crate::value::ExternalUrl<'a>>,
     pub(crate) pwa: Option<Pwa<'a>>,
     pub(crate) manifest: Option<crate::value::LUrl<'a>>,
+    pub(crate) icon: Option<crate::value::LUrl<'a>>,
+    pub(crate) search: Option<SearchLink<'a>>,
     pub(crate) dir: Option<crate::value::Dir>,
     pub(crate) schemas: Vec<crate::value::JsonLd>,
     pub(crate) assets: Assets,
@@ -933,6 +962,8 @@ impl<'a> ShellData<'a> {
             pwa: None,
             canonical: None,
             manifest: None,
+            icon: None,
+            search: None,
             dir: None,
             schemas: Vec::new(),
             assets: Assets::new(),
@@ -1000,6 +1031,20 @@ impl<'a> ShellData<'a> {
     #[must_use]
     pub fn manifest(mut self, manifest: crate::value::LUrl<'a>) -> Self {
         self.manifest = Some(manifest);
+        self
+    }
+
+    /// `<link rel="icon">`.
+    #[must_use]
+    pub fn icon(mut self, icon: crate::value::LUrl<'a>) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+
+    /// `<link rel="search">` para um descritor OpenSearch.
+    #[must_use]
+    pub fn search(mut self, search: SearchLink<'a>) -> Self {
+        self.search = Some(search);
         self
     }
 
@@ -1188,6 +1233,14 @@ impl Page {
                 .saturating_add(data.assets.len().saturating_mul(64))
                 .saturating_add(view.assets().len().saturating_mul(64))
                 .saturating_add(data.alternates.len().saturating_mul(64))
+                .saturating_add(data.icon.as_ref().map_or(0, |icon| icon.as_str().len()))
+                .saturating_add(data.search.as_ref().map_or(0, |search| {
+                    search
+                        .href()
+                        .as_str()
+                        .len()
+                        .saturating_add(search.title().as_str().len())
+                }))
                 .saturating_add(data.hints.len().saturating_mul(64)),
         );
 
@@ -1233,6 +1286,20 @@ impl Page {
         if let Some(manifest) = &data.manifest {
             out.push_str("<link rel=\"manifest\" href=\"");
             crate::escape::attr(&mut out, manifest.as_str());
+            out.push_str("\">");
+        }
+        if let Some(icon) = &data.icon {
+            out.push_str("<link rel=\"icon\" href=\"");
+            crate::escape::attr(&mut out, icon.as_str());
+            out.push_str("\">");
+        }
+        if let Some(search) = &data.search {
+            out.push_str(
+                "<link rel=\"search\" type=\"application/opensearchdescription+xml\" href=\"",
+            );
+            crate::escape::attr(&mut out, search.href().as_str());
+            out.push_str("\" title=\"");
+            crate::escape::attr(&mut out, search.title().as_str());
             out.push_str("\">");
         }
         write_alternates(&mut out, &data.alternates);

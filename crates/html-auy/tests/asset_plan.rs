@@ -383,11 +383,23 @@ fn invalid_key_and_policy_identity_are_rejected() {
         "app.a-very-long-segment-that-exceeds-the-thirty-two-byte-limit",
     ] {
         assert!(AssetKey::new(bad).is_none(), "{bad} deveria ser recusado");
+        assert!(!AssetKey::is_valid(bad), "{bad} deveria ser recusado");
     }
     assert!(AssetPolicy::new("", "team").is_none());
     assert!(AssetPolicy::new("App", "team").is_none());
     assert!(AssetPolicy::dynamic("app", "").is_none());
     assert!(AssetPolicy::dynamic("app", "team!").is_none());
+}
+
+const CONST_KEY: AssetKey<'static> = match AssetKey::new("app.entry") {
+    Some(key) => key,
+    None => panic!("chave válida"),
+};
+
+#[test]
+fn key_construction_is_const() {
+    assert_eq!(CONST_KEY.as_str(), "app.entry");
+    assert!(AssetKey::is_valid("app.entry"));
 }
 
 #[test]

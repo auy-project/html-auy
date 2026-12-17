@@ -242,6 +242,48 @@ impl<'a> ChoiceOption<'a> {
     }
 }
 
+/// Tipos aceitos em `<input type="file">`: allowlist fechada.
+///
+/// `accept` é dica para o seletor do navegador, nunca validação: o servidor decide pelo
+/// conteúdo dos bytes. O valor é sempre um MIME type da allowlist, nunca string livre.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Accept {
+    value: &'static str,
+}
+
+impl Accept {
+    /// Imagens raster que o servidor detecta pelos bytes.
+    pub const IMAGES: Self = Self {
+        value: "image/png,image/jpeg,image/webp,image/avif,image/gif",
+    };
+    /// Vídeo que o servidor detecta pelos bytes.
+    pub const VIDEO: Self = Self {
+        value: "video/mp4,video/webm",
+    };
+    /// Áudio que o servidor detecta pelos bytes.
+    pub const AUDIO: Self = Self {
+        value: "audio/mpeg,audio/ogg",
+    };
+    /// PDF.
+    pub const PDF: Self = Self {
+        value: "application/pdf",
+    };
+    /// Arquivo compactado (inclui ODF, DOCX e XLSX, que são containers zip).
+    pub const ARCHIVE: Self = Self {
+        value: "application/zip",
+    };
+    /// Imagens raster e PDF.
+    pub const IMAGES_AND_PDF: Self = Self {
+        value: "image/png,image/jpeg,image/webp,image/avif,image/gif,application/pdf",
+    };
+
+    /// O valor do atributo `accept`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        self.value
+    }
+}
+
 /// Campos do crate: `label` + `id` + `aria-*` decididos juntos, nunca à mão.
 pub struct Field;
 
@@ -423,6 +465,9 @@ impl Field {
     }
 
     /// `<input type="file">`; `value` não é emitido (arquivo não é preenchido pelo servidor).
+    ///
+    /// `accept` é obrigatório e tipado: o formulário que recebe arquivo deve ser
+    /// [`crate::form::Encoding::Multipart`].
     #[expect(
         clippy::needless_pass_by_value,
         reason = "o `FieldName` é consumo: evita clonar o `Cow` do chamador"
@@ -431,7 +476,7 @@ impl Field {
     pub fn file<M: Msg>(
         name: FieldName<'_>,
         label: M,
-        accept: Option<AttrVal<'_>>,
+        accept: Accept,
         multiple: bool,
         state: &FieldState<'_>,
     ) -> Markup {
@@ -443,11 +488,9 @@ impl Field {
         out.push_str("\" name=\"");
         escape::attr(&mut out, name.as_str());
         out.push('"');
-        if let Some(accept) = accept {
-            out.push_str(" accept=\"");
-            escape::attr(&mut out, accept.as_str());
-            out.push('"');
-        }
+        out.push_str(" accept=\"");
+        out.push_str(accept.as_str());
+        out.push('"');
         if multiple {
             out.push_str(" multiple");
         }

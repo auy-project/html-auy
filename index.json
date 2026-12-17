@@ -1,6 +1,6 @@
 {
   "schema": "index/1",
-  "manifestsHash": "sha256:b6b8fa1a4fe4a85e066c891bd6065b6d0698a0abb8adb3e4ab6561d4cd7efb1f",
+  "manifestsHash": "sha256:4b4cd710adc252b9b5d0222e5b29b2e6de3a91023fe4fef01872c20e1c86fa32",
   "modules": [
     {
       "id": "html-auy",
@@ -24,6 +24,7 @@
         "html_auy::Markup",
         "html_auy::html",
         "html_auy::Page",
+        "html_auy::SearchLink",
         "html_auy::Form",
         "html_auy::AssetPlan",
         "html_auy::AssetPolicy",
@@ -31,6 +32,7 @@
         "html_auy::TrustedMarkup",
         "html_auy::ExternalFrame",
         "html_auy::Field",
+        "html_auy::Accept",
         "html_auy::SemanticNode",
         "html_auy::ProjectionKind",
         "html_auy::ToolId",

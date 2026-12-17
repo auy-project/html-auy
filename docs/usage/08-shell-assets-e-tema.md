@@ -101,7 +101,8 @@ Consequências:
 diretiva inválida e `Robots` resolve pares contraditórios pela última declaração. A emissão é
 canônica (`noindex, nofollow`), independente da ordem de entrada. `Pwa` leva duas `ColorValue`
 validadas; o manifesto (`theme_color`, `background_color`, ícones com `IconPurpose`) e o registro
-do `ServiceWorker` em `/sw.js` são do consumidor — o crate não gera JS nem `<link rel="icon">`.
+do `ServiceWorker` em `/sw.js` são do consumidor. O crate não gera JS; declara
+`<link rel="icon">` e `<link rel="search">` via `ShellData::icon`/`SearchLink`.
 `delivery.pwa` segue bloqueado no FRAMEWORK enquanto não houver affordance de instalação tipada.
 
 ## Assets

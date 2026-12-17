@@ -118,6 +118,28 @@ impl<'a> SubmitKey<'a> {
     }
 }
 
+/// Codificação do corpo do formulário (`enctype`).
+///
+/// Formulário com `<input type="file">` exige [`Encoding::Multipart`]: em
+/// `urlencoded` o navegador envia só o nome do arquivo, nunca os bytes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Encoding {
+    /// `application/x-www-form-urlencoded`, o padrão do navegador.
+    UrlEncoded,
+    /// `multipart/form-data`.
+    Multipart,
+}
+
+impl Encoding {
+    /// O valor de `enctype`, quando precisa ser emitido.
+    const fn as_str(self) -> Option<&'static str> {
+        match self {
+            Self::UrlEncoded => None,
+            Self::Multipart => Some("multipart/form-data"),
+        }
+    }
+}
+
 /// O `<form>`: `Form::open(ação, método, filhos)`.
 ///
 /// Só existe por esta porta: o elemento não é do vocabulário de `html!`
@@ -128,7 +150,15 @@ impl Form {
     /// Emite `<form>` com o token e o `_method` que o método exige.
     #[must_use]
     pub fn open(action: &Action<'_>, method: Method<'_>, children: Markup) -> Markup {
-        Self::open_inner(action, method, None, children, None, None)
+        Self::open_inner(
+            action,
+            method,
+            None,
+            children,
+            None,
+            None,
+            Encoding::UrlEncoded,
+        )
     }
 
     /// Como [`Form::open`], com a classe canônica do formulário.
@@ -139,7 +169,15 @@ impl Form {
         class: &Class,
         children: Markup,
     ) -> Markup {
-        Self::open_inner(action, method, None, children, None, Some(class))
+        Self::open_inner(
+            action,
+            method,
+            None,
+            children,
+            None,
+            Some(class),
+            Encoding::UrlEncoded,
+        )
     }
 
     /// Como [`Form::open`], mas acrescenta o campo `_submit` para métodos não-GET.
@@ -153,7 +191,31 @@ impl Form {
         submit: &SubmitKey<'_>,
         children: Markup,
     ) -> Markup {
-        Self::open_inner(action, method, Some(submit), children, None, None)
+        Self::open_inner(
+            action,
+            method,
+            Some(submit),
+            children,
+            None,
+            None,
+            Encoding::UrlEncoded,
+        )
+    }
+
+    /// Como [`Form::open`], com `enctype="multipart/form-data"`.
+    ///
+    /// Obrigatório quando o formulário contém [`crate::field::Field::file`].
+    #[must_use]
+    pub fn upload(action: &Action<'_>, method: Method<'_>, children: Markup) -> Markup {
+        Self::open_inner(
+            action,
+            method,
+            None,
+            children,
+            None,
+            None,
+            Encoding::Multipart,
+        )
     }
 
     /// Ferramenta `WebMCP` declarada: `toolname` e `tooldescription` no formulário.
@@ -176,6 +238,7 @@ impl Form {
         children: Markup,
         tool: Option<(&ToolId<'_>, &ToolDescription<'_>)>,
         class: Option<&Class>,
+        encoding: Encoding,
     ) -> Markup {
         let children = children.into_string();
         let mut out = String::with_capacity(64usize.saturating_add(children.len()));
@@ -184,6 +247,11 @@ impl Form {
         out.push_str("\" action=\"");
         escape::attr(&mut out, action.as_str());
         out.push('"');
+        if let Some(enctype) = encoding.as_str() {
+            out.push_str(" enctype=\"");
+            out.push_str(enctype);
+            out.push('"');
+        }
         if let Some(class) = class
             && !class.is_empty()
         {
@@ -244,6 +312,7 @@ impl ToolForm<'_> {
             children,
             Some((&self.id, &self.description)),
             None,
+            Encoding::UrlEncoded,
         )
     }
 
@@ -263,6 +332,7 @@ impl ToolForm<'_> {
             children,
             Some((&self.id, &self.description)),
             None,
+            Encoding::UrlEncoded,
         )
     }
 }

@@ -18,6 +18,7 @@ public:
     - html_auy::Markup
     - html_auy::html
     - html_auy::Page
+    - html_auy::SearchLink
     - html_auy::Form
     - html_auy::AssetPlan
     - html_auy::AssetPolicy
@@ -25,6 +26,7 @@ public:
     - html_auy::TrustedMarkup
     - html_auy::ExternalFrame
     - html_auy::Field
+    - html_auy::Accept
     - html_auy::SemanticNode
     - html_auy::ProjectionKind
     - html_auy::ToolId
@@ -47,9 +49,8 @@ commands:
   index: ./repo index --check
 read_first:
   - MODULE.md
-  - README.md
   - crates/html-auy/src/lib.rs
-  - spec/elements.toml
+  - crates/html-auy/src/escape.rs
 invariants:
   - id: markup.no_raw_string
     rule: "Markup não nasce de String; sem Raw, PreEscaped ou |safe."
@@ -72,6 +73,9 @@ invariants:
   - id: field.error_announced
     rule: "Erro de campo: role=alert vivo no nó do aria-describedby."
     test: tests/field.rs::text_error
+  - id: field.file_accept_allowlist
+    rule: "Upload: `Accept` fechado (sem string livre) e formulário `Encoding::Multipart`; enctype urlencoded com arquivo não existe."
+    test: tests/forms.rs::file_has_no_value_and_emits_accept_multiple, tests/form.rs::upload_is_multipart
   - id: track.srclang
     rule: "Track::subtitles exige Lang; construtor sem srclang é interno."
     test: tests/media.rs::track_subtitles_carries_srclang

@@ -46,6 +46,22 @@ fn post_has_only_the_token() {
 }
 
 #[test]
+fn upload_is_multipart() {
+    let drawn = Form::upload(&action(), html_auy::Method::Post(token()), children());
+    assert_eq!(
+        drawn.as_str(),
+        "<form method=\"post\" action=\"/noticias\" enctype=\"multipart/form-data\">\
+         <input type=\"hidden\" name=\"_token\" value=\"abc123\">campos</form>"
+    );
+}
+
+#[test]
+fn urlencoded_is_the_default_and_not_emitted() {
+    let drawn = Form::open(&action(), html_auy::Method::Get, children());
+    assert!(!drawn.as_str().contains("enctype"));
+}
+
+#[test]
 fn put() {
     let action = Action::new(LUrl::new("/solicitacoes/nova").expect("caminho interno"));
     let token = CsrfToken::new("tok").expect("token");

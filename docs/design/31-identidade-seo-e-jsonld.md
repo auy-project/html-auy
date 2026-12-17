@@ -65,8 +65,6 @@ documento, e só imagem e tipo são declarados. `JsonLd` escapa `<`, `>`, `&` e 
 | Lacuna | Onde entra | Observação |
 |---|---|---|
 | `twitter:*` | `html-auy`, spec + tipo | hoje não existe; `og:*` é a base |
-| `<link rel="icon">` | `html-auy` | `Pwa` valida ícone, mas não emite link |
-| `<link rel="search">` | `html-auy` | `opensearch.xml` é servido pelo router |
 | Parse do JSON-LD no `audit` | `html-auy` | hoje o gate só isenta JSON-LD do check de script inline; o escape é garantido pelo tipo e o consumidor valida o grafo |
 | `@graph` de site + página | root `auy` | não duplicar entidade em cada página |
 | `@id` cross-page | root `auy` | exige registro de entidades |

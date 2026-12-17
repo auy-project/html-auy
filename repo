@@ -223,14 +223,13 @@ cmd_ctx() {
   local files=(
     MODULE.md
     crates/html-auy/src/lib.rs
-    crates/html-auy/src/escape.rs
   )
-  local dropped='[{"path":"crates/html-auy/Cargo.toml","reason":"orçamento de 12.288 bytes"}]'
+  local dropped='[{"path":"crates/html-auy/Cargo.toml","reason":"orçamento de 12.288 bytes"},{"path":"crates/html-auy/src/escape.rs","reason":"orçamento de 12.288 bytes; a invariante escape.single_context está no MODULE.md e o arquivo é lido sob demanda"}]'
   local total=0 file bytes
   for file in "${files[@]}"; do bytes=$(wc -c < "$file"); total=$((total + bytes)); done
   if [ "$total" -gt 12288 ]; then
     err "ctx acima do orçamento: $total bytes"
-    emit false ctx '{}' "$(error_obj 'ctx.budget' 'pacote acima de 12.288 bytes' 'repo ctx module=html-auy --brief --json' 'reduza read_first sem remover informação necessária')" '[]'
+    emit false ctx '{}' "$(error_obj 'ctx.budget' 'pacote acima de 12.288 bytes' 'repo ctx module=html-auy --brief --json' 'reduza a lista de arquivos do ctx sem remover informação necessária')" '[]'
     return 2
   fi
   if [ "$JSON" -eq 1 ]; then

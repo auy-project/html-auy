@@ -29,8 +29,12 @@ pub struct AssetKey<'a>(&'a str);
 impl AssetKey<'static> {
     /// `Some` só para chave dot-separated válida; nunca normaliza e nunca guarda o inválido.
     #[must_use]
-    pub fn new(key: &'static str) -> Option<Self> {
-        valid_key(key).then_some(Self(key))
+    pub const fn new(key: &'static str) -> Option<Self> {
+        if valid_key(key) {
+            Some(Self(key))
+        } else {
+            None
+        }
     }
 }
 
@@ -39,6 +43,12 @@ impl<'a> AssetKey<'a> {
     #[must_use]
     pub const fn as_str(&self) -> &'a str {
         self.0
+    }
+
+    /// `true` quando a chave satisfaz a gramática de [`AssetKey`].
+    #[must_use]
+    pub const fn is_valid(key: &str) -> bool {
+        valid_key(key)
     }
 }
 
@@ -745,29 +755,48 @@ fn merge_entries(
     Ok(left)
 }
 
-fn valid_key(key: &str) -> bool {
-    if key.is_empty() || key.len() > 64 {
+const fn valid_key(key: &str) -> bool {
+    let bytes = key.as_bytes();
+    if bytes.is_empty() || bytes.len() > 64 {
         return false;
     }
     let mut segments = 0usize;
-    for segment in key.split('.') {
-        segments = segments.saturating_add(1);
-        if !valid_segment(segment) {
-            return false;
+    let mut start = 0usize;
+    let mut index = 0usize;
+    while index <= bytes.len() {
+        if index == bytes.len() || bytes[index] == b'.' {
+            segments = segments.saturating_add(1);
+            if !valid_segment_bytes(bytes, start, index) {
+                return false;
+            }
+            start = index.saturating_add(1);
         }
+        index = index.saturating_add(1);
     }
     segments <= 8
 }
 
-fn valid_segment(segment: &str) -> bool {
-    if segment.is_empty() || segment.len() > 32 {
+const fn valid_segment(segment: &str) -> bool {
+    let bytes = segment.as_bytes();
+    valid_segment_bytes(bytes, 0, bytes.len())
+}
+
+const fn valid_segment_bytes(bytes: &[u8], start: usize, end: usize) -> bool {
+    let len = end.saturating_sub(start);
+    if len == 0 || len > 32 {
         return false;
     }
-    let mut bytes = segment.bytes();
-    if !matches!(bytes.next(), Some(b'a'..=b'z')) {
+    if !matches!(bytes[start], b'a'..=b'z') {
         return false;
     }
-    bytes.all(|ch| matches!(ch, b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_'))
+    let mut index = start.saturating_add(1);
+    while index < end {
+        if !matches!(bytes[index], b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_') {
+            return false;
+        }
+        index = index.saturating_add(1);
+    }
+    true
 }
 
 fn valid_token(token: &str) -> bool {

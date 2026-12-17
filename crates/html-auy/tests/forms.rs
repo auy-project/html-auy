@@ -6,8 +6,8 @@
 )]
 
 use html_auy::{
-    AttrVal, Autocomplete, ChoiceOption, ColorValue, Field, FieldName, FieldState, InputType, Msg,
-    RangeValue, SelectOption, Text,
+    Accept, AttrVal, Autocomplete, ChoiceOption, ColorValue, Field, FieldName, FieldState,
+    InputType, Msg, RangeValue, SelectOption, Text,
 };
 
 #[derive(Clone, Copy)]
@@ -127,13 +127,15 @@ fn file_has_no_value_and_emits_accept_multiple() {
     let drawn = Field::file(
         FieldName::new("anexo"),
         M,
-        Some(AttrVal::new("image/png, application/pdf")),
+        Accept::IMAGES_AND_PDF,
         true,
         &state,
     );
     let s = drawn.as_str();
     assert!(s.contains("<input type=\"file\" id=\"f-anexo\" name=\"anexo\""));
-    assert!(s.contains(" accept=\"image/png, application/pdf\""));
+    assert!(s.contains(
+        " accept=\"image/png,image/jpeg,image/webp,image/avif,image/gif,application/pdf\""
+    ));
     assert!(s.contains(" multiple"));
     assert!(s.contains(" required"));
     assert!(!s.contains("ignorado"));

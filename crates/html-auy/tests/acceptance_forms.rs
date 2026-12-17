@@ -6,8 +6,8 @@
 )]
 
 use html_auy::{
-    Action, AttrVal, Autocomplete, ChoiceOption, CsrfToken, Field, FieldName, FieldState, Form,
-    InputType, LUrl, Lang, Method, Msg, Page, SelectOption, ShellData, Text, View, html,
+    Accept, Action, AttrVal, Autocomplete, ChoiceOption, CsrfToken, Field, FieldName, FieldState,
+    Form, InputType, LUrl, Lang, Method, Msg, Page, SelectOption, ShellData, Text, View, html,
 };
 
 #[derive(Clone, Copy)]
@@ -61,7 +61,7 @@ fn page() -> Page {
     let file = Field::file(
         FieldName::new("anexo"),
         M,
-        Some(AttrVal::new("image/png, application/pdf")),
+        Accept::IMAGES_AND_PDF,
         true,
         &FieldState::new(AttrVal::new("ignorado")).required(true),
     );
@@ -153,7 +153,9 @@ fn form_page_never_emits_a_file_value() {
     let file_start = body.find("type=\"file\"").expect("file");
     let file_end = file_start + body[file_start..].find('>').expect("fim") + 1;
     let file = &body[file_start..file_end];
-    assert!(file.contains("accept=\"image/png, application/pdf\""));
+    assert!(file.contains(
+        "accept=\"image/png,image/jpeg,image/webp,image/avif,image/gif,application/pdf\""
+    ));
     assert!(file.contains("multiple"));
     assert!(!file.contains("value="));
 }

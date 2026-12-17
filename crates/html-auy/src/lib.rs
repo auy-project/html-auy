@@ -63,7 +63,7 @@ pub use asset_plan::{
     AssetKey, AssetMode, AssetOrder, AssetPlan, AssetPlanError, AssetPolicy, CrossOriginMode,
     MediaMode, OpenPlan, ResolvedAsset, ResolvedAssets, SriMode, StrictPlan,
 };
-pub use field::{ChoiceOption, Field, FieldState, InputType, SelectOption};
+pub use field::{Accept, ChoiceOption, Field, FieldState, InputType, SelectOption};
 pub use form::{Action, CsrfToken, Form, Method, SubmitKey, ToolForm};
 pub use hint::{
     CrossOrigin, FetchPriority, Hint, ImagePreload, LegacyReferrerPolicy, Preload, PreloadAs,
@@ -85,7 +85,7 @@ pub use semantic::{
 pub use shell::{
     Alternate, Asset, AssetKind, Assets, DataAttr, HtmxConfig, IconPurpose, IconSize, OpenGraph,
     OpenGraphKind, Page, Pwa, PwaIcon, Regions, Robots, RobotsDirective, RootAttributes,
-    ServiceWorker, ShellData,
+    SearchLink, ServiceWorker, ShellData,
 };
 pub use table::{
     Caption, Cell, CellSpan, DataCell, HeaderCell, Headers, Phrasing, Row, Scope, Sort, Table,
