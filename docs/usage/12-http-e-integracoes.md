@@ -62,7 +62,7 @@ ETag = '"' + sha256(bytes finais) + '"'
   `Vary: HX-Request`; se lê o alvo, `Vary: HX-Request, HX-Target`.
 - O crate não comprime. O adaptador pode aplicar `br`/`gzip` sobre os bytes finais; o `ETag` deve
   representar a representação servida (bytes comprimidos ou não, conforme sua política).
-- Assets imutáveis com hash: `Cache-Control: public, max-age=31536000, immutable`. Manifest e
+- Assets com `AssetVersion` canônico (`?v=<12 hex sha256>`): `Cache-Control: public, max-age=31536000, immutable`. Hex no nome do arquivo não basta; sem versão, revalide. Manifest e
   service worker: URL fixa + `ETag`/`no-cache`.
 
 ## Resposta parcial: o modelo
@@ -156,7 +156,7 @@ Regras de integração:
 
 | Asset | URL | Cache |
 |---|---|---|
-| CSS/JS com hash | `/assets/app.a1b2c3.css` | `public, max-age=31536000, immutable` |
+| CSS/JS com `AssetVersion` | `/assets/app.css?v=<12 hex sha256>` | `public, max-age=31536000, immutable` |
 | manifest | `/manifest.webmanifest` | `no-cache` + `ETag` |
 | service worker | `/sw.js` | `no-cache` + `ETag` |
 | tema | `/theme.css` | `public, no-cache` + `ETag` (se aplicável) |
@@ -186,7 +186,9 @@ GET /carrinho (HX-Request)
 - O crate não escolhe transporte, não lê `HX-*`, não escreve `Vary` e não define status.
 - `Partial` não é uma resposta HTTP; é um valor para o adaptador.
 - `Page` não tem `ETag`; calcule sobre os bytes finais.
-- `Asset` não carrega `integrity`; SRI de `link`/`script` não é emitido no `0.2`.
+- Assets externos exigem `Integrity` e `CrossOrigin` e emitem SRI em `link`/`script` (ADR 0013);
+  o digest vem do build do consumidor, não do crate. Em assets internos o SRI é opt-in via
+  `Asset::with_integrity`.
 - `style=` inline muda a CSP; trate como decisão de segurança, não como detalhe de HTTP.
 
 Para o esqueleto completo de uma aplicação — Cargo, `PageResponse`, rotas, assets, erros e

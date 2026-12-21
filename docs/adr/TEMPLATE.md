@@ -3,23 +3,42 @@
 - Status: proposto
 - Data: AAAA-MM-DD
 
-## Contexto
+## Gatilho
 
-Descreva o problema, a força que obriga a decidir e o que acontece se nada mudar. Cite a decisão
-anterior que está sendo mantida ou superada, se houver.
+O que obriga a decidir: contrato, superfície, gate, fronteira, adoção ou risco novo.
 
-## Decisão
+## Pedido
 
-O que fica valendo. Seja específico sobre API, formato, gate, versão ou caminho de arquivo. Uma
-decisão por ADR.
+A necessidade observável do consumidor ou do mantenedor, sem solução embutida.
 
-## Consequências
+## População afetada
 
-O que melhora, o que custa, o que fica proibido e como isso é verificado (teste, `trybuild`, `audit`,
-gate do consumidor). Inclua a migração quando houver quebra.
+Quem é afetado (consumidores, mantenedores, populações de usuários) e quem fica fora.
 
-## Alternativas consideradas
+## Oráculo
 
-| Alternativa | Por que não |
-|---|---|
-| … | … |
+`derived`, `expert` ou `requester`; para oráculo humano, referência opaca e nunca PII.
+
+## Contraexemplo
+
+A situação concreta que deve falhar se a decisão não existir; comando ou teste que a exercita.
+
+## Alternativa real
+
+Outra opção viável, com custo e por que não venceu.
+
+## Escolha
+
+O que fica valendo, em API, formato, gate, versão ou caminho de arquivo.
+
+## Consequência
+
+O que melhora, o que custa, o que fica proibido e como é verificado.
+
+## Não provado
+
+O teto da decisão: o que nem o oráculo nem os testes deste ADR provam.
+
+## Gatilho de reavaliação
+
+Data, evento ou mudança de gate que reabre a decisão.

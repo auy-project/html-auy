@@ -1,5 +1,8 @@
 # `css-moderno` — referência 2026 (nesting, layers, subgrid, container queries, `@property`)
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 Conjunto de 35 arquivos (`_RUST/css-moderno/`, 12.471 linhas) que descreve o CSS que um navegador
 2024+ aceita: Grid/Subgrid, `@layer`, `@property`, container queries, `oklch`, `@starting-style`,
 print. Não é um guia de arquitetura de CSS para servidor: é um **catálogo do que o navegador faz**.

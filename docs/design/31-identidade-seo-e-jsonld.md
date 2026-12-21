@@ -1,5 +1,8 @@
 # Identidade de página, metadados e grafo JSON-LD
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 > Estado: a **emissão** de metadados já é contrato (`ShellData`/`Page`); o **grafo de entidades**
 > é proposta e pertence ao root `auy`. Este documento fixa a fronteira e as lacunas; nenhum campo
 > novo entra aqui sem ADR, golden e invariante no mesmo diff.

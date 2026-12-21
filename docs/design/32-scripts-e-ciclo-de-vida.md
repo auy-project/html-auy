@@ -1,5 +1,8 @@
 # Scripts e ciclo de vida do documento
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 > Estado: `Hint`, `FetchPriority`, `AssetPlan`/`AssetPolicy`, `ServiceWorker` e `JsonLd` são
 > contrato existente; a orquestração por página é do `template-auy` e a entrega HTTP é do
 > `router-auy`. Este documento fixa o que o `html-auy` possui e onde termina.

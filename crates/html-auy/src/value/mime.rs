@@ -159,7 +159,34 @@ impl TryFrom<&str> for Mime {
 
 /// O valor não pertence à allowlist de MIME do crate.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct MimeError;
+
+impl MimeError {
+    /// Código estável do erro.
+    #[must_use]
+    pub const fn code(&self) -> &'static str {
+        "mime.allowlist"
+    }
+
+    /// Reprodução mínima do erro.
+    #[must_use]
+    pub const fn reproduce(&self) -> &'static str {
+        "html_auy::Mime::try_from"
+    }
+
+    /// Próximo passo para corrigir a entrada.
+    #[must_use]
+    pub const fn hint(&self) -> &'static str {
+        "use um tipo da allowlist: image/avif, image/png, image/jpeg, image/webp, image/svg+xml, audio/opus, audio/mp4 ou font/woff2"
+    }
+
+    /// Este erro não é recuperável sem alterar o dado.
+    #[must_use]
+    pub const fn retryable(&self) -> bool {
+        false
+    }
+}
 
 impl fmt::Display for MimeError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {

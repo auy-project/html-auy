@@ -5,11 +5,16 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-documentation = "https://docs.rs/html-auy-macros-core"
+publish.workspace = true
 description = "Parser, validator and code generator for html-auy's html! macro."
 readme = "README.md"
 keywords = ["html", "proc-macro", "parser", "validation"]
 categories = ["web-programming", "development-tools::procedural-macro-helpers"]
+include = ["src/**", "README.md", "LICENSE-*", "Cargo.toml"]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
 
 [lib]
 name = "html_auy_macros_core"

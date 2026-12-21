@@ -1,5 +1,8 @@
 # `htmx-4` — versão 4 (12 arquivos, 2.380 linhas, `VERSION` = `4`)
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 O conjunto é **um guia de aplicação**, não a especificação do htmx: ensina a construir um "Task Manager"
 em Rust/Axum + Askama + SQLite usando htmx 4, com layout de 3 colunas e respostas multi-target. Lido
 aqui porque é a única descrição de htmx 4 disponível no corpus — e porque o nosso `docs/design/07-js-e-assets.md`

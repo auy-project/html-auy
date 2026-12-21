@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DATASET = ROOT / "evidence" / "agent" / "dataset.jsonl"
+DATASET = ROOT / "docs" / "evidence" / "agent" / "dataset.jsonl"
 REQUIRED = {
     "schema", "task_id", "family", "prompt", "correct_decisions",
     "baseline", "image_digest", "runtime", "expected_files",

@@ -1,5 +1,8 @@
 # 23 — Acessibilidade e CSS: a fronteira do que é decidível
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 > **Proveniência.** O catálogo de regras vem do `sniff-css` (`sniff-css/crates/sniff-css-check/src/rules.rs`, 25 checks:
 > 22 computados + 3 estáticos, mais `--uniform`), e a doutrina de julgamento de
 > `sniff-css/docs/accessibility.md` (grade de acessibilidade, `is_user_noticeable`, contraste composto in-page).

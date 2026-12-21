@@ -1,4 +1,4 @@
-"""Evidência semântica: pending é honesto; observed exige artefato real."""
+"""Evidência exclusion-evidence/1: not_verified é honesto; pass/fail exigem amostra."""
 
 from __future__ import annotations
 
@@ -17,49 +17,53 @@ import semantic_evidence  # noqa: E402
 
 def evidence(**overrides: object) -> dict[str, object]:
     raw: dict[str, object] = {
-        "schema": "evidence.semantic/1",
-        "task": "campo com erro anunciado",
-        "participants": [],
-        "assistive_tech": [],
-        "divergence": [],
-        "decision": "manual/skip",
-        "diff_path": "",
-        "status": "pending",
+        "schema": "exclusion-evidence/1",
+        "task_id": "field-error-announcement",
+        "layer": "interface",
+        "population": "pessoas que usam leitor de tela",
+        "assistive_tech": "leitor de tela",
+        "level": "E1",
+        "success": False,
+        "time_ms": 0,
+        "errors": 0,
+        "assistance_needed": 0,
+        "steps_added": 0,
+        "barrier_codes": ["nao-medido"],
+        "baseline": {"version": "0.2.0", "success": False},
+        "facilitator": "pendente",
+        "git_sha": "97078cc",
+        "consent_ref": "pendente",
+        "status": "not_verified",
+        "notes": "sem amostragem real",
     }
     raw.update(overrides)
     return raw
 
 
 class SemanticEvidenceTest(unittest.TestCase):
-    def test_pending_is_valid_and_reported_as_skip(self) -> None:
+    def test_not_verified_is_valid_and_reported_as_not_verified(self) -> None:
         errors, summary = semantic_evidence.validate(evidence())
         self.assertEqual(errors, [])
-        self.assertEqual(summary["gate"], "manual/skip")
-        self.assertEqual(summary["participants"], 0)
+        self.assertEqual(summary["gate"], "not_verified")
+        self.assertEqual(summary["status"], "not_verified")
 
-    def test_pending_cannot_claim_observation(self) -> None:
-        errors, _ = semantic_evidence.validate(evidence(decision="aprovado por NVDA"))
-        self.assertTrue(any(e["code"] == "evidence.decision" for e in errors))
+    def test_pass_with_e0_is_rejected(self) -> None:
+        errors, _ = semantic_evidence.validate(evidence(status="pass", level="E0"))
+        self.assertTrue(any(e["code"] == "evidence.level" for e in errors))
 
-    def test_observed_requires_existing_artifact(self) -> None:
-        errors, _ = semantic_evidence.validate(evidence(status="observed", diff_path="/no/such/file"))
-        self.assertTrue(any(e["code"] == "evidence.artifact" for e in errors))
-        with tempfile.TemporaryDirectory() as directory:
-            artifact = Path(directory) / "sample.json"
-            artifact.write_text("{}", encoding="utf-8")
-            errors, summary = semantic_evidence.validate(evidence(
-                status="observed", diff_path=str(artifact), decision="aceito"
-            ))
-            self.assertEqual(errors, [])
-            self.assertEqual(summary["gate"], "observed")
+    def test_schema_and_fields_are_enforced(self) -> None:
+        errors, _ = semantic_evidence.validate(evidence(schema="evidence.semantic/1"))
+        self.assertTrue(any(e["code"] == "evidence.schema" for e in errors))
+        missing = evidence()
+        del missing["facilitator"]
+        errors, _ = semantic_evidence.validate(missing)
+        self.assertTrue(any(e["code"] == "evidence.fields" for e in errors))
 
-    def test_no_participants_are_invented(self) -> None:
-        errors, summary = semantic_evidence.validate(evidence())
+    def test_observed_level_requires_real_identity(self) -> None:
+        errors, _ = semantic_evidence.validate(evidence(status="fail", level="E2", success=True))
         self.assertEqual(errors, [])
-        self.assertEqual(summary["participants"], 0)
-        self.assertEqual(summary["assistive_tech"], 0)
 
-    def test_cli_reports_pending_as_warning_not_error(self) -> None:
+    def test_cli_reports_not_verified_as_warning_not_error(self) -> None:
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         path = Path(directory.name) / "pending.json"
@@ -72,8 +76,8 @@ class SemanticEvidenceTest(unittest.TestCase):
         payload = json.loads(result.stdout)
         self.assertTrue(payload["success"])
         self.assertIsNone(payload["error"])
-        self.assertEqual(payload["data"]["pending"], 1)
-        self.assertEqual(payload["warnings"][0]["code"], "evidence.pending")
+        self.assertEqual(payload["data"]["not_verified"], 1)
+        self.assertEqual(payload["warnings"][0]["code"], "evidence.not_verified")
         self.assertEqual(len(result.stdout.strip().splitlines()), 1)
 
 

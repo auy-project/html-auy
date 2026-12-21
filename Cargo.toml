@@ -16,15 +16,16 @@ resolver = "3"
 exclude = ["fuzz"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.2.3"
 edition = "2024"
 rust-version = "1.92"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/st-all-one/html-auy"
+publish = ["crates-io"]
 
 [workspace.dependencies]
-html-auy-macros = { version = "0.2.0", path = "crates/html-auy-macros" }
-html-auy-macros-core = { version = "0.2.0", path = "crates/html-auy-macros-core" }
+html-auy-macros = { version = "0.2.3", path = "crates/html-auy-macros" }
+html-auy-macros-core = { version = "0.2.3", path = "crates/html-auy-macros-core" }
 
 html5ever = "0.27"
 markup5ever_rcdom = "0.3"
@@ -62,6 +63,11 @@ variant_size_differences = "warn"
 
 [workspace.lints.rustdoc]
 broken_intra_doc_links = "deny"
+unused_footnote_definition = "deny"
+
+[workspace.lints.cargo]
+unused_dependencies = "deny"
+redundant_homepage = "deny"
 
 [workspace.lints.clippy]
 all = { level = "deny", priority = -1 }
@@ -95,6 +101,8 @@ cast_possible_wrap = "deny"
 cast_precision_loss = "deny"
 disallowed_types = "deny"
 disallowed_methods = "deny"
+disallowed_macros = "deny"
+disallowed_fields = "deny"
 print_stdout = "deny"
 print_stderr = "deny"
 todo = "deny"
@@ -114,6 +122,9 @@ fn_params_excessive_bools = "deny"
 struct_excessive_bools = "deny"
 await_holding_lock = "deny"
 await_holding_refcell_ref = "deny"
+excessive_nesting = "warn"
+assert_is_empty = "allow"
+missing_safety_doc = "warn"
 
 # Tamanho: enum/erro/array grande é decisão de API, não detalhe invisível.
 large_enum_variant = "deny"
@@ -124,8 +135,6 @@ large_stack_frames = "warn"
 large_futures = "warn"
 
 
-[workspace.lints.cargo]
-unused_dependencies = "deny"
 [profile.release]
 overflow-checks = true
 lto = "fat"
@@ -136,3 +145,8 @@ strip = "symbols"
 [profile.dev]
 overflow-checks = true
 debug-assertions = true
+
+[profile.profiling]
+inherits = "release"
+strip = "none"
+debug = 1

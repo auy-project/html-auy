@@ -1,5 +1,8 @@
 # `mdn-web-api-docs` — guia v2.0 (base MDN, 2026-07-21)
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 Este conjunto (24 arquivos, 4.681 linhas) **não documenta Web APIs**. Documenta como se *escrevem
 páginas de referência no MDN*: front matter YAML, macros KumaScript, ordem de badges, capitalização de
 títulos, taxonomia de `page-type`. Foi produzido lendo o repositório `mdn/` (`/api/` e `/media/`), não

@@ -1,5 +1,8 @@
 # 08 — Segurança
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 ## 1. Modelo de ameaças do HTML
 
 Todo HTML gerado sofre cinco classes de injeção. O projeto trata cada uma com um mecanismo diferente,

@@ -1,5 +1,8 @@
 # 10 — Ergonomia de desenvolvimento
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 ## 1. O que uma pessoa precisa saber para escrever uma view
 
 Só isto:

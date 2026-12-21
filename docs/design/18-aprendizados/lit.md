@@ -1,5 +1,8 @@
 # lit — v3
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 `_RUST/lit/` é um guia de 18 arquivos (5.796 linhas) sobre **Lit 3**, a biblioteca de Web Components que
 produz custom elements reativos com `lit-html`, Shadow DOM e SSR via `@lit-labs/ssr`. Ele cobre ciclo de
 update, propriedades/atributos, templates, CSS encapsulado e compartilhado, slotted content, eventos,

@@ -1,5 +1,8 @@
 # 26 — D29 na prática: tema e shell de consumidor
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 > **Decisão:** o crate gera HTML puro e não faz I/O; tema, CSS servido, `ETag`, cache e shell de
 > tenant ficam no consumidor ([`13`](13-decisoes.md) D29). Este documento mostra **como o consumidor
 > implementa** e **como seria** se a responsabilidade voltasse para o crate — para que a recusa seja

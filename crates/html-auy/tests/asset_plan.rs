@@ -12,7 +12,7 @@ use html_auy::{
 
 const SRI: &str = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 
-fn key(value: &'static str) -> AssetKey<'static> {
+const fn key(value: &'static str) -> AssetKey<'static> {
     AssetKey::new(value).expect("chave dot-separated válida")
 }
 
@@ -360,7 +360,10 @@ fn same_origin_and_immutable_are_derived_from_href() {
             .expect("item presente")
     };
     assert!(get("app.hashed").same_origin());
-    assert!(get("app.hashed").immutable());
+    assert!(
+        !get("app.hashed").immutable(),
+        "nome com hex não é AssetVersion canônico"
+    );
     assert!(get("app.plain").same_origin());
     assert!(!get("app.plain").immutable());
     assert!(!get("app.upper").immutable());

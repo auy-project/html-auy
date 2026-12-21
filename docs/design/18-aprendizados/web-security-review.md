@@ -1,5 +1,8 @@
 # `web-security-review` — 2.0.0
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 Conjunto de 21 arquivos (3.016 linhas) extraído da documentação MDN de **segurança e privacidade web**,
 com `VERSION` declarando "snapshot referente ao estado da plataforma web em 2026-Q2". Cobre TLS/HSTS,
 SOP/CORS/CORP/COOP, SRI, Trusted Types, CSP, cookies/CHIPS, autenticação, privacidade, threat modeling,

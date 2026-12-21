@@ -1,5 +1,8 @@
 # 20 — Fronteira de aplicação: o que o crate absorve do Blade
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 > **O que é:** a decisão, caso a caso, sobre os seis padrões de Blade que o crate **não** cobre
 > ([`19`](19-revisao-arquitetural.md) §3). Para cada um: absorve ou não, como, por quê, e o custo.
 > **Critério de aceitação:** um item só entra se **elimina uma classe de defeito** (não conveniência),

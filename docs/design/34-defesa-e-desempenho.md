@@ -2,7 +2,7 @@
 
 > **Status: rascunho.** Não cria contrato, gate, ADR, versão nem tipo. Em conflito, valem
 > `MODULE.md`, `AGENTS.md`, `docs/design/*.md` e `docs/adr/*.md`. Critério de referência:
-> `../AIOA-thesis/AGENTS.md:172-193` e `docs/design/00-plano-aioa.md`.
+> `../AIOA-thesis/AGENTS.md:172-193` e `docs/design/33-plano-aioa.md`.
 
 Este documento levanta ameaças, superfícies, mecanismos já possuídos e medidas para `html-auy`.
 Ele responde onde a defesa vive no crate e onde ela necessariamente pertence ao adaptador
@@ -38,7 +38,7 @@ Duas ameaças merecem nome explícito:
   obrigatórios (`crates/html-auy/src/shell.rs:55-89`); em asset interno o construtor não exige SRI
   (`shell.rs:26-46`), e `with_integrity` é a porta explícita (`shell.rs:153-162`). O crate **não calcula
   digest**: a cadeia SRI depende do gerador do framework e da constante versionada pelo consumidor
-  (`docs/adr/0013-sri-em-assets.md:22-24`, `docs/design/00-plano-aioa.md:25`, `:47`, `:99`). Digest
+  (`docs/adr/0013-sri-em-assets.md:22-24`, `docs/design/33-plano-aioa.md:25`, `:47`, `:99`). Digest
   desatualizado falha no navegador, não na compilação; sem SRI, um asset servido por CDN ou proxy
   pode ser trocado e ainda ser cacheado como se fosse o original.
 
@@ -56,7 +56,7 @@ Duas ameaças merecem nome explícito:
 | Bytes canônicos; sem `HashMap`, locale ou indentação na saída | `AGENTS.md:103`, `MODULE.md:99`, `README.md:98-104` | `tests/determinism.rs:1-55`, `tests/golden.rs`. |
 | Acessibilidade por ausência de API: `Alt`, dimensões, legendas, transcrição, `Field` | `AGENTS.md:111-118`, `MODULE.md:45-50` | `crates/html-auy/src/media.rs:75-97`, `:352-408`, `:566-577`; `tests/media.rs`, `tests/field.rs`. |
 | Sem VDOM, hidratação, runtime, JS embutido | `AGENTS.md:69-73`, `AGENTS.md:93-99`, `README.md:14`, `README.md:98-102` | API e ausência de dependência normal; `crates/html-auy/src/response.rs:1-7`. |
-| Novo gate exige sinal observável, erro acionável, população, remoção e medição | `MODULE.md:99`, `AGENTS.md:109-118`, `docs/design/00-plano-aioa.md:94` | regra do `../AIOA-thesis/AGENTS.md:37`. |
+| Novo gate exige sinal observável, erro acionável, população, remoção e medição | `MODULE.md:99`, `AGENTS.md:109-118`, `docs/design/33-plano-aioa.md:94` | regra do `../AIOA-thesis/AGENTS.md:37`. |
 
 ## 3. Divisão framework/adaptador vs crate
 
@@ -104,7 +104,7 @@ O crate **não deve**:
 | `width`/`height` e alternativas textuais | `Img::new(src, alt, width, height)`; `Alt::decorative()` para decoração; `Video::new` exige `Track::captions`; `Transcript`/`Track::descriptions`. | `crates/html-auy/src/media.rs:75-97`, `:352-408`; `tests/media.rs`, `tests/acceptance_media.rs`; `AGENTS.md:111-113`. |
 | CSP/headers | Não emitidos: `style-src 'self'`, `script-src-attr 'none'`, `base-uri 'none'` etc. são política do adaptador; o crate evita inline. | `docs/design/08-seguranca.md:73-99`, `:101-109`; verificação no adaptador, fora deste repo. |
 | Infection por markup cru | Origem `String` não vira `Markup`; auditor só lê. | `MODULE.md:33-35`; `crates/html-auy/src/audit.rs:76`; `tests/ui/markup_from_string.rs`. |
-| Cache poisoning por SRI ausente | Digest fora do crate, derivado dos bytes canônicos; ausência em asset externo não compila; interno depende de `with_integrity`/pipeline do consumidor. | `shell.rs:55-89`; `docs/design/09-desempenho-e-cache.md:7-22`; `docs/design/00-plano-aioa.md:99`; pendência H2 (`:47`). |
+| Cache poisoning por SRI ausente | Digest fora do crate, derivado dos bytes canônicos; ausência em asset externo não compila; interno depende de `with_integrity`/pipeline do consumidor. | `shell.rs:55-89`; `docs/design/09-desempenho-e-cache.md:7-22`; `docs/design/33-plano-aioa.md:99`; pendência H2 (`:47`). |
 | Desempenho/ETag | Uma alocação por bloco com capacidade estimada, `render_to` reusa buffer; bytes estáveis dão `ETag` estável (hash fora do crate). | `docs/design/09-desempenho-e-cache.md:1-24`; medição com `criterion` fica no consumidor (`:77-83`). |
 
 ## 5. Gates — nenhum específico ativo
@@ -115,20 +115,20 @@ Nenhum gate específico deste crate entra em `verify` por padrão. Valem os gate
 
 - O crate prova **forma**, não resultado: nenhum teste interno prova resistência a ataque real,
   XSS em navegador, contraste composto, foco visível, leitor de tela, alvo, reflow ou ordem de
-  tabulação (`MODULE.md:111`, `AGENTS.md:117-118`, `docs/design/00-plano-aioa.md:103`).
+  tabulação (`MODULE.md:111`, `AGENTS.md:117-118`, `docs/design/33-plano-aioa.md:103`).
 - **SRI:** não há digest gerado neste crate. A constante de build do consumidor pode ficar
   desatualizada; a falha aparece no navegador, não na compilação (`docs/adr/0013-sri-em-assets.md:22-24`,
-  `docs/design/00-plano-aioa.md:47`, `:99`). Asset interno sem `with_integrity` não é protegido por SRI.
+  `docs/design/33-plano-aioa.md:47`, `:99`). Asset interno sem `with_integrity` não é protegido por SRI.
 - **CSP** é responsabilidade do adaptador. O documento descreve a política recomendada, não a
   aplica; `style=` continua escape hatch que exige decisão de `style-src-attr` (`docs/design/08-seguranca.md:88-90`).
 - **Query/GET/headers/request:** não existem no crate. Este documento não inventa validação de Query
   nem promete que parâmetros de `GET` são seguros: o adaptador os valida antes de construir tipos.
 - **`Partial`/`Swap`:** o crate entrega modelo tipado; OOB, `<hx-partial>`, foco pós-swap e `axe`
-  dependem do adaptador (`docs/design/00-plano-aioa.md:102`).
-- **`agent.measure` e `evidence.semantic`:** `skip`/`pending` honestos; nenhum selo de
+  dependem do adaptador (`docs/design/33-plano-aioa.md:102`).
+- **`agent.measure` e `evidence.semantic`:** `not_verified` honestos; nenhum selo de
   universalidade, segurança real ou correção de domínio é concedido (`../AIOA-thesis/AGENTS.md:202`).
 - **`verify < 60 s` e duas execuções verdes** são critério da tese, não resultado medido aqui
-  (`docs/design/00-plano-aioa.md:104`).
+  (`docs/design/33-plano-aioa.md:104`).
 - Nenhum campo `a11y.*` ou `security.*` é proposto; acessibilidade e segurança continuam sendo
   propriedades do contrato e do gate (`MODULE.md:109`, `AGENTS.md:59`).
 
@@ -139,6 +139,6 @@ Nenhum gate específico deste crate entra em `verify` por padrão. Valem os gate
 ```
 
 Duas execuções consecutivas com o mesmo golden e envelope acumulado são a definição de pronto
-(`docs/design/00-plano-aioa.md:109-111`). Transformar qualquer gate da seção 5 em ativo exige, no
+(`docs/design/33-plano-aioa.md:109-111`). Transformar qualquer gate da seção 5 em ativo exige, no
 mesmo diff, ADR ligada, teste de remoção executado, medição publicada e atualização de `MODULE.md`
 (`MODULE.md:87-89`, `AGENTS.md:109`, `../AIOA-thesis/AGENTS.md:37`).

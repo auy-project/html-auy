@@ -1,5 +1,8 @@
 # Acessibilidade no `html-auy`
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 Este documento descreve o modelo de acessibilidade implementado pelo crate, a fronteira entre as garantias de compilação e os gates do consumidor, e as APIs concretas que uma aplicação deve usar. Ele complementa [`05-acessibilidade.md`](05-acessibilidade.md), que mantém o mapeamento WCAG 2.2 AA/eMAG.
 
 O alvo é **WCAG 2.2 AA** no contexto do projeto. Acessibilidade não é uma revisão feita no fim: ela é emitida pelo vocabulário e pelos primitivos, e depois verificada sobre o documento final onde o compilador local não consegue ver a página inteira.

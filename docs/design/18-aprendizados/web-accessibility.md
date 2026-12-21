@@ -1,5 +1,8 @@
 # web-accessibility — WCAG 2.2 AA + WAI-ARIA 1.2 (`_RUST/web-accessibility/`, 29 arquivos)
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 Corpus de consulta sobre acessibilidade: fundamentos (HTML semântico, ARIA, teclado, contraste),
 formulários, live regions, mídia, movimento, roles/atributos avançados, tabelas/grids, SVG/canvas,
 `inert`/`forced-colors`, preferências de SO, padrões APG, ferramentas de teste e uma página-exemplo.

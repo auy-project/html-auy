@@ -1,5 +1,8 @@
 # topcoat — 0.11.0
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 Conjunto de 23 arquivos markdown (+ `SKILL.md` + `VERSION`) que documenta o **Topcoat 0.11.0**, framework
 Rust full-stack experimental: `view!` server-rendered, `#[component]` async, roteamento por módulo,
 runtime de sinais no browser (`$()`, `@event`, `:bind`), `#[shard]`/`#[procedure]`, streaming

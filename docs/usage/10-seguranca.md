@@ -140,8 +140,11 @@ script-src-attr 'none';
 - O caminho padrão não tem inline; não precisa de nonce.
 - Se usar `style=`, ajuste `style-src-attr` explicitamente.
 - CDN exige allowlist de origem em `script-src`/`style-src`.
-- `Asset` não emite `integrity`; SRI para `link`/`script` não é suportado por esse tipo no `0.2`.
-  Trate a ausência como limite e prefira self-host com CSP; `Integrity` existe para `Preload`.
+- Assets externos exigem `Integrity` e `CrossOrigin` nos construtores `Asset::external_*`
+  (ADR 0013); `Integrity::parse` valida o digest e o crate o emite em `link`/`script`. O digest
+  SHA-384/SHA-256 continua sendo calculado pelo build do consumidor — o crate não lê o arquivo nem
+  calcula hash. Em assets internos, use `Asset::with_integrity` quando quiser optar por SRI.
+  `Asset` não inventa `integrity`; sem ele, a proteção é self-host + CSP.
 - Trusted Types pode ser exigido (`require-trusted-types-for 'script'`); o crate não usa
   `innerHTML`, e scripts são arquivos.
 - Headers (HSTS, `X-Content-Type-Options`, `Referrer-Policy`) são do consumidor.

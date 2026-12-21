@@ -8,19 +8,25 @@ use crate::semantic::{
     SemanticError, SemanticNature, SemanticNode, SemanticNodeInput, SemanticStatus,
 };
 use crate::value::{AttrVal, Autocomplete, ColorValue, FieldName, RangeValue};
-use alloc::format;
 use alloc::string::String;
+
+mod helpers;
+mod types;
+use helpers::{
+    GroupKind, autocomplete_attr, choice_group, described, identifier, open_block, state_attributes,
+};
+pub use types::*;
 
 /// Estado do campo: valor, obrigatoriedade, erro e ajuda.
 #[derive(Debug, Clone)]
 pub struct FieldState<'a> {
-    value: AttrVal<'a>,
-    required: bool,
-    checked: bool,
-    error: Option<Text<'a>>,
-    help: Option<Text<'a>>,
-    autocomplete: Option<Autocomplete<'a>>,
-    tool_param: Option<ToolParamDescription<'a>>,
+    pub(super) value: AttrVal<'a>,
+    pub(super) required: bool,
+    pub(super) checked: bool,
+    pub(super) error: Option<Text<'a>>,
+    pub(super) help: Option<Text<'a>>,
+    pub(super) autocomplete: Option<Autocomplete<'a>>,
+    pub(super) tool_param: Option<ToolParamDescription<'a>>,
 }
 
 impl<'a> FieldState<'a> {
@@ -117,170 +123,6 @@ impl<'a> FieldState<'a> {
             input = input.status(SemanticStatus::Error);
         }
         SemanticNode::try_new(input)
-    }
-}
-
-/// Tipo de `<input>` que o [`Field`] sabe rotular.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum InputType {
-    /// `type="text"`.
-    Text,
-    /// `type="email"`.
-    Email,
-    /// `type="tel"`.
-    Tel,
-    /// `type="url"`.
-    Url,
-    /// `type="search"`.
-    Search,
-    /// `type="password"`.
-    Password,
-    /// `type="number"`.
-    Number,
-    /// `type="date"`.
-    Date,
-    /// `type="time"`.
-    Time,
-    /// `type="datetime-local"`.
-    DateTimeLocal,
-    /// `type="month"`.
-    Month,
-    /// `type="week"`.
-    Week,
-}
-
-impl InputType {
-    /// O valor do atributo `type`.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Text => "text",
-            Self::Email => "email",
-            Self::Tel => "tel",
-            Self::Url => "url",
-            Self::Search => "search",
-            Self::Password => "password",
-            Self::Number => "number",
-            Self::Date => "date",
-            Self::Time => "time",
-            Self::DateTimeLocal => "datetime-local",
-            Self::Month => "month",
-            Self::Week => "week",
-        }
-    }
-}
-
-/// Opção de [`Field::select`]: valor, rótulo e estado próprio.
-#[derive(Debug, Clone, Copy)]
-pub struct SelectOption<'a> {
-    value: AttrVal<'a>,
-    label: Text<'a>,
-    selected: bool,
-    disabled: bool,
-}
-
-impl<'a> SelectOption<'a> {
-    /// Opção com valor e rótulo; não selecionada e habilitada.
-    #[must_use]
-    pub const fn new(value: AttrVal<'a>, label: Text<'a>) -> Self {
-        Self {
-            value,
-            label,
-            selected: false,
-            disabled: false,
-        }
-    }
-
-    /// Marca a opção como `selected` (o consumidor decide qual, inclusive por dado).
-    #[must_use]
-    pub const fn selected(mut self, yes: bool) -> Self {
-        self.selected = yes;
-        self
-    }
-
-    /// Marca a opção como `disabled`.
-    #[must_use]
-    pub const fn disabled(mut self, yes: bool) -> Self {
-        self.disabled = yes;
-        self
-    }
-}
-
-/// Opção de checkbox/radio em grupo.
-#[derive(Debug, Clone, Copy)]
-pub struct ChoiceOption<'a> {
-    value: AttrVal<'a>,
-    label: Text<'a>,
-    checked: bool,
-    disabled: bool,
-}
-
-impl<'a> ChoiceOption<'a> {
-    /// Opção com valor e rótulo; desmarcada e habilitada.
-    #[must_use]
-    pub const fn new(value: AttrVal<'a>, label: Text<'a>) -> Self {
-        Self {
-            value,
-            label,
-            checked: false,
-            disabled: false,
-        }
-    }
-
-    /// Marca a opção como `checked`.
-    #[must_use]
-    pub const fn checked(mut self, yes: bool) -> Self {
-        self.checked = yes;
-        self
-    }
-
-    /// Marca a opção como `disabled`.
-    #[must_use]
-    pub const fn disabled(mut self, yes: bool) -> Self {
-        self.disabled = yes;
-        self
-    }
-}
-
-/// Tipos aceitos em `<input type="file">`: allowlist fechada.
-///
-/// `accept` é dica para o seletor do navegador, nunca validação: o servidor decide pelo
-/// conteúdo dos bytes. O valor é sempre um MIME type da allowlist, nunca string livre.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Accept {
-    value: &'static str,
-}
-
-impl Accept {
-    /// Imagens raster que o servidor detecta pelos bytes.
-    pub const IMAGES: Self = Self {
-        value: "image/png,image/jpeg,image/webp,image/avif,image/gif",
-    };
-    /// Vídeo que o servidor detecta pelos bytes.
-    pub const VIDEO: Self = Self {
-        value: "video/mp4,video/webm",
-    };
-    /// Áudio que o servidor detecta pelos bytes.
-    pub const AUDIO: Self = Self {
-        value: "audio/mpeg,audio/ogg",
-    };
-    /// PDF.
-    pub const PDF: Self = Self {
-        value: "application/pdf",
-    };
-    /// Arquivo compactado (inclui ODF, DOCX e XLSX, que são containers zip).
-    pub const ARCHIVE: Self = Self {
-        value: "application/zip",
-    };
-    /// Imagens raster e PDF.
-    pub const IMAGES_AND_PDF: Self = Self {
-        value: "image/png,image/jpeg,image/webp,image/avif,image/gif,application/pdf",
-    };
-
-    /// O valor do atributo `accept`.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        self.value
     }
 }
 
@@ -559,182 +401,5 @@ impl Field {
         state: &FieldState<'_>,
     ) -> Option<Markup> {
         choice_group(&name, legend, options, GroupKind::Radio, state)
-    }
-}
-
-fn identifier(name: &FieldName<'_>) -> String {
-    let mut id = String::with_capacity(name.as_str().len().saturating_add(2));
-    name.id_into(&mut id);
-    id
-}
-
-/// `autocomplete` quando o chamador declarou um token válido.
-fn autocomplete_attr(out: &mut String, state: &FieldState<'_>) {
-    if let Some(token) = state.autocomplete {
-        out.push_str(" autocomplete=\"");
-        escape::attr(out, token.as_str());
-        out.push('"');
-    }
-}
-
-/// `<fieldset>` com `legend` e os `aria-*` do grupo.
-fn open_group(out: &mut String, id: &str, legend: impl Msg, state: &FieldState<'_>) {
-    out.push_str("<fieldset id=\"");
-    escape::attr(out, id);
-    out.push('"');
-    if state.help.is_some() || state.error.is_some() {
-        out.push_str(" aria-describedby=\"");
-        if state.help.is_some() {
-            escape::attr(out, id);
-            out.push_str("-help");
-        }
-        if state.help.is_some() && state.error.is_some() {
-            out.push(' ');
-        }
-        if state.error.is_some() {
-            escape::attr(out, id);
-            out.push_str("-error");
-        }
-        out.push('"');
-    }
-    if state.error.is_some() {
-        out.push_str(" aria-invalid=\"true\"");
-    }
-    if state.required {
-        out.push_str(" aria-required=\"true\"");
-    }
-    out.push_str("><legend>");
-    escape::text(out, legend.as_str());
-    out.push_str("</legend>");
-}
-
-#[derive(Clone, Copy)]
-enum GroupKind {
-    Checkbox,
-    Radio,
-}
-
-impl GroupKind {
-    const fn tag(self) -> &'static str {
-        match self {
-            Self::Checkbox => "checkbox",
-            Self::Radio => "radio",
-        }
-    }
-
-    const fn brackets(self) -> bool {
-        matches!(self, Self::Checkbox)
-    }
-
-    const fn required_on_input() -> bool {
-        true
-    }
-}
-
-fn choice_group<M: Msg>(
-    name: &FieldName<'_>,
-    legend: M,
-    options: &[ChoiceOption<'_>],
-    kind: GroupKind,
-    state: &FieldState<'_>,
-) -> Option<Markup> {
-    if !options.iter().any(|option| !option.disabled) {
-        return None;
-    }
-    let id = identifier(name);
-    let mut out = String::with_capacity(options.len().saturating_mul(96).saturating_add(192));
-    open_group(&mut out, &id, legend, state);
-    for (index, option) in options.iter().enumerate() {
-        let option_id = format!("{id}-{index}");
-        out.push_str("<label for=\"");
-        escape::attr(&mut out, &option_id);
-        out.push_str("\"><input type=\"");
-        out.push_str(kind.tag());
-        out.push_str("\" id=\"");
-        escape::attr(&mut out, &option_id);
-        out.push_str("\" name=\"");
-        escape::attr(&mut out, name.as_str());
-        if kind.brackets() {
-            out.push_str("[]");
-        }
-        out.push_str("\" value=\"");
-        escape::attr(&mut out, option.value.as_str());
-        out.push('"');
-        if option.checked {
-            out.push_str(" checked");
-        }
-        if option.disabled {
-            out.push_str(" disabled");
-        }
-        if GroupKind::required_on_input() && state.required {
-            out.push_str(" required");
-        }
-        out.push('>');
-        escape::text(&mut out, option.label.as_str());
-        out.push_str("</label>");
-    }
-    described(&mut out, &id, state);
-    out.push_str("</fieldset>");
-    Some(Markup(out))
-}
-
-/// `<div><label for=…>{rótulo}</label>`, com o `*` **fora** do rótulo (não entra no nome acessível).
-fn open_block(out: &mut String, id: &str, label: impl Msg, required: bool) {
-    out.push_str("<div><label for=\"");
-    escape::attr(out, id);
-    out.push_str("\">");
-    escape::text(out, label.as_str());
-    out.push_str("</label>");
-    if required {
-        out.push_str("<span aria-hidden=\"true\">*</span>");
-    }
-}
-
-/// `required`, `aria-describedby` (ajuda → erro) e `aria-invalid`.
-fn state_attributes(out: &mut String, id: &str, state: &FieldState<'_>) {
-    if state.required {
-        out.push_str(" required");
-    }
-    if state.help.is_some() || state.error.is_some() {
-        out.push_str(" aria-describedby=\"");
-        if state.help.is_some() {
-            escape::attr(out, id);
-            out.push_str("-help");
-        }
-        if state.help.is_some() && state.error.is_some() {
-            out.push(' ');
-        }
-        if state.error.is_some() {
-            escape::attr(out, id);
-            out.push_str("-error");
-        }
-        out.push('"');
-    }
-    if state.error.is_some() {
-        out.push_str(" aria-invalid=\"true\"");
-    }
-    if let Some(description) = state.tool_param {
-        out.push_str(" toolparamdescription=\"");
-        escape::attr(out, description.as_str());
-        out.push('"');
-    }
-}
-
-/// Os `span` que os ids de `aria-describedby` prometem: ajuda, depois erro.
-fn described(out: &mut String, id: &str, state: &FieldState<'_>) {
-    for (suffix, text) in [("-help", &state.help), ("-error", &state.error)] {
-        let Some(text) = text else {
-            continue;
-        };
-        out.push_str("<span id=\"");
-        escape::attr(out, id);
-        out.push_str(suffix);
-        out.push('"');
-        if suffix == "-error" {
-            out.push_str(" role=\"alert\"");
-        }
-        out.push('>');
-        escape::text(out, text.as_str());
-        out.push_str("</span>");
     }
 }

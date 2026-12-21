@@ -1,17 +1,23 @@
 #!/usr/bin/env bash
-# Superfície única da tese AIOA aplicada a html-auy.
+# Superfície única do módulo html-auy.
 # stdout = dado (JSON ou pacote ctx); stderr = diagnóstico. Gates são comandos reais.
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")" && pwd)
 cd "$ROOT" || exit 1
-MODULE="html-auy"
 JSON=0
 FAILURES=()
+NOT_VERIFIED_LIST=()
 WARNINGS=()
 GATE_LINES=()
+NOT_RUN_LINES=()
+PASS_COUNT=0
+FAIL_COUNT=0
+NOT_VERIFIED_COUNT=0
+NOT_RUN_COUNT=0
+WAIVED_COUNT=0
 
 err() { printf '%s\n' "$*" >&2; }
-esc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
+esc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e ':a;N;$!ba;s/\n/ /g'; }
 
 emit() {
   local success="$1" command="$2" data="$3" error="$4" warnings="$5"
@@ -26,21 +32,32 @@ error_obj() {
 }
 
 add_gate() {
-  local id="$1" status="$2" hint="$3" ms="$4"
-  GATE_LINES+=("$(printf '{"id":"%s","status":"%s","file":"","line":0,"hint":"%s","ms":%s}' \
-    "$(esc "$id")" "$status" "$(esc "$hint")" "$ms")")
-  if [ "$status" = "fail" ]; then FAILURES+=("$id"); fi
-  if [ "$status" = "skip" ]; then WARNINGS+=("$id"); fi
+  local id="$1" status="$2" claim="$3" not_proven="$4" hint="$5" ms="$6"
+  GATE_LINES+=("$(printf '{"id":"%s","status":"%s","claim":"%s","not_proven":"%s","file":null,"line":null,"hint":"%s","ms":%s}' \
+    "$(esc "$id")" "$status" "$(esc "$claim")" "$(esc "$not_proven")" "$(esc "$hint")" "$ms")")
+  case "$status" in
+    pass) PASS_COUNT=$((PASS_COUNT + 1)) ;;
+    fail) FAIL_COUNT=$((FAIL_COUNT + 1)); FAILURES+=("$id") ;;
+    not_verified) NOT_VERIFIED_COUNT=$((NOT_VERIFIED_COUNT + 1)); NOT_VERIFIED_LIST+=("$id"); WARNINGS+=("$id") ;;
+    waived) WAIVED_COUNT=$((WAIVED_COUNT + 1)) ;;
+  esac
+}
+
+add_not_run() {
+  local gate="$1" reason="$2"
+  NOT_RUN_LINES+=("$(printf '{"gate":"%s","required_at":"critical","reason":"%s"}' \
+    "$(esc "$gate")" "$(esc "$reason")")")
+  NOT_RUN_COUNT=$((NOT_RUN_COUNT + 1))
 }
 
 run_gate() {
-  local id="$1" hint="$2"; shift 2
+  local id="$1" claim="$2" not_proven="$3" hint="$4"; shift 4
   local start end ms status
   start=$(date +%s%3N)
   if "$@" >/dev/null 2>&1; then status="pass"; else status="fail"; fi
   end=$(date +%s%3N)
   ms=$((end - start))
-  add_gate "$id" "$status" "$hint" "$ms"
+  add_gate "$id" "$status" "$claim" "$not_proven" "$hint" "$ms"
 }
 
 usage() {
@@ -48,7 +65,8 @@ usage() {
 repo — superfície AIOA de html-auy
   repo ctx module=html-auy [--brief|--full-content] [--json]
   repo test module=html-auy
-  repo verify module=html-auy [--strict]
+  repo verify module=html-auy [--strict] [--json]
+  repo verify --self-test
   repo gen --check
   repo index --check
 EOF
@@ -59,81 +77,67 @@ require_module() {
   for arg in "$@"; do
     case "$arg" in
       module=html-auy) found=1 ;;
-      module=*) err "módulo desconhecido: ${arg#module=}"; return 2 ;;
+      module=*)
+        err "módulo desconhecido: ${arg#module=}; opções válidas: module=html-auy"
+        emit false "$CMD" '{}' "$(error_obj 'unmatched.module' "módulo desconhecido" 'repo ctx module=html-auy --brief' 'opções válidas: module=html-auy')" '[]'
+        return 2 ;;
     esac
   done
-  if [ "$found" -eq 0 ]; then err "module é obrigatório (module=html-auy)"; return 2; fi
+  if [ "$found" -eq 0 ]; then
+    err "module é obrigatório; opções válidas: module=html-auy"
+    emit false "$CMD" '{}' "$(error_obj 'unmatched.module' 'module obrigatório' 'repo ctx module=html-auy --brief' 'opções válidas: module=html-auy')" '[]'
+    return 2
+  fi
   return 0
 }
 
-gate_manifest() {
-  local key
-  for key in '^id: html-auy$' '^token: html-auy$' '^name: ' '^owner: ' '^summary: ' \
-    '^commands:$' '^read_first:$' '^invariants:$' '^## Como mudar$' '^## Não fazer$'; do
-    grep -q "$key" MODULE.md || return 1
-  done
-}
-
-gate_token_unique() {
-  [ "$(grep -c '^token: ' MODULE.md)" -eq 1 ] && grep -q '^token: html-auy$' MODULE.md
-}
-
-gate_surface_exports() {
-  grep -q 'pub use markup::{Markup, Render};' crates/html-auy/src/lib.rs &&
-  grep -q 'pub use html_auy_macros::{Msg, html};' crates/html-auy/src/lib.rs &&
-  grep -q 'pub use shell::{' crates/html-auy/src/lib.rs &&
-  grep -q 'pub use field::{' crates/html-auy/src/lib.rs
-}
-
+gate_manifest() { python3 tools/check_manifest.py MODULE.md; }
+gate_token_unique() { [ "$(grep -c '^token: ' MODULE.md)" -eq 1 ] && grep -q '^token: html-auy$' MODULE.md; }
+gate_surface_exports() { python3 tools/check_surface.py; }
 gate_boundary_imports() {
   ! grep -Eq 'tokio|reqwest|hyper|axum|std::fs|std::net|std::process' crates/html-auy/Cargo.toml crates/html-auy/src/lib.rs
 }
-
-gate_boundary_data() { grep -q 'tables: \[\]' MODULE.md; }
+gate_boundary_data() { grep -q '  tables: \[\]' MODULE.md; }
+gate_boundary_contracts() { python3 tools/gen_boundaries.py --check; }
 gate_test_located() { [ "$(find crates/html-auy/tests -maxdepth 1 -name '*.rs' | wc -l)" -ge 10 ]; }
-
 gate_commands_live() {
   grep -q 'test: repo test module=html-auy' MODULE.md &&
   grep -q 'verify: repo verify module=html-auy --strict' MODULE.md &&
   grep -q 'context: repo ctx module=html-auy' MODULE.md &&
   [ -x ./repo ]
 }
-
 gate_verify_only_gate() {
   grep -q 'repo verify module=html-auy --strict' README.md &&
   grep -q 'repo verify module=html-auy --strict' .github/workflows/ci.yml
 }
-
 gate_ctx_always_verifies() {
   ./repo ctx module=html-auy --brief | tail -n 1 | grep -q '^repo verify module=html-auy --strict$'
 }
-
 tool_has_envelope() {
   local output
   output=$("$@" 2>/dev/null) || true
   printf '%s' "$output" | grep -q '"success":' &&
   printf '%s' "$output" | grep -q '"command":'
 }
-
 gate_index_fresh() {
   python3 tools/validate_spec.py >/dev/null 2>&1 &&
   python3 tools/gen_spec.py --check >/dev/null 2>&1 &&
   python3 tools/check_links.py >/dev/null 2>&1 &&
-  python3 tools/gen_index.py --check >/dev/null 2>&1
+  python3 tools/gen_index.py --check >/dev/null 2>&1 &&
+  python3 tools/gen_ref.py --check >/dev/null 2>&1 &&
+  python3 tools/gen_boundaries.py --check >/dev/null 2>&1
 }
-
 gate_gen_only_path() {
   python3 tools/check_preview.py --check >/dev/null 2>&1 &&
   python3 tools/gen_spec.py --check >/dev/null 2>&1 &&
-  python3 tools/gen_index.py --check >/dev/null 2>&1
+  python3 tools/gen_index.py --check >/dev/null 2>&1 &&
+  python3 tools/gen_ref.py --check >/dev/null 2>&1 &&
+  python3 tools/gen_boundaries.py --check >/dev/null 2>&1
 }
-
 gate_determinism_injected() {
   ! grep -REn 'SystemTime|Instant::|rand::|std::env|std::fs|std::io::|HashMap' crates/html-auy/src >/dev/null 2>&1
 }
-
 gate_errors_structured() {
-  grep -q '"code":"unmatched.operation"' ./repo &&
   grep -q '"success":' ./repo &&
   tool_has_envelope python3 tools/validate_spec.py --json &&
   tool_has_envelope python3 tools/gen_spec.py --check --json &&
@@ -142,23 +146,83 @@ gate_errors_structured() {
   tool_has_envelope python3 tools/gen_index.py --check --json &&
   tool_has_envelope python3 tools/semantic_evidence.py validate --json
 }
-
 gate_dispatch_fail_loud() {
-  ./repo bogus --json >/dev/null 2>&1
+  local out
+  ./repo bogus --json >/tmp/repo_bogus.json 2>/dev/null
   [ "$?" -eq 2 ] || return 1
+  out=$(cat /tmp/repo_bogus.json)
+  printf '%s' "$out" | grep -q '"success":false' &&
+  printf '%s' "$out" | grep -q 'unmatched.operation' &&
   python3 tools/validate_spec.py --bogus --json >/dev/null 2>&1
   [ "$?" -eq 2 ]
 }
+gate_secrets_absent() {
+  ! grep -REn 'Bearer |password=|secret=|/home/|/tmp/|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' \
+    examples/portal_governamental_preview --include='*.html' --include='*.json' >/dev/null 2>&1
+}
+gate_manifest_all() {
+  [ -f MODULE.md ] &&
+  python3 tools/check_manifest.py MODULE.md >/dev/null 2>&1 &&
+  [ "$(grep -h '^token: ' MODULE.md | sort | uniq -d | wc -l)" -eq 0 ] &&
+  [ "$(find crates -name MODULE.md | wc -l)" -eq 0 ]
+}
+gate_adr_linked() {
+  [ "$(find docs/adr -maxdepth 1 -name '0*.md' -type f | wc -l)" -ge 22 ] &&
+  grep -q 'SemanticNode' docs/adr/README.md &&
+  grep -q 'repo' docs/adr/README.md &&
+  grep -q '0012' docs/adr/README.md &&
+  grep -q '0021' docs/adr/README.md
+}
+gate_semantic_api() {
+  grep -q '^pub mod semantic;' crates/html-auy/src/lib.rs &&
+  grep -q 'pub use semantic::' crates/html-auy/src/lib.rs &&
+  [ -f crates/html-auy/src/semantic.rs ] &&
+  [ -f crates/html-auy/tests/semantic.rs ]
+}
+gate_semantic_tests() { cargo test -p html-auy --test semantic --locked; }
+gate_fmt() { cargo fmt --all -- --check; }
+gate_size() { bash tools/check-file-length.sh .; }
+gate_lint_sync() { python3 tools/check_lint_sync.py; }
+gate_clippy() { cargo clippy --workspace --all-targets --all-features --locked -- -D warnings; }
+gate_clippy_min() { cargo clippy --workspace --all-targets --no-default-features --locked -- -D warnings; }
+gate_doc() { env RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps --all-features --locked; }
+gate_links() { python3 tools/check_links.py; }
+gate_test_unit() { cargo test --workspace --all-features --locked --lib; }
+gate_test_integration() { cargo test --workspace --all-features --locked --tests; }
+gate_test_compile_fail() { cargo test -p html-auy --test ui --locked; }
+gate_test_e2e() { cargo test -p html-auy --test acceptance_forms --test acceptance_m1 --test acceptance_m2 --test acceptance_media --test acceptance_port --locked; }
+gate_test_property() { cargo test -p html-auy --test escape_props --locked; }
+gate_test_no_default() { cargo test --workspace --no-default-features --locked; }
+gate_supply_chain() { cargo deny check; }
+gate_deps_unused() { cargo machete; }
+gate_feature_matrix() { cargo hack check --workspace --each-feature --all-targets --locked; }
+gate_api_snapshot() { python3 tools/gen_ref.py --check; }
+gate_manifest_identity() { python3 tools/check_manifest_identity.py; }
+gate_pkg_check() {
+  cargo package --list -p html-auy-macros-core --locked --allow-dirty >/dev/null 2>&1 &&
+  cargo package -p html-auy-macros-core --locked --allow-dirty >/dev/null 2>&1
+}
+gate_pkg_dry_run() { cargo publish --dry-run -p html-auy-macros-core --locked --allow-dirty; }
+gate_semantic_evidence_json() { python3 tools/semantic_evidence.py validate --json; }
+gate_agent_measure_json() { python3 tools/agent_measure.py validate --json; }
+gate_sonar_token() {
+  ! grep -REn 'SONAR_TOKEN[[:space:]]*[:=][[:space:]]*[A-Za-z0-9]' --exclude='*.md' --exclude-dir=target . >/dev/null 2>&1
+}
+gate_instrumentation() { bash tools/check_instrumentation.sh; }
 
 run_evidence_gate() {
   local output status
   output=$(python3 tools/semantic_evidence.py validate --json 2>/dev/null); status=$?
-  if [ "$status" -eq 0 ] && printf '%s' "$output" | grep -q '"evidence.pending"'; then
-    add_gate evidence.semantic skip 'amostragem com pessoas pendente; verificação humana necessária' 0
+  if [ "$status" -eq 0 ] && printf '%s' "$output" | grep -q '"code":"evidence.not_verified"'; then
+    add_gate evidence.semantic not_verified 'evidência de exclusão validada' \
+      'amostragem real por população ainda não foi medida' \
+      'documente status not_verified com dono e próximo comando' 0
   elif [ "$status" -eq 0 ]; then
-    add_gate evidence.semantic pass 'evidência observada ligada ao diff' 0
+    add_gate evidence.semantic pass 'evidência exclusion-evidence/1 validada' \
+      'não substitui revisão humana independente' 'mantenha o registro rastreável' 0
   else
-    add_gate evidence.semantic fail 'evidência ausente ou inválida; veja tools/semantic_evidence.py --json' 0
+    add_gate evidence.semantic fail 'evidência de exclusão inválida' \
+      'nenhuma' 'corrija docs/evidence/semantic/*.json' 0
   fi
 }
 
@@ -166,77 +230,38 @@ run_agent_measure_gate() {
   local output status
   output=$(python3 tools/agent_measure.py validate --json 2>/dev/null); status=$?
   if [ "$status" -eq 3 ] && printf '%s' "$output" | grep -q '"measure.absent"'; then
-    add_gate agent.measure skip 'nenhuma medição versionada; razão não publicada' 0
+    add_gate agent.measure not_verified 'instrumento agent-measure/1 validado' \
+      'sem output_tokens do provedor não há razão publicável' \
+      'registre uma medição externa em docs/evidence/agent/' 0
   elif [ "$status" -eq 0 ]; then
-    add_gate agent.measure pass 'medição agent-measure/1 validada' 0
+    add_gate agent.measure pass 'agent-measure/1 validado' \
+      'não prova uso real por população' 'mantenha o dataset congelado' 0
   else
-    add_gate agent.measure fail 'instrumento de medição ausente ou inválido' 0
+    add_gate agent.measure fail 'instrumento de medição inválido' \
+      'nenhuma' 'python3 tools/agent_measure.py validate --json' 0
   fi
 }
 
-gate_secrets_absent() {
-  ! grep -REn 'Bearer |password=|secret=|/home/|/tmp/|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' \
-    examples/portal_governamental_preview --include='*.html' --include='*.json' >/dev/null 2>&1
-}
-
-gate_manifest_all() {
-  local file tokens
-  for file in MODULE.md crates/html-auy/MODULE.md crates/html-auy-macros/MODULE.md crates/html-auy-macros-core/MODULE.md; do
-    [ -f "$file" ] || return 1
-    grep -q '^id: ' "$file" || return 1
-    grep -q '^token: ' "$file" || return 1
-    grep -q '^owner: ' "$file" || return 1
-    grep -q '^invariants:$' "$file" || return 1
-    grep -q '^## Como mudar$' "$file" || return 1
-    grep -q '^## Não fazer$' "$file" || return 1
-  done
-  tokens=$(grep -h '^token: ' MODULE.md crates/*/MODULE.md | sort | uniq -d)
-  [ -z "$tokens" ]
-}
-
-gate_adr_linked() {
-  [ "$(find docs/adr -maxdepth 1 -name '0*.md' -type f | wc -l)" -ge 10 ] &&
-  grep -q 'SemanticNode' docs/adr/README.md &&
-  grep -q 'repo' docs/adr/README.md &&
-  grep -q '0012' docs/adr/README.md
-}
-
-gate_semantic_api() {
-  grep -q '^pub mod semantic;' crates/html-auy/src/lib.rs &&
-  grep -q 'pub use semantic::' crates/html-auy/src/lib.rs &&
-  [ -f crates/html-auy/src/semantic.rs ] &&
-  [ -f crates/html-auy/tests/semantic.rs ]
-}
-
-gate_semantic_tests() { cargo test -p html-auy --test semantic; }
-
-gate_fmt() { cargo fmt --all -- --check; }
-gate_clippy() { cargo clippy --workspace --all-targets --all-features -- -D warnings; }
-gate_test() { cargo test --workspace; }
-gate_audit() { cargo test -p html-auy --features audit; }
-gate_doc() { RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps; }
-gate_supply_chain() { cargo deny check; }
-
 cmd_ctx() {
-  local full=0 arg
-  for arg in "$@"; do case "$arg" in --full-content) full=1 ;; esac; done
-  local files=(
-    MODULE.md
-    crates/html-auy/src/lib.rs
-  )
-  local dropped='[{"path":"crates/html-auy/Cargo.toml","reason":"orçamento de 12.288 bytes"},{"path":"crates/html-auy/src/escape.rs","reason":"orçamento de 12.288 bytes; a invariante escape.single_context está no MODULE.md e o arquivo é lido sob demanda"}]'
-  local total=0 file bytes
+  local full=0 brief=0
+  for arg in "$@"; do case "$arg" in --full-content) full=1 ;; --brief) brief=1 ;; esac; done
+  local files=(MODULE.md docs/ref/context.md)
+  local dropped='[]' total=0 file bytes
   for file in "${files[@]}"; do bytes=$(wc -c < "$file"); total=$((total + bytes)); done
   if [ "$total" -gt 12288 ]; then
+    files=(MODULE.md)
+    dropped='[{"path":"docs/ref/context.md","reason":"orçamento de 12.288 bytes"}]'
+    total=0
+    for file in "${files[@]}"; do total=$((total + $(wc -c < "$file"))); done
+  fi
+  if [ "$total" -gt 12288 ]; then
     err "ctx acima do orçamento: $total bytes"
-    emit false ctx '{}' "$(error_obj 'ctx.budget' 'pacote acima de 12.288 bytes' 'repo ctx module=html-auy --brief --json' 'reduza a lista de arquivos do ctx sem remover informação necessária')" '[]'
+    emit false ctx '{}' "$(error_obj 'ctx.budget' 'pacote acima de 12.288 bytes' 'repo ctx module=html-auy --brief --json' 'reduza o contexto sem remover informação necessária')" '[]'
     return 2
   fi
   if [ "$JSON" -eq 1 ]; then
     local items=''
-    for file in "${files[@]}"; do
-      items+="$(printf '{"path":"%s","bytes":%s},' "$(esc "$file")" "$(wc -c < "$file")")"
-    done
+    for file in "${files[@]}"; do items+="$(printf '{"path":"%s","bytes":%s},' "$(esc "$file")" "$(wc -c < "$file")")"; done
     items="${items%,}"
     emit true ctx "$(printf '{"module":"html-auy","included":[%s],"dropped":%s,"bytes":%s,"command":"repo verify module=html-auy --strict"}' "$items" "$dropped" "$total")" 'null' '[]'
     return 0
@@ -251,63 +276,153 @@ cmd_ctx() {
 
 cmd_test() {
   if ! require_module "$@"; then return 2; fi
-  if cargo test --workspace >/dev/null 2>&1; then
+  if cargo test --workspace --locked >/dev/null 2>&1; then
     emit true test '{"module":"html-auy","status":"pass"}' 'null' '[]'
     return 0
   fi
   emit false test '{"module":"html-auy","status":"fail"}' \
-    "$(error_obj 'test.failed' 'testes do workspace falharam' 'cargo test --workspace' 'veja stderr do cargo test')" '[]'
+    "$(error_obj 'test.failed' 'testes do workspace falharam' 'cargo test --workspace --locked' 'veja stderr do cargo test')" '[]'
   return 1
 }
 
 cmd_verify() {
-  local strict=0 arg
-  for arg in "$@"; do case "$arg" in --strict) strict=1 ;; esac; done
+  local strict=0 self_test=0 arg
+  for arg in "$@"; do
+    case "$arg" in
+      --strict) strict=1 ;;
+      --self-test) self_test=1 ;;
+    esac
+  done
+  if [ "$self_test" -eq 1 ]; then
+    python3 tools/verify_self_test.py
+    return $?
+  fi
   if ! require_module "$@"; then return 2; fi
-  run_gate manifest.valid 'MODULE.md incompleto; veja MODULE.md' gate_manifest
-  run_gate token.unique 'token duplicado ou ausente; veja MODULE.md' gate_token_unique
-  run_gate surface.exports 'export público fora do contrato declarado' gate_surface_exports
-  run_gate boundary.imports 'dependência de runtime ou I/O no crate público' gate_boundary_imports
-  run_gate boundary.data 'tabela de outro dono declarada no módulo' gate_boundary_data
-  run_gate test.located 'menos de dez arquivos de teste colocalizados' gate_test_located
-  run_gate commands.live 'comando do manifesto não resolve' gate_commands_live
-  run_gate verify.only_gate 'verify não é o único sinal de pronto' gate_verify_only_gate
-  run_gate ctx.always_verifies 'ctx não termina com comando de prova' gate_ctx_always_verifies
-  run_gate index.fresh 'spec, geração ou links desatualizados' gate_index_fresh
-  run_gate gen.only_path 'derivado divergente do gerador' gate_gen_only_path
-  run_gate determinism.injected 'relógio, id, random ou I/O direto no núcleo' gate_determinism_injected
-  run_gate errors.structured 'envelope de erro incompleto' gate_errors_structured
-  run_gate dispatch.fail_loud 'comando desconhecido não falha alto' gate_dispatch_fail_loud
-  run_gate manifest.all 'módulo sem manifesto, token duplicado ou contrato incompleto' gate_manifest_all
-  run_gate adr.linked 'mudança de contrato sem ADR ligada ao diff' gate_adr_linked
-  run_gate semantic.contract 'SemanticNode ausente ou incompleto' gate_semantic_api
-  run_gate semantic.exhaustive 'projeções não derivadas da árvore semântica' gate_semantic_tests
+  run_gate manifest.valid 'MODULE.md declara identidade, adoção, contratos e invariantes' \
+    'não prova que o módulo atende à população' 'python3 tools/check_manifest.py MODULE.md' gate_manifest
+  run_gate token.unique 'token do módulo é único e explícito' 'não prova unicidade global entre repositórios' \
+    'token duplicado ou ausente' gate_token_unique
+  run_gate surface.exports 'public.contracts coincide com a superfície reexportada' \
+    'não compara assinaturas nem semver' 'export público fora do contrato declarado' gate_surface_exports
+  run_gate boundary.imports 'crate público não declara runtime HTTP nem I/O' \
+    'não mede dependências transitivas' 'dependência de runtime ou I/O no crate público' gate_boundary_imports
+  run_gate boundary.data 'módulo não declara tabela de outro dono' 'não verifica schema SQL' \
+    'tabela de outro dono declarada no módulo' gate_boundary_data
+  run_gate boundary.contracts 'contratos de fronteira derivam das invariantes' \
+    'não prova a população real' 'contrato de fronteira ausente ou divergente' gate_boundary_contracts
+  run_gate test.located 'testes de integração estão colocalizados no crate' \
+    'não garante cobertura de comportamento' 'menos de dez arquivos de teste colocalizados' gate_test_located
+  run_gate commands.live 'comandos do manifesto resolvem no repositório' 'não prova execução em CI' \
+    'comando do manifesto não resolve' gate_commands_live
+  run_gate verify.only_gate 'verify é citado como único sinal no README e CI' 'não impede outro selo fora do repositório' \
+    'verify não é o único sinal de pronto' gate_verify_only_gate
+  run_gate ctx.always_verifies 'ctx termina com o comando de verificação' 'não mede utilidade do contexto' \
+    'ctx não termina com comando de prova' gate_ctx_always_verifies
+  run_gate index.fresh 'spec, índices, referências e links estão frescos' 'não mede semântica dos documentos' \
+    'derivado ou link desatualizado' gate_index_fresh
+  run_gate gen.only_path 'tabela, preview, índice e refs derivam dos geradores' 'não mede qualidade do preview' \
+    'derivado divergente do gerador' gate_gen_only_path
+  run_gate determinism.injected 'núcleo não usa relógio, random, I/O ou HashMap diretos' 'não prova propriedades de todas as entradas' \
+    'relógio, id, random ou I/O direto no núcleo' gate_determinism_injected
+  run_gate errors.structured 'ferramentas emitem envelope JSON com erro estruturado' 'não mede ergonomia humana' \
+    'envelope de erro incompleto' gate_errors_structured
+  run_gate dispatch.fail_loud 'operação desconhecida falha alto com exit 2 e envelope' 'não mede todos os verbos' \
+    'comando desconhecido não falha alto' gate_dispatch_fail_loud
+  run_gate manifest.all 'manifesto único, sem tokens duplicados em crates' 'não detecta divergência de documentação derivada' \
+    'módulo sem manifesto ou token duplicado' gate_manifest_all
+  run_gate adr.linked 'decisões ligadas ao diff estão indexadas' 'não prova que todo diff tem ADR' \
+    'mudança de contrato sem ADR ligada ao diff' gate_adr_linked
+  run_gate semantic.contract 'SemanticNode e superfície semântica existem' 'não prova semântica correta' \
+    'SemanticNode ausente ou incompleto' gate_semantic_api
+  run_gate semantic.exhaustive 'projeções derivam da árvore semântica' 'não prova afirmações de acessibilidade real' \
+    'projeções não derivadas da árvore semântica' gate_semantic_tests
   run_evidence_gate
   run_agent_measure_gate
-  run_gate secrets.absent 'valor sensível em golden do preview' gate_secrets_absent
-  if command -v cargo-deny >/dev/null 2>&1; then
-    run_gate supply.chain 'cargo-deny falhou' gate_supply_chain
+  run_gate secrets.absent 'preview não contém segredo, PII ou caminho absoluto' 'não detecta segredo fora do preview' \
+    'valor sensível em golden do preview' gate_secrets_absent
+  run_gate fmt.check 'código formatado por rustfmt' 'não prova estilo semântico' 'cargo fmt --check falhou' gate_fmt
+  run_gate size.file_length 'nenhum arquivo editável passa de 500 linhas' 'não mede coesão do arquivo' \
+    'arquivo acima do limite de 500 linhas' gate_size
+  run_gate lint.sync 'bloco de lints do workspace igual ao canônico' 'não prova que lints cobrem todos os riscos' \
+    'lint divergente do template canônico' gate_lint_sync
+  run_gate lint.clippy 'clippy sem warnings em todas as features' 'não prova ausência de bugs' \
+    'clippy falhou com --all-features' gate_clippy
+  run_gate lint.clippy.min 'clippy sem warnings sem features padrão' 'não prova ausência de bugs' \
+    'clippy falhou com --no-default-features' gate_clippy_min
+  run_gate doc.build 'rustdoc compila com warnings como erro' 'não prova qualidade do exemplo' \
+    'cargo doc falhou' gate_doc
+  run_gate doc.links 'links relativos existem em docs e raiz' 'não valida URLs externas' \
+    'link relativo quebrado' gate_links
+  if command -v typos >/dev/null 2>&1; then
+    run_gate doc.typos 'documentação e comentários sem erros ortográficos' 'não valida estilo editorial' \
+      'typos encontrou erros' typos --config _typos.toml .
   else
-    add_gate supply.chain skip 'cargo-deny indisponível localmente; CI executa o gate' 0
+    add_not_run doc.typos 'binário typos indisponível localmente; CI executa o gate'
   fi
-  local gates="${GATE_LINES[*]}"
+  run_gate test.unit 'testes unitários passam' 'não cobre integração' 'cargo test --lib falhou' gate_test_unit
+  run_gate test.integration 'testes de integração passam' 'não cobre uso real em navegador' 'cargo test --tests falhou' gate_test_integration
+  run_gate test.compile_fail 'fixtures trybuild fixam o que não compila' 'não prova comportamento em runtime' 'cargo test --test ui falhou' gate_test_compile_fail
+  run_gate test.e2e 'testes de aceitação ponta a ponta passam' 'não substitui navegador real' 'testes de aceitação falharam' gate_test_e2e
+  run_gate test.property 'testes de propriedade passam' 'não prova para todo input infinito' 'proptest falhou' gate_test_property
+  run_gate test.no_default 'workspace testa sem features padrão' 'não testa combinações futuras' 'cargo test --no-default-features falhou' gate_test_no_default
+  if command -v cargo-deny >/dev/null 2>&1; then
+    run_gate deps.policy 'dependências respeitam allowlist, advisories e bans' 'não garante que toda dependência é necessária' 'cargo deny check falhou' gate_supply_chain
+  else
+    add_not_run deps.policy 'cargo-deny indisponível localmente; CI executa o gate'
+  fi
+  if command -v cargo-machete >/dev/null 2>&1; then
+    run_gate deps.unused 'nenhuma dependência declarada sem uso' 'não mede dependências transitivas' 'cargo machete falhou' gate_deps_unused
+  else
+    add_not_run deps.unused 'cargo-machete indisponível localmente; CI executa o gate'
+  fi
+  if command -v cargo-hack >/dev/null 2>&1; then
+    run_gate feature.matrix 'cada feature compila isoladamente' 'não testa powerset' 'cargo hack check falhou' gate_feature_matrix
+  else
+    add_not_run feature.matrix 'cargo-hack indisponível localmente; CI executa o gate'
+  fi
+  run_gate api.snapshot 'snapshot de API em docs/ref/api.txt confere com a fonte' 'não compara assinaturas completas' 'api.txt divergente' gate_api_snapshot
+  add_not_run api.semver 'sem baseline publicado no crates.io; a primeira publicação é o baseline'
+  run_gate manifest.identity 'identidade crates.io e docs.rs completa nos três crates' 'não valida conteúdo do pacote' 'metadado de identidade ausente' gate_manifest_identity
+  run_gate pkg.check 'tarball do núcleo empacota e compila' 'não prova publicação no crates.io' 'cargo package falhou' gate_pkg_check
+  add_not_run pkg.dry_run 'dry-run de registry exige publicação ordenada de html-auy-macros-core → html-auy-macros → html-auy; CI release executa'
+  add_not_run proof.verus 'Verus é opcional e não foi adotado para este crate'
+  add_not_run proof.no_cheating 'Verus é opcional e não foi adotado para este crate'
+  add_not_run proof.fmt 'Verus é opcional e não foi adotado para este crate'
+  run_gate quality.sonar.token 'nenhum token Sonar versionado em texto claro' 'não detecta segredo em imagem ou log' 'token Sonar encontrado no repositório' gate_sonar_token
+  if [ -n "${SONAR_HOST_URL:-}" ]; then
+    run_gate quality.sonar 'análise SonarQube e quality gate bloqueante' 'não substitui revisão manual' 'sonar-scanner falhou' sonar-scanner
+  else
+    add_not_run quality.sonar 'servidor SonarQube ausente localmente; CI executa quando SONAR_HOST_URL existe'
+  fi
+  run_gate obs.instrument.coverage 'crate público não emite telemetria de runtime por decisão no_std' 'não mede observabilidade do consumidor' 'instrumentação inesperada no crate público' gate_instrumentation
+  add_not_run obs.instrument.skip_all 'sem runtime de telemetria em crate no_std; regra dura 13 e docs/ops/telemetria.md'
+  add_not_run obs.instrument.targets 'sem runtime de telemetria em crate no_std; regra dura 13 e docs/ops/telemetria.md'
+  add_not_run obs.instrument.elapsed_ns 'sem runtime de telemetria em crate no_std; regra dura 13 e docs/ops/telemetria.md'
+  add_not_run obs.instrument.ab_variant 'sem runtime de telemetria em crate no_std; regra dura 13 e docs/ops/telemetria.md'
+
+  local gates not_run warnings waivers='[]'
   gates="$(printf '%s\n' "${GATE_LINES[@]}" | paste -sd, -)"
-  local warnings=''
+  not_run="$(if [ "${#NOT_RUN_LINES[@]}" -gt 0 ]; then printf '%s\n' "${NOT_RUN_LINES[@]}" | paste -sd, -; else printf ''; fi)"
   if [ "${#WARNINGS[@]}" -gt 0 ]; then
     warnings="$(printf '"%s",' "${WARNINGS[@]}")"
     warnings="[${warnings%,}]"
   else
     warnings='[]'
   fi
-  local failed=${#FAILURES[@]}
-  if [ "$failed" -eq 0 ]; then
-    emit true verify "$(printf '{"module":"html-auy","processed":%s,"failed":0,"gates":[%s]}' "${#GATE_LINES[@]}" "$gates")" 'null' "$warnings"
+  local data
+  data=$(printf '{"schema":"gate-report/1","catalog_version":"1.0.0","adoption":"critical","gates":[%s],"not_run":[%s],"waivers":%s,"summary":{"pass":%s,"fail":%s,"not_verified":%s,"waived":%s,"not_run":%s}}' \
+    "$gates" "$not_run" "$waivers" "$PASS_COUNT" "$FAIL_COUNT" "$NOT_VERIFIED_COUNT" "$WAIVED_COUNT" "$NOT_RUN_COUNT")
+  local blocked=0
+  if [ "$FAIL_COUNT" -gt 0 ]; then blocked=1; fi
+  if [ "$strict" -eq 1 ] && { [ "$NOT_VERIFIED_COUNT" -gt 0 ] || [ "$WAIVED_COUNT" -gt 0 ]; }; then blocked=1; fi
+  if [ "$blocked" -eq 0 ]; then
+    emit true verify "$data" 'null' "$warnings"
     return 0
   fi
-  err "gates falhos: ${FAILURES[*]}"
-  emit false verify "$(printf '{"module":"html-auy","processed":%s,"failed":%s,"gates":[%s]}' "${#GATE_LINES[@]}" "$failed" "$gates")" \
-    "$(error_obj 'verify.failed' "$failed gate(s) falharam" 'repo verify module=html-auy --strict' 'leia os gates com status fail e corrija a causa-raiz')" "$warnings"
-  if [ "$strict" -eq 1 ]; then return 1; fi
+  err "gates bloqueantes: ${FAILURES[*]} ${NOT_VERIFIED_LIST[*]}"
+  emit false verify "$data" \
+    "$(error_obj 'verify.failed' "$FAIL_COUNT gate(s) falharam e $NOT_VERIFIED_COUNT not_verified" 'repo verify module=html-auy --strict' 'leia os gates com status fail/not_verified e corrija a causa-raiz')" "$warnings"
+  if [ "$strict" -eq 1 ] || [ "$FAIL_COUNT" -gt 0 ]; then return 1; fi
   return 0
 }
 
@@ -315,11 +430,13 @@ cmd_gen() {
   [ "${1:-}" = "--check" ] || { err 'gen exige --check'; return 2; }
   if python3 tools/gen_spec.py --check >/dev/null 2>&1 &&
      python3 tools/check_preview.py --check >/dev/null 2>&1 &&
-     python3 tools/gen_index.py --check >/dev/null 2>&1; then
-    emit true gen '{"checked":["table.rs","portal_governamental_preview","index.json"]}' 'null' '[]'
+     python3 tools/gen_index.py --check >/dev/null 2>&1 &&
+     python3 tools/gen_ref.py --check >/dev/null 2>&1 &&
+     python3 tools/gen_boundaries.py --check >/dev/null 2>&1; then
+    emit true gen '{"checked":["table.rs","portal_governamental_preview","index.json","docs/ref/api.txt","docs/ref/boundary-contracts.jsonl"]}' 'null' '[]'
     return 0
   fi
-  emit false gen '{}' "$(error_obj 'gen.stale' 'derivado divergente da fonte' 'python3 tools/gen_spec.py && python3 tools/check_preview.py --write && python3 tools/gen_index.py' 'regenere e re rode --check')" '[]'
+  emit false gen '{}' "$(error_obj 'gen.stale' 'derivado divergente da fonte' 'python3 tools/gen_spec.py && python3 tools/check_preview.py --write && python3 tools/gen_index.py && python3 tools/gen_ref.py && python3 tools/gen_boundaries.py' 'regenere e rode --check')" '[]'
   return 4
 }
 
@@ -334,22 +451,26 @@ cmd_index() {
   return 4
 }
 
+CMD=""
 main() {
-  local cmd="${1:-}"
+  CMD="${1:-}"
   [ "$#" -gt 0 ] && shift
+  local arg
   for arg in "$@"; do [ "$arg" = "--json" ] && JSON=1; done
-  case "$cmd" in
+  case "$CMD" in
     ctx) cmd_ctx "$@" ;;
     test) cmd_test "$@" ;;
     verify) cmd_verify "$@" ;;
     gen) cmd_gen "$@" ;;
     index) cmd_index "$@" ;;
-    ''|-h|--help) usage; return 2 ;;
+    ''|-h|--help)
+      usage
+      emit false "${CMD:-help}" '{}' "$(error_obj 'unmatched.operation' 'ajuda não é operação' 'repo verify module=html-auy --strict' 'opções válidas: ctx, test, verify, gen, index')" '[]'
+      return 2 ;;
     *)
-      err "operação desconhecida: $cmd"
-      emit false "$cmd" '{}' "$(error_obj 'unmatched.operation' 'Operação desconhecida.' 'repo --help' ' Operações válidas: ctx, test, verify, gen, index')" '[]'
-      return 2
-      ;;
+      err "operação desconhecida: $CMD"
+      emit false "$CMD" '{}' "$(error_obj 'unmatched.operation' 'Operação desconhecida.' 'repo verify module=html-auy --strict' 'opções válidas: ctx, test, verify, gen, index')" '[]'
+      return 2 ;;
   esac
 }
 

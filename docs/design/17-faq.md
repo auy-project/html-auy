@@ -1,5 +1,8 @@
 # 17 — Perguntas difíceis
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 **Por que publicar como crate?**
 Porque o projeto passou de artefato interno a biblioteca pública em 2026-11-07. O crate `html-auy`
 segue semver, tem MSRV declarada e é instalável pelo crates.io; o custo é suporte a consumidores
@@ -66,7 +69,7 @@ Sim: tokens são dados; o `/theme.css` muda de `ETag` e a próxima request receb
 endpoint privado `no-store`.
 
 **E se o projeto morrer?**
-O código é MIT OR Apache-2.0 e o crate `html-auy` 0.2.0 continua disponível no crates.io; o consumidor pode
+O código é MIT OR Apache-2.0 e o crate `html-auy` 0.2.x está disponível no crates.io; o consumidor pode
 vendorizar a versão que usa, mantém os snapshots como contrato e estes documentos como decisão
 registrada. Não há dependência de serviço ou runtime externo.
 

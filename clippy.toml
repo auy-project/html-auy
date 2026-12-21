@@ -4,6 +4,10 @@
 # que a 1.92 (docs/design/22 §2).
 msrv = "1.92"
 
+# Comentário // SAFETY: deve ficar colado ao bloco, não acima de atributo/statement.
+accept-comment-above-attributes = false
+accept-comment-above-statement = false
+
 # Caminhos absolutos: `crate::` e `core/alloc::` até 3 segmentos são aceitos; acima disso, `use`.
 absolute-paths-allowed-crates = ["std", "core", "alloc", "crate"]
 absolute-paths-max-segments = 3
@@ -25,12 +29,15 @@ stack-size-threshold = 65536
 future-size-threshold = 8192
 
 # Teste: `.unwrap()`/`assert!` são o mecanismo de falha, não descuido.
+# Exceção local aprovada em docs/adr/0023-excecoes-de-lint-e-clippy.md (dono st-all-one,
+# reavaliação 2027-06-30): o corpus de testes usa expect/unwrap para localizar a falha.
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
 allow-panic-in-tests = true
 allow-print-in-tests = true
 allow-indexing-slicing-in-tests = true
 allow-expect-in-consts = false
+allow-unwrap-in-consts = false
 
 # Nomes genéricos não passam; `..` preserva a lista padrão do clippy.
 disallowed-names = ["foo", "baz", "quux", "tmp", "thing", "stuff", "misc", ".."]

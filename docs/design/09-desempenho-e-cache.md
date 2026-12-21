@@ -1,5 +1,8 @@
 # 09 — Desempenho e cache
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 ## 1. Modelo de alocação
 
 - `html!` produz um único `String` dentro de `Markup` (uma alocação por bloco, não por nó).
@@ -42,7 +45,8 @@ Metas declaradas (não dogmas):
 
 | Recurso | `Cache-Control` | Por quê |
 |---|---|---|
-| asset com hash no nome (`.a1b2c3.css/.js`, fonte, ícone) | `public, max-age=31536000, immutable` | o nome muda com o conteúdo |
+| asset com `AssetVersion` canônico (`?v=<12 hex sha256>`) | `public, max-age=31536000, immutable` | a URL muda com o conteúdo |
+| asset sem `AssetVersion` (mesmo com hex no nome) | `public, max-age=86400` revalidável | nome não é identidade de conteúdo |
 | `/sw.js`, `/manifest.webmanifest` | `no-cache` + `ETag` | URL fixa por protocolo |
 | HTML público | `public, no-cache` + `ETag` | revalida barato; conteúdo muda sem deploy |
 | HTML autenticado / formulário | `private, no-cache` + `ETag` | **`no-store` é proibido**: bloqueia `bfcache` e o "voltar" fica lento |

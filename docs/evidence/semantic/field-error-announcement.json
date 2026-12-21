@@ -1,0 +1,23 @@
+{
+  "schema": "exclusion-evidence/1",
+  "task_id": "field-error-announcement",
+  "layer": "interface",
+  "population": "pessoas que usam leitor de tela e navegam por formulários com erro",
+  "assistive_tech": "leitor de tela não medido nesta sessão",
+  "level": "E1",
+  "success": false,
+  "time_ms": 0,
+  "errors": 0,
+  "assistance_needed": 0,
+  "steps_added": 0,
+  "barrier_codes": ["nao-medido"],
+  "baseline": {
+    "version": "0.2.0",
+    "success": false
+  },
+  "facilitator": "pendente: facilitador externo não designado",
+  "git_sha": "97078cc",
+  "consent_ref": "pendente: consentimento guardado fora do repositório",
+  "status": "not_verified",
+  "notes": "Registro honesto de ausência de amostragem real; não aprova uso por população."
+}

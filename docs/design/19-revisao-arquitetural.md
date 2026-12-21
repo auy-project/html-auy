@@ -1,5 +1,8 @@
 # 19 — Revisão arquitetural: a menor máquina que cumpre os objetivos
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 > **Documento histórico.** O desenho abaixo antecede o 0.1.0 público; nomes `html-core`/`html-spec`/`html-macro` referem-se a crates da fase interna. O estado atual está em [`01`](01-arquitetura.md) e D35 em [`13`](13-decisoes.md).
 
 
@@ -149,7 +152,7 @@ que falha.** Depois desta revisão, nenhuma promessa fica em cima de "o desenvol
 
 ## 7. Aplicado nesta revisão
 
-> **Estado vigente (0.2.0):** 71 invariantes = 59 `block` / 4 `type` / 8 `output`. Os números
+> **Estado vigente (0.2.3):** 71 invariantes = 59 `block` / 4 `type` / 8 `output`. Os números
 > abaixo são a foto desta revisão, não a contagem atual.
 
 1. **Escopo por invariante** (`spec/elements.toml` → `[invariants]`): **62 `block`** (a macro recusa),

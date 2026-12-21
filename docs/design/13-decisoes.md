@@ -1,5 +1,8 @@
 # 13 — Decisões
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 > **Registro histórico.** D0–D35 são o ledger anterior à pasta [`../adr/`](../adr/README.md). Decisões
 > novas viram um ADR em `docs/adr/`; este arquivo não é reescrito, exceto para marcar uma decisão como
 > superada.

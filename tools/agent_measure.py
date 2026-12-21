@@ -137,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("files", nargs="*")
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     if not args.files:
-        default = sorted(Path("evidence/agent").glob("*.json")) + sorted(Path("evidence").glob("agent-measure*.json"))
+        default = sorted(Path("docs/evidence/agent").glob("*.json")) + sorted(Path("docs/evidence").glob("agent-measure*.json"))
         args.files = [str(path) for path in default]
         if not args.files:
             return emit_failure(
@@ -145,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
                 structured_error(
                     "measure.absent", "nenhuma medição de agente versionada",
                     "python3 tools/agent_measure.py validate ARQUIVO.json",
-                    "forneça arquivos ou versione medições em evidence/agent/",
+                    "forneça arquivos ou versione medições em docs/evidence/agent/",
                 ),
                 exit_code=3,
                 text="ERROR nenhuma medição de agente versionada; forneça ARQUIVO.json",

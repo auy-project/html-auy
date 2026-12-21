@@ -1,5 +1,8 @@
 # 06 — Shell, tema e atualização em runtime
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 > **Em revisão:** [`19`](19-revisao-arquitetural.md) §4.2 propõe que **tema e `/theme.css` saiam do
 > crate** (viram contrato do consumidor); do crate fica `Page` + `Class`/`data-*`. As §3–§7 abaixo
 > passariam a ser documentação de consumidor, não de crate.

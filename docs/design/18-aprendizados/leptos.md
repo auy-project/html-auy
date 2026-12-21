@@ -1,5 +1,8 @@
 # `leptos` 0.8 — composição sem reatividade
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 Leptos é um framework full-stack em Rust: componentes são funções, `view!` produz uma árvore reativa,
 `ssr`/`hydrate` compilam o mesmo código para nativo e para WebAssembly, e `islands` reduz o WASM a
 "ilhas" hidratadas. Este conjunto (23 capítulos + `SKILL.md`, ~3.200 linhas, MIT) é o corpus mais próximo

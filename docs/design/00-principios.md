@@ -1,5 +1,8 @@
 # 00 — Princípios, escopo e glossário
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 ## 1. O problema, com precisão
 
 Gerar HTML em Rust é resolvido, hoje, por quatro famílias de solução (detalhadas em

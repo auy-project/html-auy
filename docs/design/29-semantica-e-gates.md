@@ -1,5 +1,8 @@
 # 29 — Semântica, confiança e gates
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 Este documento descreve o contrato novo de `html-auy` depois da segunda passada AIOA. Ele
 explica **por que** a semântica nasce no tipo e **onde** cada fronteira aparece no diff. Não é
 checklist de acessibilidade: nenhuma contagem de `aria-*` nem gate interno prova uso real por
@@ -84,7 +87,7 @@ bytes canônicos. `agent-measure/1` registra `ctx_bytes`, `output_tokens`, `file
 `correct_decisions`, `verification_latency_ms`, `git_sha`, `image_digest` e `runtime`, sem
 autorrelato. `output_tokens: null` impede publicação da razão em tokens; `correct_decisions: 0`
 é inválido para a razão. O julgamento é externo ao agente, e a agregação usa mediana e variância.
-Os três manifestos de crate são fatias de produto sob o mesmo dono declarado pelo repositório.
+Há um único `MODULE.md` na raiz, sob o dono declarado pelo repositório; manifestos de crate não existem (ADR 0022).
 
 ## 5. Gates como sinal, não como selo
 
@@ -96,11 +99,13 @@ produto entram quando há superfície e saem pelo teste de remoção:
 |---|---|---|
 | `semantic.contract` | Nó sem campo obrigatório, enum fora do conjunto, mídia sem alternativa | Que a pessoa entende ou consegue operar a superfície |
 | `semantic.exhaustive` | `kind` sem projetor; saída que reconstrói regra em vez de derivar do nó | Que as saídas são úteis em voz, CLI ou ampliação |
-| `evidence.semantic` | Mudança de fronteira sem registro ligado ao diff: `task`, `participants`, `assistive_tech`, `divergence`, `decision`, `diff_path`, `status` | Uso real por populações; nenhum participante é inventado para fechar gate |
+| `evidence.semantic` | Registro `exclusion-evidence/1` sem amostragem real: `status: not_verified`, população, nível E, baseline, facilitador e consentimento opaco | Uso real por populações; `not_verified` bloqueia `--strict` e nenhum participante é inventado para fechar gate |
 | `secrets.absent` | Valor com forma de credencial, PII, caminho absoluto ou timestamp em golden/`ctx` | Resistência a ataque real |
 
-`evidence.semantic` usa `status: pending` ou `observed` com artefato citado. Sem amostragem real,
-o gate fica `manual/skip` com aviso — verde falso é pior que pendência declarada. Quando a
+`evidence.semantic` usa `exclusion-evidence/1`; `pass`/`fail` exigem amostragem real E1–E4 com
+identidade nomeada, e `not_verified` é reportado como `not_verified` e bloqueia `--strict` — verde
+falso é pior que pendência declarada. `agent.measure` sem medições versionadas também fica
+`not_verified`, nunca `pass`. Quando a
 amostragem com NVDA, VoiceOver, TalkBack, Braille, teclado alternativo ou ampliador encontra
 divergência, o achado volta a `SemanticNode`, `operations`, gerador e golden na mesma mudança. Um
 relatório separado não é entrega.

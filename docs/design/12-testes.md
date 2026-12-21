@@ -1,5 +1,8 @@
 # 12 — Testes
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 ## 1. Pirâmide adotada
 
 ```

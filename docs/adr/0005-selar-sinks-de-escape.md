@@ -46,3 +46,43 @@ isso reintroduziria, pela porta de extensão, o bypass que os tipos proibiam.
 | `Raw` com nome explícito e documento de alerta | normaliza o escape hatch; a tese D2 o recusa desde o início |
 | Escapar na inserção, no `Markup` | o contexto já foi perdido nesse ponto; um mesmo valor precisa de escapes diferentes em texto e atributo |
 | `unsafe` para marcar bytes confiáveis | o crate proíbe `unsafe` e a marcação não impediria conteúdo hostil |
+
+## Gatilho
+
+Mudança de contrato, superfície, gate ou fronteira registrada nesta decisão.
+
+## Pedido
+
+Eliminar a divergência descrita em Contexto sem reabrir o contrato público.
+
+## População afetada
+
+Consumidores da API pública, mantenedores do módulo e gates de CI; populações de usuários são alcançadas apenas pelos artefatos gerados.
+
+## Oráculo
+
+`derived`: os testes e gates do repositório que acompanham a decisão.
+
+## Contraexemplo
+
+A situação de Contexto sem esta decisão: o comportamento antigo deve falhar no teste ou gate citado na decisão.
+
+## Alternativa real
+
+Manter o comportamento anterior e registrar a divergência no design (rejeitada por deixar duas verdades).
+
+## Escolha
+
+A decisão registrada nas seções Decisão/Escolha/Formato deste arquivo.
+
+## Consequência
+
+As consequências descritas neste arquivo; `./repo verify module=html-auy --strict` fiscaliza o contrato.
+
+## Não provado
+
+Uso real por população, contraste, foco, layout e navegador real não são provados por este ADR nem por testes unitários.
+
+## Gatilho de reavaliação
+
+2027-06-30 ou quando um teste/gate que sustenta a decisão mudar.

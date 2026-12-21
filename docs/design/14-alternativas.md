@@ -1,5 +1,8 @@
 # 14 — Alternativas avaliadas
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 ## 1. O quadrante que ninguém ocupa
 
 | | props tipadas | HTML é o artefato (sem runtime) | atributo intrínseco validado |

@@ -17,17 +17,20 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: "1.100"
+          toolchain: "1.100.1"
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all -- --check
-      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
-      - run: cargo test --workspace
-      - run: cargo test -p html-auy --features audit
+      - run: bash tools/check-file-length.sh .
+      - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+      - run: cargo clippy --workspace --all-targets --no-default-features --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: cargo test --workspace --no-default-features --locked
+      - run: cargo test -p html-auy --features audit --locked
       - name: rustdoc (default e all-features)
         run: |
-          RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps
-          RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps --all-features
+          RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps --locked
+          RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps --all-features --locked
       - name: árvore normal sem a feature
         run: |
           cargo tree -p html-auy -e normal > /tmp/tree.txt
@@ -45,13 +48,20 @@ jobs:
           python3 tools/gen_index.py --check
           python3 tools/semantic_evidence.py validate
           python3 -m unittest discover -s tools/tests -v
-      - name: AIOA verify
+      - name: AIOA verify e self-test
         run: |
           ./repo gen --check
           ./repo index --check
+          ./repo verify --self-test
           ./repo verify module=html-auy --strict
-      - name: pacote autocontido do núcleo
-        run: cargo package -p html-auy-macros-core --locked
+      - name: feature matrix
+        run: |
+          cargo install cargo-hack --locked
+          cargo hack check --workspace --each-feature --all-targets --locked
+      - name: pacote autocontido do núcleo e artefatos
+        run: |
+          cargo package --list -p html-auy-macros-core --locked
+          cargo package -p html-auy-macros-core --locked
 
   msrv:
     # A MSRV só vale se o compilador da MSRV compila. `--lib` deixa `trybuild` de fora:
@@ -77,12 +87,35 @@ jobs:
           toolchain: "1.100"
       - uses: taiki-e/install-action@v2
         with:
-          # `typos` fica de fora: dicionário só em inglês, corpus todo em pt-BR (docs/design/21 §7).
           tool: cargo-deny,cargo-machete,cargo-audit
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: typos
+      - run: typos --config _typos.toml .
       - run: cargo deny check
       - run: cd fuzz && cargo deny check
       - run: cargo audit
       - run: cargo machete
+
+  sonar:
+    if: ${{ vars.SONAR_HOST_URL != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100.1"
+          components: clippy
+      - run: cargo clippy --workspace --all-targets --all-features --locked --message-format=json > target/clippy.json || true
+      - name: SonarQube scan com quality gate bloqueante
+        uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+        with:
+          args: -Dsonar.qualitygate.wait=true
 
   miri:
     env:

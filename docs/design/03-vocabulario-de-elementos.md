@@ -1,5 +1,8 @@
 # 03 — Vocabulário de elementos (`spec/elements.toml`)
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 ## 1. Por que a tabela é dado
 
 Os elementos usados pelo escopo de origem (6.765 ocorrências, medido) mais o que o vocabulário precisa

@@ -1,5 +1,8 @@
 # web-performance — 2.0.0
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 Conjunto de 20 arquivos (3.616 linhas) que sintetiza os guias de Web Performance da MDN em referência
 "AI-optimized" de padrões modernos (2024–2025): Core Web Vitals, caminho crítico de renderização,
 estratégias de carregamento, cache/entrega, APIs de medição e anti-padrões. Aqui ele é lido com um

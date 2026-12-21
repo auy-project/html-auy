@@ -24,16 +24,9 @@ texto. Esses casos pertencem ao teste, ao commit e à documentação de uso.
 
 ## Formato mínimo
 
-```text
-# ADR NNNN — Título curto
-
-- Status: proposto | aceito | rejeitado | superado por ADR-XXXX
-- Data: AAAA-MM-DD
-- Contexto: o problema e a força que obriga a decidir
-- Decisão: o que fica valendo
-- Consequências: o que melhora, o que custa e o que fica proibido
-- Alternativas: o que foi considerado e por que não venceu
-```
+O template vigente está em [`TEMPLATE.md`](TEMPLATE.md): dez seções obrigatórias (`Gatilho`,
+`Pedido`, `População afetada`, `Oráculo`, `Contraexemplo`, `Alternativa real`, `Escolha`,
+`Consequência`, `Não provado`, `Gatilho de reavaliação`).
 
 O arquivo `NNNN-slug.md` é imutável depois de aceito. Uma mudança de entendimento vira outro ADR com
 `Status: superado por ADR-XXXX` no antigo.
@@ -93,6 +86,14 @@ O ADR real e completo que inaugura esta pasta é o
 | [0018](0018-asset-policy-e-plano.md) | `AssetPolicy`/`AssetPlan` com type-state estrito, ordem canônica e metadados derivados | aceito |
 | [0019](0019-terceiros-isolados.md) | Terceiros isolados: iframe estrito e `TrustedMarkup` de um único produtor registrado | aceito |
 | [0020](0020-legado-inline-explicito.md) | Legado inline explícito com política, hash/nonce CSP e aviso estruturado | aceito |
+| [0021](0021-listas-dinamicas.md) | Listas dinâmicas com `List` | aceito |
+| [0022](0022-manifesto-unico-e-contrato-de-fronteira.md) | Manifesto único, adoção critical e Contratos de Fronteira derivados | aceito |
+| [0023](0023-excecoes-de-lint-e-clippy.md) | Exceções locais de lint/clippy e ausência de telemetria runtime | aceito |
+| [0024](0024-evidencia-de-exclusao-tri-estado.md) | Evidência de exclusão em `exclusion-evidence/1` com `not_verified` honesto | aceito |
+| [0025](0025-cache-longo-com-hash-canonico.md) | Cache longo só com hash canônico do router | aceito |
+| [0026](0026-superficie-publica-nao-exaustiva-e-erros.md) | Superfície pública não exaustiva e erro uniforme | aceito |
+| [0027](0027-verificacao-com-gate-report-e-self-test.md) | `repo verify` real, `gate-report/1` e self-test adversarial | aceito |
+| [0028](0028-llms-full-unico-e-excecao-de-tamanho.md) | `llms-full.txt` único e exceção pontual de tamanho | aceito |
 
 ## Registro histórico (D0–D35)
 
@@ -133,7 +134,7 @@ completo em [`../design/13-decisoes.md`](../design/13-decisoes.md).
 | D29 | Tema e shell de consumidor ficam fora do crate | aceita |
 | D30 | `N4` é módulo atrás de feature, não crate nem binário | aceita |
 | D31 | `Msg` é trait do consumidor; o crate não conhece locale | aceita |
-| D32 | Toolchain: pin `1.99`, MSRV `1.92` | aceita |
+| D32 | Toolchain: pin `1.100.1`, MSRV `1.92` | aceita |
 | D33 | Flexibilidade de HTML válido não é escape hatch | aceita |
 | D34 | Assets, root e `style` controláveis sem quebrar o contrato | aceita |
 | D35 | Publicar `0.1.0` como crate público | aceita |

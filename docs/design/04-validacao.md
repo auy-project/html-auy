@@ -1,5 +1,8 @@
 # 04 — Validação: quatro níveis (N3 removido) e seus limites
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 ## 1. Os níveis
 
 | Nível | Mecanismo | Quando falha | Custo para o dev |

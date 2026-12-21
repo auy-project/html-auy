@@ -1,5 +1,8 @@
 # 27 — Lições do `eta` para o 0.1.0
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 > **Documento histórico.** Registra a leitura feita para o 0.1.0; o demo citado foi removido no
 > 0.2.0. O exemplo executável atual é `crates/html-auy/examples/portal_governamental.rs`.
 

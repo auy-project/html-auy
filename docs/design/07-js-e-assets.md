@@ -1,5 +1,8 @@
 # 07 — JavaScript e assets
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 ## 1. Regra única
 
 **JavaScript nunca mora no markup.** Vive em arquivo estático, compilado com hash de conteúdo, e é

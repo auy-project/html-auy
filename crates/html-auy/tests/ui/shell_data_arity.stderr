@@ -5,7 +5,7 @@ error[E0061]: this function takes 3 arguments but 1 argument was supplied
   |             ^^^^^^^^^^^^^^--------------------- two arguments of type `html_auy::Text<'_>` and `html_auy::Lang` are missing
   |
 note: associated function defined here
- --> src/shell.rs
+ --> src/shell/data.rs
   |
   |     pub fn new(
   |            ^^^

@@ -1,5 +1,8 @@
 # _RUST/askama — Askama 0.16.0
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 Corpus de 12 documentos (3.811 linhas) sobre o motor de templates Jinja-like em compile-time para Rust.
 Cobre: criação por `#[derive(Template)]`, enums, `Values` em runtime, debug por `print`, `askama.toml`,
 sintaxe completa (herança, macros com `caller()`, filtros, whitespace), filtros built-in e custom,

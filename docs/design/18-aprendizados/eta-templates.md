@@ -1,5 +1,8 @@
 # `_RUST/eta-templates` — Eta 4.6.0
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 Eta é um motor de template JavaScript leve (EJS-like), ESM-only, que roda em Node, Deno e browser, e
 compila cada template (`<%= %>`, `<%~ %>`, `<% %>`) para uma **função JS** criada em runtime. Este
 conjunto cobre 17 arquivos e 2.400 linhas: sintaxe, partials, helpers, layouts/blocks, custom tags,

@@ -1,5 +1,8 @@
 # 01 — Arquitetura
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 ## 1. Três crates publicados
 
 O repositório implementa três crates, em ordem de dependência:

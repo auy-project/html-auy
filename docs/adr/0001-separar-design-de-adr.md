@@ -47,3 +47,43 @@ superação, data nem alternativas; também mistura decisões ativas com decisõ
 | Criar um ADR para cada D0–D35 agora | reescreve 35 decisões históricas de uma vez e cria duas fontes de verdade |
 | Duplicar os arquivos antigos como redirects | mantém duas árvores e links ambíguos; o projeto prefere corte limpo |
 | Deixar `usage/` na raiz | a wiki já é uma unidade coesa; movê-la não melhora a descoberta |
+
+## Gatilho
+
+Mudança de contrato, superfície, gate ou fronteira registrada nesta decisão.
+
+## Pedido
+
+Eliminar a divergência descrita em Contexto sem reabrir o contrato público.
+
+## População afetada
+
+Consumidores da API pública, mantenedores do módulo e gates de CI; populações de usuários são alcançadas apenas pelos artefatos gerados.
+
+## Oráculo
+
+`derived`: os testes e gates do repositório que acompanham a decisão.
+
+## Contraexemplo
+
+A situação de Contexto sem esta decisão: o comportamento antigo deve falhar no teste ou gate citado na decisão.
+
+## Alternativa real
+
+Manter o comportamento anterior e registrar a divergência no design (rejeitada por deixar duas verdades).
+
+## Escolha
+
+A decisão registrada nas seções Decisão/Escolha/Formato deste arquivo.
+
+## Consequência
+
+As consequências descritas neste arquivo; `./repo verify module=html-auy --strict` fiscaliza o contrato.
+
+## Não provado
+
+Uso real por população, contraste, foco, layout e navegador real não são provados por este ADR nem por testes unitários.
+
+## Gatilho de reavaliação
+
+2027-06-30 ou quando um teste/gate que sustenta a decisão mudar.

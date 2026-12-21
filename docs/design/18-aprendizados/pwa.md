@@ -1,5 +1,8 @@
 # `_RUST/pwa` — guia v2.0 (manifest + service worker, base MDN pós-2023)
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 Este conjunto é um guia de referência sobre **Progressive Web App** compilado a partir da MDN, com 17
 arquivos: 13 capítulos (essenciais, manifest, service worker, offline/background, instalação,
 boas práticas, template mínimo, dois tutoriais, localização do manifest, `scope_extensions`,

@@ -5,11 +5,12 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-documentation = "https://docs.rs/html-auy"
+publish.workspace = true
 description = "Typed, deterministic HTML generation for Rust with accessibility by construction."
 readme = "README.md"
 keywords = ["html", "template", "accessibility", "ssr", "no-std"]
 categories = ["web-programming", "template-engine", "no-std"]
+include = ["src/**", "README.md", "LICENSE-*", "Cargo.toml"]
 
 [lib]
 name = "html_auy"
@@ -30,6 +31,7 @@ audit = ["dep:html5ever", "dep:markup5ever_rcdom"]
 
 [package.metadata.docs.rs]
 all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
 
 [dev-dependencies]
 insta.workspace = true

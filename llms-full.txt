@@ -2,16 +2,15 @@
 
 > `html-auy` is a typed HTML vocabulary for Rust. It validates element/attribute vocabulary at compile time, chooses escaping from the value type, emits deterministic bytes, and treats accessibility as an API and validation property. HTML is an artifact; there is no VDOM, hydration, runtime template, or embedded JavaScript.
 
-This document is the dense, full reference for an LLM working on or with this repository. It is current for `0.2.0` and the working tree described by the repository docs. When this file and code disagree, inspect the code and `spec/elements.toml`; when this file and the normative docs disagree, inspect the docs listed at the end.
+This document is the dense, full reference for an LLM working on or with this repository. It is current for `0.2.3` and the working tree described by the repository docs. When this file and code disagree, inspect the code and `spec/elements.toml`; when this file and the normative docs disagree, inspect the docs listed at the end.
 Canonical machine contract: `MODULE.md`. Single machine surface: `./repo ctx module=html-auy --brief`, `./repo test module=html-auy`, `./repo verify module=html-auy --strict`, `./repo gen --check`. `MODULE.md` wins over this reference.
-
 
 ## 1. Identity, status, and constraints
 
 - Repository: <https://github.com/st-all-one/html-auy>
 - Public crate: `html-auy` (Rust name `html_auy`)
 - Macro crates: `html-auy-macros` (proc-macro) and `html-auy-macros-core` (parser/validator/codegen)
-- Version: `0.2.0`
+- Version: `0.2.3`
 - License: MIT OR Apache-2.0
 - Edition: 2024
 - MSRV: Rust 1.92
@@ -22,7 +21,7 @@ Canonical machine contract: `MODULE.md`. Single machine surface: `./repo ctx mod
 - No `unsafe` in the workspace (`#![forbid(unsafe_code)]`).
 - No binary, CLI, `build.rs`, HTTP server, router, ORM, session store, or `IntoResponse`.
 - No runtime HTML templates and no public raw-HTML sink.
-- Spec size at `0.2.0`: 111 elements, 71 invariants: 59 `block`, 4 `type`, 8 `output`.
+- Spec size at `0.2.3`: 111 elements, 71 invariants: 59 `block`, 4 `type`, 8 `output`.
 - `audit` exposes 13 final-document rules.
 
 The project is not a web framework. It does not perform I/O, read environment variables, resolve locale, access clocks, parse request bodies, manage cookies, or measure rendered CSS. The consumer owns those concerns.
@@ -417,6 +416,8 @@ The crate does not emit CSS, resolve design tokens, or produce `/theme.css`. The
 - contrast and palette validation.
 
 The page remains deterministic: the same `ShellData` produces the same bytes.
+
+---
 
 ## 8. Forms and fields
 
@@ -822,10 +823,10 @@ When generating code or reviewing a change, follow these rules:
 
 ## 18. AIOA second pass: semantic base, derived index, honest evidence
 
-- `MODULE.md` is the canonical manifest. Each published crate also has its own `MODULE.md`; duplicate metadata in README/SKILL/`llms*.txt` is derived and loses on conflict.
-- `./repo ctx module=html-auy --brief` is the package for a clean-context agent; `./repo verify module=html-auy --strict` is the only ready signal. `./repo gen --check` and `./repo index --check` verify generated tables, preview, and the manifest-derived `index.json`.
+- `MODULE.md` at the repository root is the single canonical manifest; crate-level `MODULE.md` files do not exist. Duplicate metadata in README/SKILL/`llms*.txt` is derived and loses on conflict.
+- `./repo ctx module=html-auy --brief` is the package for a clean-context agent; `./repo verify module=html-auy --strict` is the only ready signal. `./repo gen --check` and `./repo index --check` verify generated tables, preview, references, boundary contracts, and the manifest-derived `index.json`.
 - `SemanticNode` carries `id`, `name`, `nature`, `value`, `lang`, optional closed-set `status`, and optional `alternative`. `ProjectionKind::ALL` is exhaustive; `semantic`, `json`, `summary`, `trace`, `visual`, `voice`, `cli`, and `telemetry` are projections of that one node. A new kind without a projector fails `semantic.exhaustive`.
-- `semantic.contract`, `semantic.exhaustive`, `evidence.semantic`, and `agent.measure` are reported by `repo verify`. `evidence.semantic` with `status: pending` is a `skip` with a warning, not an approval. `agent-measure/1` with `output_tokens: null` or no versioned sample never yields a published token ratio.
-- `tools/validate_spec.py`, `tools/gen_spec.py`, `tools/check_links.py`, `tools/data_check.py`, `tools/gen_index.py`, `tools/semantic_evidence.py`, and `tools/agent_measure.py` accept `--json` and return the AIOA envelope `{success, command, data, error, warnings}`; stdout is data and stderr is log.
+- `semantic.contract`, `semantic.exhaustive`, `evidence.semantic`, and `agent.measure` are reported by `repo verify`. `evidence.semantic` uses `exclusion-evidence/1`; `status: not_verified` is reported as `not_verified` and blocks `--strict` (it is not an approval). `agent-measure/1` with `output_tokens: null` or no versioned sample never yields a published token ratio and is reported as `agent.measure: not_verified`.
+- `tools/validate_spec.py`, `tools/gen_spec.py`, `tools/check_links.py`, `tools/data_check.py`, `tools/gen_index.py`, `tools/gen_ref.py`, `tools/gen_boundaries.py`, `tools/semantic_evidence.py`, `tools/agent_measure.py`, and the `tools/check_*.py` contract checks accept `--json` and return the AIOA envelope `{success, command, data, error, warnings}`; stdout is data and stderr is log.
 - Sinks are closed: `Render` and `AttrValue` are sealed; consumers compose `html!`, primitives, and typed values. Source MIME, controls, referrer policy, audio transcripts, field color/range values, and JSON-LD graphs use typed or validated contracts.
-- Universal design is not a parallel accessibility checklist. The `visual`, `voice`, and `cli` projections derive from `semantic`; `evidence/semantic/` records real human sampling when it exists and stays pending when it does not.
+- Universal design is not a parallel accessibility checklist. The `visual`, `voice`, and `cli` projections derive from `semantic`; `docs/evidence/semantic/` records real human sampling when it exists and stays `not_verified` when it does not.

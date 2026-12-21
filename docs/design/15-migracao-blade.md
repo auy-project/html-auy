@@ -1,5 +1,8 @@
 # 15 — Migração do Blade (estudo de caso medido)
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 > **Escopo:** medição do corpus de origem. Os nomes de destino foram atualizados para a API 0.2.0;
 > os números continuam sendo os do estudo original.
 

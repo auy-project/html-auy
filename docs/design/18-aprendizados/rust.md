@@ -1,5 +1,8 @@
 # `rust` — 1.99.1 (Edition 2024)
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 Guia de linguagem e de ferramental — 20 arquivos, 4.901 linhas — que cobre Rust 1.99.1 / Edition 2024
 do `let` até Cargo, macros, FFI e CI. Não é um livro de desenho de API: não há capítulo sobre newtype
 validante, `TryFrom`, spans de proc-macro ou revisão de API pública. O valor para o html-auy está em

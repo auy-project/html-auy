@@ -1,5 +1,8 @@
 # 02 — Tipos e contextos de escape
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 ## 1. `Markup` — o único renderizável
 
 ```rust

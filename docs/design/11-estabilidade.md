@@ -1,5 +1,8 @@
 # 11 — Estabilidade, versionamento e release
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 ## 1. O que é estável
 
 `html-auy` é um crate público a partir de `0.1.0`. Estável significa: código que compila e produz os

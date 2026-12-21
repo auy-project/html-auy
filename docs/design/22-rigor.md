@@ -1,5 +1,8 @@
 # 22 — Rigor de compilação: o que absorver do `sniff-css`
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 > **Proveniência.** Auditado no projeto `sniff-css` deste repositório (8 crates, ~28,6k LOC Rust,
 > `docs/quality.md`, `docs/phase-3.md`, `clippy.toml`, `deny.toml`, `rustfmt.toml`,
 > `.github/workflows/ci.yml`). **Absorção:** integral na configuração; **nada** do domínio (CDP,

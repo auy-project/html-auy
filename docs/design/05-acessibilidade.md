@@ -1,5 +1,8 @@
 # 05 — Acessibilidade (WCAG 2.2 AA e eMAG)
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 ## 1. Estratégia
 
 Acessibilidade não é verificada no fim: ela é **emitida**. A ordem de eficácia adotada:

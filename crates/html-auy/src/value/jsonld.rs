@@ -26,6 +26,7 @@ impl<T: JsonGraph + ?Sized> JsonGraph for &T {
 
 /// Erro estruturado na serialização ou validação do grafo (envelope AIOA).
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct JsonGraphError {
     code: &'static str,
     message: String,

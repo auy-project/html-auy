@@ -1,5 +1,8 @@
 # html-auy — integração profunda com IA
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 > **Estado:** parcialmente implementado em 2026-12-16. O crate já tem `ToolId`,
 > `ToolDescription`, `ToolParamDescription`, `Form::tool`/`ToolForm`, `JsonForScript`,
 > `AgentLiveRegion` e os nós semânticos de mensagem, citação, cartão, confirmação, erro e orçamento,

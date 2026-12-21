@@ -17,6 +17,9 @@ use html5ever::tendril::TendrilSink;
 use html5ever::{ParseOpts, parse_document};
 use markup5ever_rcdom::{Handle, NodeData, RcDom};
 
+mod conformance;
+use conformance::check_conformance;
+
 /// Ordem fixa das regras na saída (desempate quando duas caem no mesmo nó).
 const RULES: [&str; 13] = [
     "main_unique",
@@ -466,49 +469,4 @@ fn valid_name(value: &str) -> bool {
         && value
             .chars()
             .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-' | '[' | ']' | '.'))
-}
-
-fn check_conformance(elements: &[Snapshot], emits: &mut Vec<Emit>) {
-    for (index, element) in elements.iter().enumerate() {
-        if element.tag == "script" && !element.has("src") {
-            let json_ld = element
-                .attr("type")
-                .is_some_and(|kind| kind == "application/ld+json");
-            if !json_ld {
-                push(
-                    emits,
-                    index,
-                    "no_inline_script",
-                    String::from("`<script>` sem `src` e sem `application/ld+json`"),
-                );
-            }
-        }
-        if element.has("style") {
-            push(
-                emits,
-                index,
-                "no_style_attribute",
-                String::from("`style=` em elemento; estilo é token"),
-            );
-        }
-        for (name, _) in &element.attrs {
-            if is_event_handler(name) {
-                push(
-                    emits,
-                    index,
-                    "no_event_handler",
-                    format!("handler inline `{name}`; comportamento é asset declarado"),
-                );
-            }
-        }
-    }
-}
-
-fn is_event_handler(name: &str) -> bool {
-    name.len() > 2
-        && name.starts_with("on")
-        && name
-            .bytes()
-            .skip(2)
-            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
 }

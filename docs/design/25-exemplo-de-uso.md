@@ -1,5 +1,8 @@
 # 25 — Como é usar o crate (demonstração teórica)
 
+**Status: contrato.** Documento de design verificado por `./repo verify module=html-auy --strict`; o que depende de navegador real permanece `manual pendente`.
+
+
 > **Executável:** a versão compilável e completa desta cena está em
 > [`usage/18-exemplo-portal.md`](../usage/18-exemplo-portal.md) e em
 > [`crates/html-auy/examples/portal_governamental.rs`](../../crates/html-auy/examples/portal_governamental.rs).

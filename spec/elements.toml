@@ -7,38 +7,54 @@
 # nunca o produto errado.
 #
 # ── Esquema 2 (revisão após auditoria; ver docs/design/13-decisoes.md D16) ──
-#
 #   schema              versão do FORMATO deste arquivo
 #   meta.spec_version   versão do VOCABULÁRIO; congelada por minor (docs/design/11-estabilidade.md)
 #
+# Formato compacto: `[element]` usa uma tabela inline por elemento (uma linha cada), preservando
+# a ordem das chaves e dos itens de array. A ordem dos atributos é a ordem de emissão na saída
+# (determinismo de bytes, D14). Cada chave de elemento tem a semântica abaixo:
+#   category          string ou array; casa com `children` do pai se QUALQUER categoria estiver na lista.
+#   void              true = sem filhos, sem fechamento.
+#   required          atributos cuja ausência é ERRO DE COMPILAÇÃO (allowlist = required ∪ allowed).
+#   allowed           allowlist adicional; qualquer outro nome é erro.
+#   accessible_name   "required" | "optional" | "none" | "alt" | "title" | "label" | "legend" |
+#                     "caption" | "summary" — nome acessível (WCAG 4.1.2/1.3.1). Substitui o antigo
+#                     pseudo-atributo `label` que estava em `required`.
+#   children          categorias e/ou NOMES de elemento (nome tem precedência sobre categoria).
+#                     `text` = apenas texto (nenhum elemento filho); `none` = só para void.
+#   required_children filho(s) obrigatório(s) — regra estrutural, verificada no bloco.
+#   first_child       filho que precisa vir primeiro.
+#   forbidden_children exceções sobre `children`.
+#   transparent       herda o content model do pai.
+#   invariants        nomes de regra implementados pelo validador (docs/design/04-validacao.md §4).
+#   only              "shell" = só `Page` emite; "component" = só o primitivo (`Form::open`) emite.
+#   roles             papéis ARIA permitidos para o elemento.
+#   order             ordem de emissão específica (só `img`).
+#   deprecated        motivo; advisory e mantém compilação por uma minor.
+#
+# Atributos NUNCA permitidos em nenhum elemento (não aparecem em `allowed`):
+#   on*, srcdoc, formaction, ping, @*, hx-on*, x-on:*, slot=, shadowrootmode, part=,
+#   exportparts, is=, xlink:href  (docs/design/03 §5, docs/design/08 §2)
 schema = 2
 
 [meta]
 spec_version = "2.1.0"
+# categorias de conteúdo-modelo (usadas em `children`); `svg_shape` é própria de SVG
+categories = ["flow", "phrasing", "sectioning", "heading", "form", "table", "media", "metadata", "interactive", "text", "ruby_text", "svg_shape", "json", "none"]
 # Atributos booleanos = PRESENÇA. `disabled="false"` é `true` em HTML, então o tipo é `bool` e o
 # gerador emite só o nome (`<button disabled>`), nunca `disabled="false"`. `hidden` fica de fora
 # porque aceita o valor `until-found` (ver [globals]).
-# categorias de conteúdo-modelo (usadas em `children`); `svg_shape` é própria de SVG
-categories = ["flow", "phrasing", "sectioning", "heading", "form", "table", "media", "metadata",
-              "interactive", "text", "ruby_text", "svg_shape", "json", "none"]
-boolean_attributes = [
-  "async", "checked", "controls", "default", "defer", "disabled", "loop", "multiple",
-  "muted", "open", "playsinline", "readonly", "required", "reversed", "selected",
-]
+boolean_attributes = ["async", "checked", "controls", "default", "defer", "disabled", "loop", "multiple", "muted", "open", "playsinline", "readonly", "required", "reversed", "selected"]
 # escopo medido que originou a tabela: 63 elementos distintos, 6.765 tags
 # (docs/design/15-migracao-blade.md). Elementos entram por PR com decisão registrada (D5).
 
-# ─────────────────────────── globais ───────────────────────────
-
 [invariants]
 # Escopo de cada invariante — a informação que falta em quase toda spec de vocabulário:
-#
 #   block  = decidido dentro de UM bloco `html!` (a macro recusa: erro de compilação)
 #   page   = só o HTML final responde (N4 sobre a saída); a macro NÃO cobra e NÃO promete
-#
+#   type/output = checados em outro estágio (ver chaves `type` e `output`).
 # Toda invariante usada por um elemento precisa estar aqui: é o que impede uma regra de
 # página ser anunciada como garantia de compilação.
-
 a_rel_enum = "block"
 action_required_unless_dialog = "block"
 alt_empty_means_decorative = "block"
@@ -111,34 +127,9 @@ svg_informative_has_name = "block"
 tbody_explicit = "block"
 type_enum = "block"
 
-#   [globals]         atributos universais e seus valores permitidos
-#
-#   [element.<nome>]
-#     category          string ou array. Um elemento casa com `children` do pai se QUALQUER
-#                       categoria dele está na lista (multi-categoria é obrigatório: <a> é
-#                       phrasing E interactive; <img> é phrasing E media).
-#     void              true = sem filhos, sem fechamento.
-#     required          atributos cuja ausência é ERRO DE COMPILAÇÃO.
-#                       IMPLICITAMENTE PERMITIDOS (allowlist = required ∪ allowed).
-#     allowed           allowlist adicional. Qualquer outro nome é erro.
-#     accessible_name   "required" | "optional" | "none" — nome acessível (WCAG 4.1.2/1.3.1).
-#                       Substitui o antigo pseudo-atributo `label` que estava em `required`.
-#     children          categorias e/ou NOMES de elemento. Nome tem precedência sobre categoria.
-#                       `text` = apenas texto (nenhum elemento filho); `none` = só para void.
-#     required_children filho(s) obrigatório(s) — regra estrutural, verificada no bloco.
-#     first_child       filho que precisa vir primeiro.
-#     forbidden_children  exceções sobre `children`.
-#     invariants        nomes de regra implementados pelo validador (docs/design/04-validacao.md §4).
-#     deprecated        motivo; advisory e mantém compilação por uma minor.
-#
-# Atributos NUNCA permitidos em nenhum elemento (não aparecem em `allowed`):
-#   on*, srcdoc, formaction, ping, @*, hx-on*, x-on:*, slot=, shadowrootmode, part=,
-#   exportparts, is=, xlink:href  (docs/design/03 §5, docs/design/08 §2)
-#
-# A ordem dos atributos neste arquivo é a ordem de emissão na saída (determinismo de bytes, D14).
-
-[globals]
+# ─────────────────────────── globais ───────────────────────────
 # atributos aceitos em qualquer elemento, com valores enumerados (nunca string livre)
+[globals]
 hidden = ["", "until-found"]
 style = "text"                  # inline: permitido, mas contra-recomendado; `audit` sinaliza
 title = "text"                  # dica visual; NÃO é nome acessível (D31)
@@ -152,8 +143,8 @@ id = "id"                 # Id: gerado por primitivo, nunca derivado de conteúd
 data = "declared"         # data-*: nome validado pelo macro; conjunto fechado por `tools/data-check` (D26)
 tabindex = ["-1", "0"]    # negativo só para alvo de foco programático; positivo nunca
 popover = ["", "auto", "manual", "hint"]   # `hint` é o alvo de tooltip; nunca é o único caminho de acesso
-
 # `aria-*`: allowlist global COM enum de valor — não é lista de nomes soltos.
+# `role` NÃO é global: cada elemento declara `roles = [...]` ou nenhum (D4 — sem escape hatch).
 [globals.aria]
 aria-atomic = ["true", "false"]
 aria-busy = ["true", "false"]
@@ -171,885 +162,167 @@ aria-modal = ["true"]
 aria-pressed = ["true", "false", "mixed"]
 aria-required = ["true", "false"]
 aria-selected = ["true", "false"]
-# `role` NÃO é global: cada elemento declara `roles = [...]` ou nenhum (D4 — sem escape hatch).
 
 # ─────────────────────────── documento ───────────────────────────
-
-[element.html]
-only = "shell"                          # só o `Page` emite; `html!` recusa
-category = "metadata"
-required = ["lang"]
-allowed = ["dir", "class"]
-accessible_name = "none"
-children = ["metadata", "flow"]
-required_children = ["head", "body"]
-first_child = "head"
-invariants = ["shell_only_elements"]
-
-[element.head]
-only = "shell"                          # só o `Page` emite; `html!` recusa
-category = "metadata"
-allowed = []
-accessible_name = "none"
-children = ["metadata"]
-first_child = "meta"                      # `charset` nas primeiras 1024 posições (docs/design/06 §1)
-required_children = ["title"]
-invariants = ["shell_only_elements", "head_charset_first"]
-
-[element.body]
-only = "shell"                          # só o `Page` emite; `html!` recusa
-category = "metadata"
-allowed = ["class", "data-*"]
-accessible_name = "none"
-children = ["flow"]
-invariants = ["ids_unique", "shell_only_elements"]
-
-[element.title]
-only = "shell"                          # só o `Page` emite; `html!` recusa
-category = "metadata"
-allowed = []
-accessible_name = "none"
-children = ["text"]
-invariants = ["shell_only_elements", "document_title_required"]     # <title> é o nome da página (2.4.2)
-
-[element.meta]
-only = "shell"                          # só o `Page` emite; `html!` recusa
-category = "metadata"
-void = true
-required = []                             # três formas exclusivas (ver invariante)
-allowed = ["name", "property", "content", "charset", "media"]
-accessible_name = "none"
-children = ["none"]
-invariants = ["shell_only_elements", "meta_form_exclusive", "meta_name_enum", "no_http_equiv"]
-
-[element.link]
-only = "shell"                          # só o `Page` emite; `html!` recusa
-category = "metadata"
-void = true
-required = ["rel", "href"]
-allowed = ["as", "type", "media", "integrity", "hreflang", "sizes", "imagesrcset", "imagesizes", "fetchpriority", "crossorigin", "referrerpolicy", "title"]
-accessible_name = "none"
-children = ["none"]
-invariants = ["shell_only_elements", "link_rel_enum", "preload_requires_as_and_crossorigin"]
-
-[element.script]
-only = "shell"                          # só o `Page` emite; `html!` recusa
-category = "metadata"
-required = []                             # formas exclusivas: src externo | JSON-LD (`script_is_jsonld_only`; importmap não é emitido)
-allowed = ["src", "type", "defer", "async", "integrity", "crossorigin"]
-accessible_name = "none"
-children = ["json"]                       # SOMENTE JSON-LD (`type=application/ld+json`)
-invariants = ["shell_only_elements", "script_form_exclusive", "script_is_jsonld_only", "script_src_requires_defer"]   # inline/executável proibido (D3)
-
-[element.noscript]
-only = "shell"                          # só o `Page` emite; `html!` recusa
-category = "metadata"
-allowed = []
-accessible_name = "none"
-children = ["metadata", "flow", "phrasing"]   # metadata no <head>, flow/phrasing no <body>
-invariants = ["shell_only_elements", "noscript_context"]
+[element]
+html = { only = "shell", category = "metadata", required = ["lang"], allowed = ["dir", "class"], accessible_name = "none", children = ["metadata", "flow"], required_children = ["head", "body"], first_child = "head", invariants = ["shell_only_elements"] }
+head = { only = "shell", category = "metadata", allowed = [], accessible_name = "none", children = ["metadata"], first_child = "meta", required_children = ["title"], invariants = ["shell_only_elements", "head_charset_first"] }
+body = { only = "shell", category = "metadata", allowed = ["class", "data-*"], accessible_name = "none", children = ["flow"], invariants = ["ids_unique", "shell_only_elements"] }
+title = { only = "shell", category = "metadata", allowed = [], accessible_name = "none", children = ["text"], invariants = ["shell_only_elements", "document_title_required"] }
+meta = { only = "shell", category = "metadata", void = true, required = [], allowed = ["name", "property", "content", "charset", "media"], accessible_name = "none", children = ["none"], invariants = ["shell_only_elements", "meta_form_exclusive", "meta_name_enum", "no_http_equiv"] }
+link = { only = "shell", category = "metadata", void = true, required = ["rel", "href"], allowed = ["as", "type", "media", "integrity", "hreflang", "sizes", "imagesrcset", "imagesizes", "fetchpriority", "crossorigin", "referrerpolicy", "title"], accessible_name = "none", children = ["none"], invariants = ["shell_only_elements", "link_rel_enum", "preload_requires_as_and_crossorigin"] }
+script = { only = "shell", category = "metadata", required = [], allowed = ["src", "type", "defer", "async", "integrity", "crossorigin"], accessible_name = "none", children = ["json"], invariants = ["shell_only_elements", "script_form_exclusive", "script_is_jsonld_only", "script_src_requires_defer"] }
+noscript = { only = "shell", category = "metadata", allowed = [], accessible_name = "none", children = ["metadata", "flow", "phrasing"], invariants = ["shell_only_elements", "noscript_context"] }
 
 # ─────────────────────────── estrutura ───────────────────────────
-
-[element.header]
-category = ["sectioning"]
-required = []
-allowed = ["class", "data-*", "aria-*"]
-accessible_name = "optional"              # header de <body> costuma precisar; de <article> não
-children = ["flow"]
-forbidden_children = ["header", "footer"]
-invariants = ["banner_unique_at_root"]
-
-[element.footer]
-category = ["sectioning"]
-allowed = ["class", "data-*", "aria-*"]
-accessible_name = "optional"
-children = ["flow"]
-forbidden_children = ["header", "footer"]
-
-[element.main]
-only = "shell"                          # `Page` emite; `html!` recusa (um `main` por página)
-category = ["sectioning"]
-allowed = ["class", "id", "tabindex", "data-*", "aria-*"]
-accessible_name = "optional"
-children = ["flow"]
-invariants = ["main_unique", "main_tabindex_minus_one", "shell_only_elements"]   # alvo do skip link
-
-[element.nav]
-category = ["sectioning"]
-allowed = ["class", "data-*", "aria-*"]
-accessible_name = "required"              # nome obrigatório: 1.3.1 (landmark repetido)
-children = ["flow"]
-invariants = ["landmark_names_distinct", "landmark_names_required", "aria_current_unique_per_nav"]
-
-[element.aside]
-category = ["sectioning"]
-allowed = ["class", "data-*", "aria-*"]
-accessible_name = "required"
-children = ["flow"]
-invariants = ["landmark_names_required"]
-
-[element.section]
-category = ["sectioning"]
-allowed = ["class", "data-section", "data-*", "aria-*"]
-accessible_name = "optional"              # obrigatório se houver mais de uma sem heading
-children = ["flow"]
-invariants = ["section_has_heading_or_name"]
-
-[element.article]
-category = ["sectioning"]
-allowed = ["class", "data-*", "aria-*"]
-accessible_name = "optional"
-children = ["flow"]
-
-[element.search]
-category = ["sectioning"]
-allowed = ["class", "data-*", "aria-*"]
-accessible_name = "required"              # <search> é landmark (HTML moderno)
-children = ["flow"]
-forbidden_children = ["search"]
-
-[element.address]
-category = ["flow"]
-allowed = ["class", "data-*"]
-accessible_name = "none"
-children = ["flow"]
-
-[element.div]
-category = ["flow"]
-roles = ["alert", "grid", "region", "status", "tablist", "tooltip"]
-allowed = ["class", "id", "data-*", "aria-*"]
-accessible_name = "none"
-children = ["flow"]
-
-[element.span]
-category = ["phrasing"]
-allowed = ["class", "id", "data-*", "aria-*", "lang"]
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.i]
-category = ["phrasing"]
-allowed = ["class", "id", "data-*", "aria-*"]
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.p]
-category = ["flow"]
-allowed = ["class", "id", "data-*", "aria-*"]
-accessible_name = "none"
-children = ["phrasing"]
-invariants = ["no_flow_inside_phrasing"]   # <div> em <p> é erro de compilação
+header = { category = ["sectioning"], required = [], allowed = ["class", "data-*", "aria-*"], accessible_name = "optional", children = ["flow"], forbidden_children = ["header", "footer"], invariants = ["banner_unique_at_root"] }
+footer = { category = ["sectioning"], allowed = ["class", "data-*", "aria-*"], accessible_name = "optional", children = ["flow"], forbidden_children = ["header", "footer"] }
+main = { only = "shell", category = ["sectioning"], allowed = ["class", "id", "tabindex", "data-*", "aria-*"], accessible_name = "optional", children = ["flow"], invariants = ["main_unique", "main_tabindex_minus_one", "shell_only_elements"] }
+nav = { category = ["sectioning"], allowed = ["class", "data-*", "aria-*"], accessible_name = "required", children = ["flow"], invariants = ["landmark_names_distinct", "landmark_names_required", "aria_current_unique_per_nav"] }
+aside = { category = ["sectioning"], allowed = ["class", "data-*", "aria-*"], accessible_name = "required", children = ["flow"], invariants = ["landmark_names_required"] }
+section = { category = ["sectioning"], allowed = ["class", "data-section", "data-*", "aria-*"], accessible_name = "optional", children = ["flow"], invariants = ["section_has_heading_or_name"] }
+article = { category = ["sectioning"], allowed = ["class", "data-*", "aria-*"], accessible_name = "optional", children = ["flow"] }
+search = { category = ["sectioning"], allowed = ["class", "data-*", "aria-*"], accessible_name = "required", children = ["flow"], forbidden_children = ["search"] }
+address = { category = ["flow"], allowed = ["class", "data-*"], accessible_name = "none", children = ["flow"] }
+div = { category = ["flow"], roles = ["alert", "grid", "region", "status", "tablist", "tooltip"], allowed = ["class", "id", "data-*", "aria-*"], accessible_name = "none", children = ["flow"] }
+span = { category = ["phrasing"], allowed = ["class", "id", "data-*", "aria-*", "lang"], accessible_name = "none", children = ["phrasing"] }
+i = { category = ["phrasing"], allowed = ["class", "id", "data-*", "aria-*"], accessible_name = "none", children = ["phrasing"] }
+p = { category = ["flow"], allowed = ["class", "id", "data-*", "aria-*"], accessible_name = "none", children = ["phrasing"], invariants = ["no_flow_inside_phrasing"] }
 
 # ─────────────────────────── texto ───────────────────────────
-
-[element.h1]
-category = ["heading"]
-allowed = ["class", "id", "data-*", "aria-*"]
-accessible_name = "none"
-children = ["phrasing"]
-invariants = ["single_h1"]                # exatamente um no documento (audit)
-
-[element.h2]
-category = ["heading"]
-allowed = ["class", "id", "data-*"]
-accessible_name = "none"
-children = ["phrasing"]
-invariants = ["heading_levels_no_skips"]
-
-[element.h3]
-category = ["heading"]
-allowed = ["class", "id", "data-*"]
-accessible_name = "none"
-children = ["phrasing"]
-invariants = ["heading_levels_no_skips"]
-
-[element.h4]
-category = ["heading"]
-allowed = ["class", "id", "data-*"]
-accessible_name = "none"
-children = ["phrasing"]
-invariants = ["heading_levels_no_skips"]
-
-[element.h5]
-category = ["heading"]
-allowed = ["class", "id", "data-*"]
-accessible_name = "none"
-children = ["phrasing"]
-invariants = ["heading_levels_no_skips"]
-
-[element.h6]
-category = ["heading"]
-allowed = ["class", "id", "data-*"]
-accessible_name = "none"
-children = ["phrasing"]
-invariants = ["heading_levels_no_skips"]
-
-[element.strong]
-category = ["phrasing"]
-allowed = ["class"]
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.em]
-category = ["phrasing"]
-allowed = ["class"]
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.small]
-category = ["phrasing"]
-allowed = ["class"]
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.code]
-category = ["phrasing"]
-allowed = ["class", "data-*"]
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.pre]
-category = ["flow"]
-allowed = ["class", "data-*", "tabindex"]
-accessible_name = "none"
-children = ["phrasing"]
-invariants = ["preserve_whitespace"]      # o codegen não normaliza espaço dentro de <pre>
-
-[element.abbr]
-category = ["phrasing"]
-required = ["title"]
-allowed = ["class"]
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.cite]
-category = ["phrasing"]
-allowed = ["class"]
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.q]
-category = ["phrasing"]
-allowed = ["class", "cite"]
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.blockquote]
-category = ["flow"]
-allowed = ["class", "cite", "data-*"]
-accessible_name = "none"
-children = ["flow"]
-
-[element.s]
-category = ["phrasing"]
-allowed = ["class"]
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.del]
-category = ["phrasing"]
-allowed = ["class", "cite", "datetime"]
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.ins]
-category = ["phrasing"]
-allowed = ["class", "cite", "datetime"]
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.kbd]
-category = ["phrasing"]
-allowed = ["class"]
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.mark]
-category = ["phrasing"]
-allowed = ["class"]
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.time]
-category = ["phrasing"]
-required = ["datetime"]
-allowed = ["class", "data-*"]
-accessible_name = "none"
-children = ["phrasing"]
-invariants = ["datetime_profile"]
-
-[element.br]
-category = ["phrasing"]
-void = true
-allowed = ["class"]
-accessible_name = "none"
-children = ["none"]
-
-[element.hr]
-category = ["flow"]
-void = true
-allowed = ["class"]
-accessible_name = "none"
-children = ["none"]
+h1 = { category = ["heading"], allowed = ["class", "id", "data-*", "aria-*"], accessible_name = "none", children = ["phrasing"], invariants = ["single_h1"] }
+h2 = { category = ["heading"], allowed = ["class", "id", "data-*"], accessible_name = "none", children = ["phrasing"], invariants = ["heading_levels_no_skips"] }
+h3 = { category = ["heading"], allowed = ["class", "id", "data-*"], accessible_name = "none", children = ["phrasing"], invariants = ["heading_levels_no_skips"] }
+h4 = { category = ["heading"], allowed = ["class", "id", "data-*"], accessible_name = "none", children = ["phrasing"], invariants = ["heading_levels_no_skips"] }
+h5 = { category = ["heading"], allowed = ["class", "id", "data-*"], accessible_name = "none", children = ["phrasing"], invariants = ["heading_levels_no_skips"] }
+h6 = { category = ["heading"], allowed = ["class", "id", "data-*"], accessible_name = "none", children = ["phrasing"], invariants = ["heading_levels_no_skips"] }
+strong = { category = ["phrasing"], allowed = ["class"], accessible_name = "none", children = ["phrasing"] }
+em = { category = ["phrasing"], allowed = ["class"], accessible_name = "none", children = ["phrasing"] }
+small = { category = ["phrasing"], allowed = ["class"], accessible_name = "none", children = ["phrasing"] }
+code = { category = ["phrasing"], allowed = ["class", "data-*"], accessible_name = "none", children = ["phrasing"] }
+pre = { category = ["flow"], allowed = ["class", "data-*", "tabindex"], accessible_name = "none", children = ["phrasing"], invariants = ["preserve_whitespace"] }
+abbr = { category = ["phrasing"], required = ["title"], allowed = ["class"], accessible_name = "none", children = ["phrasing"] }
+cite = { category = ["phrasing"], allowed = ["class"], accessible_name = "none", children = ["phrasing"] }
+q = { category = ["phrasing"], allowed = ["class", "cite"], accessible_name = "none", children = ["phrasing"] }
+blockquote = { category = ["flow"], allowed = ["class", "cite", "data-*"], accessible_name = "none", children = ["flow"] }
+s = { category = ["phrasing"], allowed = ["class"], accessible_name = "none", children = ["phrasing"] }
+del = { category = ["phrasing"], allowed = ["class", "cite", "datetime"], accessible_name = "none", children = ["phrasing"] }
+ins = { category = ["phrasing"], allowed = ["class", "cite", "datetime"], accessible_name = "none", children = ["phrasing"] }
+kbd = { category = ["phrasing"], allowed = ["class"], accessible_name = "none", children = ["phrasing"] }
+mark = { category = ["phrasing"], allowed = ["class"], accessible_name = "none", children = ["phrasing"] }
+time = { category = ["phrasing"], required = ["datetime"], allowed = ["class", "data-*"], accessible_name = "none", children = ["phrasing"], invariants = ["datetime_profile"] }
+br = { category = ["phrasing"], void = true, allowed = ["class"], accessible_name = "none", children = ["none"] }
+hr = { category = ["flow"], void = true, allowed = ["class"], accessible_name = "none", children = ["none"] }
 
 # ─────────────────────────── listas ───────────────────────────
-
-[element.ul]
-category = ["flow"]
-allowed = ["class", "data-*", "aria-*"]
-accessible_name = "none"
-children = ["li"]
-forbidden_children = ["ul", "ol"]
-
-[element.ol]
-category = ["flow"]
-allowed = ["class", "data-*", "start", "reversed"]   # `type` em lista é obsoleto (5.2)
-accessible_name = "none"
-children = ["li"]
-
-[element.li]
-category = ["flow"]
-allowed = ["class", "data-*", "aria-*"]
-accessible_name = "none"
-children = ["flow"]
-invariants = ["li_only_in_list"]
-
-[element.dl]
-category = ["flow"]
-allowed = ["class", "data-*"]
-accessible_name = "none"
-children = ["dt", "dd"]
-required_children = ["dt"]
-
-[element.dt]
-category = ["flow"]
-allowed = ["class", "data-*"]
-accessible_name = "none"
-children = ["phrasing"]
-forbidden_children = ["dl"]
-
-[element.dd]
-category = ["flow"]
-allowed = ["class", "data-*"]
-accessible_name = "none"
-children = ["flow"]
+ul = { category = ["flow"], allowed = ["class", "data-*", "aria-*"], accessible_name = "none", children = ["li"], forbidden_children = ["ul", "ol"] }
+ol = { category = ["flow"], allowed = ["class", "data-*", "start", "reversed"], accessible_name = "none", children = ["li"] }
+li = { category = ["flow"], allowed = ["class", "data-*", "aria-*"], accessible_name = "none", children = ["flow"], invariants = ["li_only_in_list"] }
+dl = { category = ["flow"], allowed = ["class", "data-*"], accessible_name = "none", children = ["dt", "dd"], required_children = ["dt"] }
+dt = { category = ["flow"], allowed = ["class", "data-*"], accessible_name = "none", children = ["phrasing"], forbidden_children = ["dl"] }
+dd = { category = ["flow"], allowed = ["class", "data-*"], accessible_name = "none", children = ["flow"] }
 
 # ─────────────────────────── links ───────────────────────────
-
-[element.a]
-category = ["phrasing", "interactive"]
-transparent = true                        # herda o content model do pai; proíbe interativo descendente
-required = ["href"]
-allowed = ["rel", "hreflang", "target", "download", "type", "class", "data-*", "aria-*", "referrerpolicy"]
-accessible_name = "required"              # link precisa de nome (texto ou sr-only)
-children = ["flow"]                       # fallback na raiz; dentro de um pai, herda o pai
-forbidden_children = ["interactive"]              # nenhum interativo em qualquer profundidade
-invariants = ["no_aria_hidden_on_focusable", "control_has_accessible_name", "href_is_typed", "blank_target_implies_noopener", "no_aria_label_over_visible_text",
-              "a_rel_enum", "referrer_policy_enum", "no_content_derived_identifiers"]
+a = { category = ["phrasing", "interactive"], transparent = true, required = ["href"], allowed = ["rel", "hreflang", "target", "download", "type", "class", "data-*", "aria-*", "referrerpolicy"], accessible_name = "required", children = ["flow"], forbidden_children = ["interactive"], invariants = ["no_aria_hidden_on_focusable", "control_has_accessible_name", "href_is_typed", "blank_target_implies_noopener", "no_aria_label_over_visible_text", "a_rel_enum", "referrer_policy_enum", "no_content_derived_identifiers"] }
 
 # ─────────────────────────── mídia ───────────────────────────
-
-[element.img]
 # `img` não é phrasing solto: a imagem entra em `picture`, que o declara como fallback.
-category = ["media"]
-void = true
-required = ["src", "alt", "width", "height"]
-allowed = ["referrerpolicy", "loading", "decoding", "fetchpriority", "sizes", "srcset", "class", "data-*"]
-# Ordem de emissão do exemplo normativo (docs/design/25 §7). Vale só para `img`: nos demais elementos a
-# ordem é `required ++ allowed ++ globals ++ aria-*`.
-order = ["src", "srcset", "sizes", "alt", "width", "height"]
-accessible_name = "alt"
-children = ["none"]
-invariants = ["srcset_requires_sizes_and_dims", "alt_empty_means_decorative",
-              "intrinsic_dimensions_required"]
-
-[element.picture]
-category = ["phrasing", "media"]
-allowed = ["class"]
-accessible_name = "none"
-children = ["source", "img"]
-required_children = ["img"]
-first_child = "source"
-
-[element.source]                          # dentro de <picture>: srcset
-category = ["media"]
-void = true
-required = ["srcset", "sizes"]           # `SrcSet` sempre usa descritor `w`; sizes é obrigatório
-allowed = ["type", "media", "width", "height"]
-accessible_name = "none"
-children = ["none"]
-invariants = ["source_profile_picture_only"]
-
-[element.media_source]                    # dentro de <video>/<audio>: src
-category = ["media"]
-void = true
-required = ["src", "type"]
-allowed = ["media"]
-accessible_name = "none"
-children = ["none"]
-invariants = ["source_profile_media_only"]
-
-[element.video]
-category = ["flow", "media"]
-required = []                             # `src` OU `media_source` (nunca os dois)
-allowed = ["src", "controls", "preload", "poster", "muted", "loop", "playsinline", "width", "height", "class"]
-accessible_name = "optional"
-children = ["media_source", "track"]
-invariants = ["media_source_xor_src", "media_requires_captions", "captions_kind_required"]   # WCAG 1.2.2
-
-[element.audio]
-category = ["flow", "media"]
-required = []                             # `src` OU `media_source` (nunca os dois)
-allowed = ["src", "controls", "preload", "loop", "class"]
-accessible_name = "optional"
-children = ["media_source", "track"]
-required_children = []
-invariants = ["media_source_xor_src"]
-
-[element.track]
-category = ["media"]
-void = true
-required = ["kind", "src"]
-allowed = ["srclang", "label", "default"]
-accessible_name = "none"
-children = ["none"]
-invariants = ["srclang_required_for_subtitles"]
-
-[element.iframe]
-category = ["flow", "media"]
-required = ["src", "title"]
-allowed = ["width", "height", "loading", "referrerpolicy", "sandbox", "class"]
-accessible_name = "title"
-children = ["text"]
-invariants = ["cross_origin_requires_sandbox"]
-
-[element.svg]
-category = ["phrasing", "media"]
-allowed = ["viewBox", "class", "width", "height", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "aria-*", "focusable"]   # case-sensitive
-accessible_name = "optional"              # <title> como filho, ou aria-labelledby
-children = ["svg_title", "desc", "svg_shape"]
-invariants = ["svg_icon_default_decorative", "svg_informative_has_name"]
-
-[element.path]
-category = ["svg_shape"]
-void = true
-required = ["d"]
-allowed = ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "class"]
-accessible_name = "none"
-children = ["none"]
-
-[element.circle]
-category = ["svg_shape"]
-void = true
-required = ["cx", "cy", "r"]
-allowed = ["fill", "stroke", "stroke-width", "class"]
-accessible_name = "none"
-children = ["none"]
-
-[element.rect]
-category = ["svg_shape"]
-void = true
-required = ["x", "y", "width", "height"]
-allowed = ["rx", "ry", "fill", "stroke", "stroke-width", "class"]
-accessible_name = "none"
-children = ["none"]
-
-[element.line]
-category = ["svg_shape"]
-void = true
-required = ["x1", "y1", "x2", "y2"]
-allowed = ["stroke", "stroke-width", "class"]
-accessible_name = "none"
-children = ["none"]
-
-[element.polyline]
-category = ["svg_shape"]
-void = true
-required = ["points"]
-allowed = ["fill", "stroke", "stroke-width", "class"]
-accessible_name = "none"
-children = ["none"]
-
-[element.polygon]
-category = ["svg_shape"]
-void = true
-required = ["points"]
-allowed = ["fill", "stroke", "stroke-width", "class"]
-accessible_name = "none"
-children = ["none"]
-
-[element.g]
-category = ["svg_shape"]
-allowed = ["fill", "stroke", "stroke-width", "class", "transform"]
-accessible_name = "none"
-children = ["svg_shape", "svg_title", "desc"]
-
-[element.use]
-category = ["svg_shape"]
-void = true
-required = ["href"]
-allowed = ["class"]
-accessible_name = "none"
-children = ["none"]
-
-[element.svg_title]   # <title> dentro de <svg> (mesmo nome HTML, namespace do gerador)
-category = ["metadata"]
-allowed = []
-accessible_name = "none"
-children = ["text"]
-
-[element.desc]
-category = ["metadata"]
-allowed = []
-accessible_name = "none"
-children = ["text"]
+# Ordem de emissão do exemplo normativo (docs/design/25 §7). Vale só para `img`: nos demais
+# elementos a ordem é `required ++ allowed ++ globals ++ aria-*`.
+img = { category = ["media"], void = true, required = ["src", "alt", "width", "height"], allowed = ["referrerpolicy", "loading", "decoding", "fetchpriority", "sizes", "srcset", "class", "data-*"], order = ["src", "srcset", "sizes", "alt", "width", "height"], accessible_name = "alt", children = ["none"], invariants = ["srcset_requires_sizes_and_dims", "alt_empty_means_decorative", "intrinsic_dimensions_required"] }
+picture = { category = ["phrasing", "media"], allowed = ["class"], accessible_name = "none", children = ["source", "img"], required_children = ["img"], first_child = "source" }
+# source: dentro de <picture>, srcset; media_source: dentro de <video>/<audio>, src
+source = { category = ["media"], void = true, required = ["srcset", "sizes"], allowed = ["type", "media", "width", "height"], accessible_name = "none", children = ["none"], invariants = ["source_profile_picture_only"] }
+media_source = { category = ["media"], void = true, required = ["src", "type"], allowed = ["media"], accessible_name = "none", children = ["none"], invariants = ["source_profile_media_only"] }
+video = { category = ["flow", "media"], required = [], allowed = ["src", "controls", "preload", "poster", "muted", "loop", "playsinline", "width", "height", "class"], accessible_name = "optional", children = ["media_source", "track"], invariants = ["media_source_xor_src", "media_requires_captions", "captions_kind_required"] }
+audio = { category = ["flow", "media"], required = [], allowed = ["src", "controls", "preload", "loop", "class"], accessible_name = "optional", children = ["media_source", "track"], required_children = [], invariants = ["media_source_xor_src"] }
+track = { category = ["media"], void = true, required = ["kind", "src"], allowed = ["srclang", "label", "default"], accessible_name = "none", children = ["none"], invariants = ["srclang_required_for_subtitles"] }
+iframe = { category = ["flow", "media"], required = ["src", "title"], allowed = ["width", "height", "loading", "referrerpolicy", "sandbox", "class"], accessible_name = "title", children = ["text"], invariants = ["cross_origin_requires_sandbox"] }
+svg = { category = ["phrasing", "media"], allowed = ["viewBox", "class", "width", "height", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "aria-*", "focusable"], accessible_name = "optional", children = ["svg_title", "desc", "svg_shape"], invariants = ["svg_icon_default_decorative", "svg_informative_has_name"] }
+path = { category = ["svg_shape"], void = true, required = ["d"], allowed = ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "class"], accessible_name = "none", children = ["none"] }
+circle = { category = ["svg_shape"], void = true, required = ["cx", "cy", "r"], allowed = ["fill", "stroke", "stroke-width", "class"], accessible_name = "none", children = ["none"] }
+rect = { category = ["svg_shape"], void = true, required = ["x", "y", "width", "height"], allowed = ["rx", "ry", "fill", "stroke", "stroke-width", "class"], accessible_name = "none", children = ["none"] }
+line = { category = ["svg_shape"], void = true, required = ["x1", "y1", "x2", "y2"], allowed = ["stroke", "stroke-width", "class"], accessible_name = "none", children = ["none"] }
+polyline = { category = ["svg_shape"], void = true, required = ["points"], allowed = ["fill", "stroke", "stroke-width", "class"], accessible_name = "none", children = ["none"] }
+polygon = { category = ["svg_shape"], void = true, required = ["points"], allowed = ["fill", "stroke", "stroke-width", "class"], accessible_name = "none", children = ["none"] }
+g = { category = ["svg_shape"], allowed = ["fill", "stroke", "stroke-width", "class", "transform"], accessible_name = "none", children = ["svg_shape", "svg_title", "desc"] }
+use = { category = ["svg_shape"], void = true, required = ["href"], allowed = ["class"], accessible_name = "none", children = ["none"] }
+# svg_title: <title> dentro de <svg> (mesmo nome HTML, namespace do gerador)
+svg_title = { category = ["metadata"], allowed = [], accessible_name = "none", children = ["text"] }
+desc = { category = ["metadata"], allowed = [], accessible_name = "none", children = ["text"] }
 
 # ─────────────────────────── figuras ───────────────────────────
-
-[element.figure]
-category = ["flow"]
-allowed = ["class", "data-*"]
-accessible_name = "optional"
-children = ["flow", "figcaption"]
-forbidden_children = ["figure"]
-
-[element.figcaption]
-category = ["flow"]
-allowed = ["class"]
-accessible_name = "none"
-children = ["flow"]
+figure = { category = ["flow"], allowed = ["class", "data-*"], accessible_name = "optional", children = ["flow", "figcaption"], forbidden_children = ["figure"] }
+figcaption = { category = ["flow"], allowed = ["class"], accessible_name = "none", children = ["flow"] }
 
 # ─────────────────────────── formulários ───────────────────────────
-
-[element.form]
-only = "component"                        # só `Form::open` emite (exige CSRF); `html!` recusa
-category = ["flow", "form"]
-roles = ["search"]
-required = ["method"]
-allowed = ["action", "class", "id", "data-*", "enctype", "aria-*"]
-accessible_name = "optional"              # obrigatório quando há mais de um form na página
-children = ["flow"]
-forbidden_children = ["form"]
-invariants = ["form_requires_csrf", "named_is_landmark", "method_enum", "action_required_unless_dialog", "novalidate_forbidden"]
-
-[element.fieldset]
-category = ["form", "phrasing"]
-allowed = ["class", "id", "name", "disabled", "data-*"]
-accessible_name = "legend"
-children = ["legend", "flow"]
-required_children = ["legend"]
-first_child = "legend"
-invariants = ["legend_not_empty"]
-
-[element.legend]
-category = ["form"]
-allowed = ["class"]
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.label]
-category = ["form", "phrasing"]
-required = []                             # `for="id"` OU o controle envolvido (invariante cobre os dois)
-allowed = ["for", "class", "data-*"]
-accessible_name = "none"
-children = ["phrasing"]
-forbidden_children = ["label", "form"]
-invariants = ["for_matches_id_in_block"]
-
-[element.input]
-category = ["form", "interactive", "phrasing"]
-void = true
-required = ["type", "name"]
-allowed = ["value", "placeholder", "required", "disabled", "readonly", "autocomplete", "inputmode",
-           "enterkeyhint", "pattern", "min", "max", "step", "minlength", "maxlength", "size",
-           "checked", "multiple", "accept", "list", "spellcheck", "aria-*", "data-*"]
-accessible_name = "label"                 # exceto type=hidden|submit|button|image
-children = ["none"]
-invariants = ["no_aria_hidden_on_focusable", "control_has_accessible_name", "label_or_labelledby_in_block", "label_exempt_types", "attribute_by_input_type",
-              "autocomplete_enum", "pattern_flags_forbidden"]
-
-[element.textarea]
-category = ["form", "interactive", "phrasing"]
-required = ["name"]
-allowed = ["rows", "cols", "placeholder", "required", "disabled", "readonly", "minlength",
-           "maxlength", "wrap", "dirname", "autocomplete", "spellcheck", "aria-*"]
-accessible_name = "label"
-children = ["text"]
-invariants = ["label_or_labelledby_in_block"]
-
-[element.select]
-category = ["form", "interactive", "phrasing"]
-required = ["name"]
-allowed = ["required", "disabled", "multiple", "size", "autocomplete", "aria-*"]
-accessible_name = "label"
-children = ["option", "optgroup"]
-invariants = ["label_or_labelledby_in_block", "select_has_selectable_option"]
-
-[element.optgroup]
-category = ["form"]
-required = ["label"]
-allowed = ["disabled"]
-accessible_name = "label"
-children = ["option"]
-
-[element.option]
-category = ["form"]
-required = ["value"]
-allowed = ["selected", "disabled"]
-accessible_name = "none"
-children = ["text"]
-
-[element.button]
-category = ["phrasing", "interactive"]
-required = ["type"]
-roles = ["tab"]
-allowed = ["class", "id", "name", "value", "disabled", "form", "popovertarget",
-           "popovertargetaction", "aria-*", "data-*"]
-accessible_name = "required"
-children = ["phrasing"]
-forbidden_children = ["interactive", "heading", "sectioning"]
-invariants = ["no_aria_hidden_on_focusable", "control_has_accessible_name", "type_enum", "popover_target_resolves", "no_aria_label_over_visible_text"]
-
-[element.output]
-category = ["phrasing"]
-required = ["for"]
-allowed = ["name", "class"]
-accessible_name = "optional"
-children = ["phrasing"]
-
-[element.progress]
-category = ["phrasing"]
-allowed = ["id", "value", "max", "class"]
-accessible_name = "required"
-children = ["phrasing"]
-
-[element.meter]
-category = ["phrasing"]
-allowed = ["id", "value", "min", "max", "low", "high", "optimum", "class"]
-accessible_name = "required"
-children = ["phrasing"]
+form = { only = "component", category = ["flow", "form"], roles = ["search"], required = ["method"], allowed = ["action", "class", "id", "data-*", "enctype", "aria-*"], accessible_name = "optional", children = ["flow"], forbidden_children = ["form"], invariants = ["form_requires_csrf", "named_is_landmark", "method_enum", "action_required_unless_dialog", "novalidate_forbidden"] }
+fieldset = { category = ["form", "phrasing"], allowed = ["class", "id", "name", "disabled", "data-*"], accessible_name = "legend", children = ["legend", "flow"], required_children = ["legend"], first_child = "legend", invariants = ["legend_not_empty"] }
+legend = { category = ["form"], allowed = ["class"], accessible_name = "none", children = ["phrasing"] }
+label = { category = ["form", "phrasing"], required = [], allowed = ["for", "class", "data-*"], accessible_name = "none", children = ["phrasing"], forbidden_children = ["label", "form"], invariants = ["for_matches_id_in_block"] }
+input = { category = ["form", "interactive", "phrasing"], void = true, required = ["type", "name"], allowed = ["value", "placeholder", "required", "disabled", "readonly", "autocomplete", "inputmode", "enterkeyhint", "pattern", "min", "max", "step", "minlength", "maxlength", "size", "checked", "multiple", "accept", "list", "spellcheck", "aria-*", "data-*"], accessible_name = "label", children = ["none"], invariants = ["no_aria_hidden_on_focusable", "control_has_accessible_name", "label_or_labelledby_in_block", "label_exempt_types", "attribute_by_input_type", "autocomplete_enum", "pattern_flags_forbidden"] }
+textarea = { category = ["form", "interactive", "phrasing"], required = ["name"], allowed = ["rows", "cols", "placeholder", "required", "disabled", "readonly", "minlength", "maxlength", "wrap", "dirname", "autocomplete", "spellcheck", "aria-*"], accessible_name = "label", children = ["text"], invariants = ["label_or_labelledby_in_block"] }
+select = { category = ["form", "interactive", "phrasing"], required = ["name"], allowed = ["required", "disabled", "multiple", "size", "autocomplete", "aria-*"], accessible_name = "label", children = ["option", "optgroup"], invariants = ["label_or_labelledby_in_block", "select_has_selectable_option"] }
+optgroup = { category = ["form"], required = ["label"], allowed = ["disabled"], accessible_name = "label", children = ["option"] }
+option = { category = ["form"], required = ["value"], allowed = ["selected", "disabled"], accessible_name = "none", children = ["text"] }
+button = { category = ["phrasing", "interactive"], required = ["type"], roles = ["tab"], allowed = ["class", "id", "name", "value", "disabled", "form", "popovertarget", "popovertargetaction", "aria-*", "data-*"], accessible_name = "required", children = ["phrasing"], forbidden_children = ["interactive", "heading", "sectioning"], invariants = ["no_aria_hidden_on_focusable", "control_has_accessible_name", "type_enum", "popover_target_resolves", "no_aria_label_over_visible_text"] }
+output = { category = ["phrasing"], required = ["for"], allowed = ["name", "class"], accessible_name = "optional", children = ["phrasing"] }
+progress = { category = ["phrasing"], allowed = ["id", "value", "max", "class"], accessible_name = "required", children = ["phrasing"] }
+meter = { category = ["phrasing"], allowed = ["id", "value", "min", "max", "low", "high", "optimum", "class"], accessible_name = "required", children = ["phrasing"] }
 
 # ─────────────────────────── tabela ───────────────────────────
-
-[element.table]
-category = ["flow", "table"]
-allowed = ["class", "data-*"]
-accessible_name = "caption"
-children = ["caption", "colgroup", "thead", "tbody", "tfoot"]   # `tr` só dentro de seção
-required_children = ["caption"]
-first_child = "caption"
-invariants = ["caption_required", "tbody_explicit", "no_text_children"]
-
-[element.caption]
-category = ["table"]
-allowed = ["class"]
-accessible_name = "none"
-children = ["phrasing"]
-invariants = ["caption_not_empty"]
-
-[element.colgroup]
-category = ["table"]
-allowed = ["class", "span"]
-accessible_name = "none"
-children = ["col"]
-
-[element.col]
-category = ["table"]
-void = true
-allowed = ["class", "span"]
-accessible_name = "none"
-children = ["none"]
-
-[element.thead]
-category = ["table"]
-allowed = ["class"]
-accessible_name = "none"
-children = ["tr"]
-
-[element.tbody]
-category = ["table"]
-allowed = ["class"]
-accessible_name = "none"
-children = ["tr"]
-
-[element.tfoot]
-category = ["table"]
-allowed = ["class"]
-accessible_name = "none"
-children = ["tr"]
-
-[element.tr]
-category = ["table"]
-allowed = ["class", "aria-*"]
-accessible_name = "none"
-children = ["td", "th"]
-forbidden_children = ["tr"]
-
-[element.th]
-category = ["table"]
-required = ["scope"]
-allowed = ["class", "colspan", "rowspan", "id", "aria-*"]
-accessible_name = "none"
-children = ["phrasing"]
-forbidden_children = ["heading", "sectioning"]
-invariants = ["scope_enum", "scope_matches_section"]
-
-[element.td]
-category = ["table"]
-allowed = ["class", "colspan", "rowspan", "headers", "aria-*"]
-accessible_name = "none"
-children = ["flow"]
+table = { category = ["flow", "table"], allowed = ["class", "data-*"], accessible_name = "caption", children = ["caption", "colgroup", "thead", "tbody", "tfoot"], required_children = ["caption"], first_child = "caption", invariants = ["caption_required", "tbody_explicit", "no_text_children"] }
+caption = { category = ["table"], allowed = ["class"], accessible_name = "none", children = ["phrasing"], invariants = ["caption_not_empty"] }
+colgroup = { category = ["table"], allowed = ["class", "span"], accessible_name = "none", children = ["col"] }
+col = { category = ["table"], void = true, allowed = ["class", "span"], accessible_name = "none", children = ["none"] }
+thead = { category = ["table"], allowed = ["class"], accessible_name = "none", children = ["tr"] }
+tbody = { category = ["table"], allowed = ["class"], accessible_name = "none", children = ["tr"] }
+tfoot = { category = ["table"], allowed = ["class"], accessible_name = "none", children = ["tr"] }
+tr = { category = ["table"], allowed = ["class", "aria-*"], accessible_name = "none", children = ["td", "th"], forbidden_children = ["tr"] }
+th = { category = ["table"], required = ["scope"], allowed = ["class", "colspan", "rowspan", "id", "aria-*"], accessible_name = "none", children = ["phrasing"], forbidden_children = ["heading", "sectioning"], invariants = ["scope_enum", "scope_matches_section"] }
+td = { category = ["table"], allowed = ["class", "colspan", "rowspan", "headers", "aria-*"], accessible_name = "none", children = ["flow"] }
 
 # ─────────────────────────── interativos ───────────────────────────
-
-[element.details]
-category = ["flow", "interactive"]
-allowed = ["class", "open", "name", "data-*"]
-accessible_name = "summary"               # o <summary> é o nome do disclosure
-children = ["summary", "flow"]
-required_children = ["summary"]
-first_child = "summary"
-
-[element.summary]
-category = ["interactive"]
-allowed = ["class"]
-accessible_name = "none"
-children = ["phrasing", "heading"]         # um heading é o conteúdo recomendado
-invariants = ["summary_single_heading"]
-
-[element.dialog]
-category = ["flow", "interactive"]
-allowed = ["class", "id", "open", "closedby", "aria-*", "data-*"]
-accessible_name = "required"              # aria-labelledby gerado pelo primitivo
-children = ["flow"]
-roles = ["alertdialog"]                  # só para ação destrutiva; o padrão é o papel nativo
-invariants = ["dialog_modal_semantics", "closedby_enum", "no_aria_modal"]
+details = { category = ["flow", "interactive"], allowed = ["class", "open", "name", "data-*"], accessible_name = "summary", children = ["summary", "flow"], required_children = ["summary"], first_child = "summary" }
+summary = { category = ["interactive"], allowed = ["class"], accessible_name = "none", children = ["phrasing", "heading"], invariants = ["summary_single_heading"] }
 # `open` = não-modal: sem trap de foco e sem Escape. O primitivo `Dialog` só emite `open`
 # quando o consumidor declara estado estático; abrir/fechar é asset declarado (docs/design/07 §7).
+dialog = { category = ["flow", "interactive"], allowed = ["class", "id", "open", "closedby", "aria-*", "data-*"], accessible_name = "required", children = ["flow"], roles = ["alertdialog"], invariants = ["dialog_modal_semantics", "closedby_enum", "no_aria_modal"] }
+
+# ── elementos semânticos adicionados ao vocabulário ──
+bdi = { category = "phrasing", accessible_name = "none", children = ["phrasing"] }
+bdo = { category = "phrasing", accessible_name = "none", children = ["phrasing"] }
+data = { category = "phrasing", required = ["value"], accessible_name = "none", children = ["phrasing"] }
+datalist = { category = ["flow", "phrasing"], accessible_name = "none", children = ["option"], required_children = ["option"] }
+dfn = { category = "phrasing", allowed = ["title"], accessible_name = "none", children = ["phrasing"] }
+hgroup = { category = "flow", accessible_name = "none", children = ["heading", "p"], required_children = ["heading"] }
+rp = { category = "ruby_text", accessible_name = "none", children = ["text"] }
+rt = { category = "ruby_text", accessible_name = "none", children = ["phrasing"] }
+ruby = { category = "phrasing", accessible_name = "none", children = ["phrasing", "ruby_text"] }
+samp = { category = "phrasing", accessible_name = "none", children = ["phrasing"] }
+sub = { category = "phrasing", accessible_name = "none", children = ["phrasing"] }
+sup = { category = "phrasing", accessible_name = "none", children = ["phrasing"] }
+var = { category = "phrasing", accessible_name = "none", children = ["phrasing"] }
+wbr = { category = "phrasing", void = true, accessible_name = "none", children = ["none"] }
 
 # ─────────────────────────── valores de atributo ───────────────────────────
-#
 # `elemento.atributo = [valores]` — o literal aceito pelo macro. Atributos cujo valor é uma
 # LISTA de tokens (`rel`, `sandbox`) são validados token a token, sem normalizar a ordem.
-#
 # Atributos globais (`hidden`, `dir`, `translate`, `spellcheck`, `popover`, `aria-*`) NÃO se
 # repetem aqui: os enums deles vêm de [globals] / [globals.aria]. A exceção é `sandbox` (abaixo),
 # que é lista de tokens como `rel`.
-
-# ── elementos semânticos adicionados ao vocabulário ──
-
-[element.bdi]
-category = "phrasing"
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.bdo]
-category = "phrasing"
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.data]
-category = "phrasing"
-required = ["value"]
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.datalist]
-category = ["flow", "phrasing"]
-accessible_name = "none"
-children = ["option"]
-required_children = ["option"]
-
-[element.dfn]
-category = "phrasing"
-allowed = ["title"]
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.hgroup]
-category = "flow"
-accessible_name = "none"
-children = ["heading", "p"]
-required_children = ["heading"]
-
-[element.rp]
-category = "ruby_text"
-accessible_name = "none"
-children = ["text"]
-
-[element.rt]
-category = "ruby_text"
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.ruby]
-category = "phrasing"
-accessible_name = "none"
-children = ["phrasing", "ruby_text"]
-
-[element.samp]
-category = "phrasing"
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.sub]
-category = "phrasing"
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.sup]
-category = "phrasing"
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.var]
-category = "phrasing"
-accessible_name = "none"
-children = ["phrasing"]
-
-[element.wbr]
-category = "phrasing"
-void = true
-accessible_name = "none"
-children = ["none"]
-
-
 [attr_values]
-"a.rel" = ["alternate", "author", "bookmark", "canonical", "dns-prefetch", "external", "help",
-           "icon", "license", "manifest", "modulepreload", "next", "nofollow", "noopener",
-           "noreferrer", "prev", "preconnect", "prefetch", "preload", "search", "stylesheet", "tag"]
-"link.rel" = ["alternate", "author", "bookmark", "canonical", "dns-prefetch", "external", "help",
-              "icon", "license", "manifest", "modulepreload", "next", "nofollow", "noopener",
-              "noreferrer", "prev", "preconnect", "prefetch", "preload", "search", "stylesheet", "tag"]
+"a.rel" = ["alternate", "author", "bookmark", "canonical", "dns-prefetch", "external", "help", "icon", "license", "manifest", "modulepreload", "next", "nofollow", "noopener", "noreferrer", "prev", "preconnect", "prefetch", "preload", "search", "stylesheet", "tag"]
+"link.rel" = ["alternate", "author", "bookmark", "canonical", "dns-prefetch", "external", "help", "icon", "license", "manifest", "modulepreload", "next", "nofollow", "noopener", "noreferrer", "prev", "preconnect", "prefetch", "preload", "search", "stylesheet", "tag"]
 "a.target" = ["_self", "_blank", "_parent", "_top"]
 "button.popovertargetaction" = ["toggle", "show", "hide"]
-"a.referrerpolicy" = ["no-referrer", "no-referrer-when-downgrade", "origin",
-                      "origin-when-cross-origin", "same-origin", "strict-origin",
-                      "strict-origin-when-cross-origin"]
-"img.referrerpolicy" = ["no-referrer", "no-referrer-when-downgrade", "origin",
-                        "origin-when-cross-origin", "same-origin", "strict-origin",
-                        "strict-origin-when-cross-origin"]
-"link.referrerpolicy" = ["no-referrer", "no-referrer-when-downgrade", "origin",
-                         "origin-when-cross-origin", "same-origin", "strict-origin",
-                         "strict-origin-when-cross-origin"]
-"iframe.referrerpolicy" = ["no-referrer", "no-referrer-when-downgrade", "origin",
-                           "origin-when-cross-origin", "same-origin", "strict-origin",
-                           "strict-origin-when-cross-origin"]
+"a.referrerpolicy" = ["no-referrer", "no-referrer-when-downgrade", "origin", "origin-when-cross-origin", "same-origin", "strict-origin", "strict-origin-when-cross-origin"]
+"img.referrerpolicy" = ["no-referrer", "no-referrer-when-downgrade", "origin", "origin-when-cross-origin", "same-origin", "strict-origin", "strict-origin-when-cross-origin"]
+"link.referrerpolicy" = ["no-referrer", "no-referrer-when-downgrade", "origin", "origin-when-cross-origin", "same-origin", "strict-origin", "strict-origin-when-cross-origin"]
+"iframe.referrerpolicy" = ["no-referrer", "no-referrer-when-downgrade", "origin", "origin-when-cross-origin", "same-origin", "strict-origin", "strict-origin-when-cross-origin"]
 "button.type" = ["button", "submit", "reset"]
-"input.type" = ["text", "email", "tel", "url", "password", "search", "number", "date", "time",
-                "datetime-local", "month", "week", "color", "file", "checkbox", "radio", "range",
-                "hidden", "submit", "reset", "button", "image"]
-"input.autocomplete" = ["off", "on", "name", "given-name", "additional-name", "family-name",
-                        "username", "username webauthn", "webauthn", "email", "current-password",
-                        "new-password", "one-time-code",
-                        "street-address", "address-line1", "address-line2", "address-level1",
-                        "address-level2", "postal-code", "country", "country-name", "tel",
-                        "tel-national", "tel-area-code", "tel-local", "bday", "bday-day",
-                        "bday-month", "bday-year", "sex", "url", "photo", "organization",
-                        "organization-title", "cc-name", "cc-number", "cc-exp", "cc-exp-month",
-                        "cc-exp-year", "cc-csc", "transaction-currency", "transaction-amount",
-                        "language", "impp", "shipping", "billing"]
+"input.type" = ["text", "email", "tel", "url", "password", "search", "number", "date", "time", "datetime-local", "month", "week", "color", "file", "checkbox", "radio", "range", "hidden", "submit", "reset", "button", "image"]
+"input.autocomplete" = ["off", "on", "name", "given-name", "additional-name", "family-name", "username", "username webauthn", "webauthn", "email", "current-password", "new-password", "one-time-code", "street-address", "address-line1", "address-line2", "address-level1", "address-level2", "postal-code", "country", "country-name", "tel", "tel-national", "tel-area-code", "tel-local", "bday", "bday-day", "bday-month", "bday-year", "sex", "url", "photo", "organization", "organization-title", "cc-name", "cc-number", "cc-exp", "cc-exp-month", "cc-exp-year", "cc-csc", "transaction-currency", "transaction-amount", "language", "impp", "shipping", "billing"]
 "input.inputmode" = ["none", "text", "decimal", "numeric", "tel", "search", "email", "url"]
 "input.enterkeyhint" = ["enter", "done", "go", "next", "previous", "search", "send"]
 "textarea.wrap" = ["soft", "hard"]
@@ -1065,8 +338,7 @@ children = ["none"]
 "dialog.closedby" = ["any", "closerequest", "none"]
 "form.enctype" = ["application/x-www-form-urlencoded", "multipart/form-data", "text/plain"]
 "form.method" = ["get", "dialog", "post"]
-"link.as" = ["audio", "document", "embed", "fetch", "font", "image", "object", "script", "style",
-             "track", "video", "worker"]
+"link.as" = ["audio", "document", "embed", "fetch", "font", "image", "object", "script", "style", "track", "video", "worker"]
 "link.crossorigin" = ["anonymous", "use-credentials"]
 "script.crossorigin" = ["anonymous", "use-credentials"]
 "meta.name" = ["apple-mobile-web-app-capable", "author", "description", "keywords", "robots", "theme-color", "viewport"]
@@ -1078,16 +350,11 @@ children = ["none"]
 "source.type" = []
 "media_source.type" = []
 # `sandbox` é lista de tokens (mesma gramática de `rel`), nunca string livre.
-"iframe.sandbox" = ["allow-forms", "allow-modals", "allow-orientation-lock", "allow-pointer-lock",
-                    "allow-popups", "allow-popups-to-escape-sandbox", "allow-presentation",
-                    "allow-same-origin", "allow-scripts", "allow-top-navigation",
-                    "allow-top-navigation-by-user-activation", "allow-downloads"]
+"iframe.sandbox" = ["allow-forms", "allow-modals", "allow-orientation-lock", "allow-pointer-lock", "allow-popups", "allow-popups-to-escape-sandbox", "allow-presentation", "allow-same-origin", "allow-scripts", "allow-top-navigation", "allow-top-navigation-by-user-activation", "allow-downloads"]
 
 # ─────────────────────────── atributos por tipo de input ───────────────────────────
-#
 # Além de `type`, `name`, `value`, `id`, `class`, `aria-*`, `data-*` e `autocomplete`, que todo
 # input aceita. `attribute_by_input_type` recusa o resto (WCAG 1.3.5 / evita atributo inerte).
-
 [input_attributes]
 text = ["placeholder", "minlength", "maxlength", "pattern", "inputmode", "enterkeyhint", "spellcheck", "list"]
 search = ["placeholder", "minlength", "maxlength", "pattern", "inputmode", "enterkeyhint", "spellcheck", "list"]

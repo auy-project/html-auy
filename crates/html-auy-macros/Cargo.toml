@@ -5,11 +5,16 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-documentation = "https://docs.rs/html-auy-macros"
+publish.workspace = true
 description = "Procedural macro html! for html-auy."
 readme = "README.md"
 keywords = ["html", "proc-macro", "template", "accessibility"]
 categories = ["web-programming", "development-tools::procedural-macro-helpers"]
+include = ["src/**", "README.md", "LICENSE-*", "Cargo.toml"]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
 
 [lib]
 name = "html_auy_macros"

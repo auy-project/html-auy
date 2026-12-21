@@ -4,7 +4,10 @@ All notable changes to `html-auy` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the policy in
 [`docs/design/11-estabilidade.md`](docs/design/11-estabilidade.md).
 
-## [Unreleased]
+## [0.2.3] - 2026-12-21
+
+Release that consolidates the current API, contract and documentation state. It includes breaking
+API changes accumulated since `0.2.0`; see the migration notes below.
 
 ### Added
 
@@ -15,13 +18,37 @@ All notable changes to `html-auy` are documented here. The format follows
 - `Decoding` (`Img::decoding`) and the structural `table` module (`Table`, `TableHead`,
   `TableBody`, `TableFoot`, `Row`, `HeaderCell`, `DataCell`, `Caption`, `Phrasing`, `Scope`,
   `Sort`, `CellSpan`, `Headers`, `TableError`); the everyday names are also in `prelude`.
+- Uniform structured error accessors: `code()` on public error types and `retryable()` where a
+  retry decision applies, with `#[non_exhaustive]` where the error or enum can grow (ADR 0026).
+- Single root `MODULE.md` contract, derived `docs/ref/boundary-contracts.jsonl` and
+  `docs/ref/api.txt`, and `gate-report/1` output for `./repo verify` with `--json` and
+  adversarial `--self-test` (ADRs 0022 and 0027).
+- Contract and quality tooling: `tools/check_manifest.py`, `tools/check_manifest_identity.py`,
+  `tools/check_surface.py`, `tools/check_lint_sync.py`, `tools/gen_boundaries.py`,
+  `tools/check-file-length.sh`, `tools/check_instrumentation.sh`, SonarQube configuration, and
+  release/CI verification for MSRV, supply chain, feature matrix, Miri and fuzz.
 
 ### Changed
 
-- External-asset constructors require `Integrity` and `CrossOrigin`; `Integrity::parse` is stricter
-  (ADR 0013). The `0.3.0` minor is pending release.
+- External-asset constructors require `Integrity` and `CrossOrigin`, and `Integrity::parse` is
+  stricter (ADR 0013). Migration: pass a validated `Integrity` and explicit `CrossOrigin` to
+  `Asset::external_*`; use `Asset::with_integrity` to opt in for internal assets.
 - `SemanticNode::try_new`, `Timestamp::try_new` and `CustomControls::accessible` now take grouped
-  validated inputs (ADR 0017).
+  validated inputs (ADR 0017). Migration: construct the named input/group instead of passing
+  separate loose arguments.
+- Long-lived cache is only authorized for assets carrying the canonical `AssetVersion`; a hex-like
+  filename is no longer treated as a content hash, and unversioned assets stay revalidated with a
+  86400 s cap (ADR 0025). Migration: use `Asset::versioned_url()`/`AssetVersion`.
+- Extensible public enums and errors are `#[non_exhaustive]`, so downstream `match` expressions
+  need a wildcard arm when upgrading (ADR 0026).
+- Repository layout and documentation were aligned with the single-manifest contract: crate-level
+  `MODULE.md` files were removed, `docs/ref/` and `docs/evidence/` hold the derived/reference and
+  evidence artifacts, and usage/security/HTTP docs reflect mandatory SRI/CORS.
+- `llms-full.txt` is now the single complete LLM reference; the temporary
+  `llms-full-part2.txt` split was removed and all sections §1–§18 live in one file.
+- Documentation now reports `not_verified` (not `skip`) for pending human accessibility sampling
+  and absent agent measurements; `--strict` deliberately blocks those gates until real evidence
+  exists.
 
 ## [0.2.0] - 2026-11-10
 

@@ -1,4 +1,5 @@
 //! Proc-macros `html!` e `Msg`: a superfície pública do núcleo [`html_auy_macros_core`].
+#![forbid(unsafe_code)]
 
 use proc_macro::TokenStream;
 
