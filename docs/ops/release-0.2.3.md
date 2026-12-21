@@ -23,7 +23,9 @@
 3. `html-auy`
 
 O `cargo package` da crate principal só verifica contra o registry depois que as duas internas estão
-publicadas.
+publicadas. O job de publicação usa `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow` para aceitar as
+versões recém-publicadas das próprias crates e verifica o índice antes de publicar, pulando versões
+que já existem.
 
 ## Gate local
 
