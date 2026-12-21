@@ -56,7 +56,7 @@ jobs:
           python3 tools/check_links.py
           python3 -m unittest discover -s tools/tests
           ./repo verify --self-test
-          ./repo verify module=html-auy --strict
+          ./repo verify module=html-auy --strict --release
       - name: pacote autocontido do núcleo
         run: |
           cargo package --list -p html-auy-macros-core --locked

@@ -65,7 +65,7 @@ usage() {
 repo — superfície AIOA de html-auy
   repo ctx module=html-auy [--brief|--full-content] [--json]
   repo test module=html-auy
-  repo verify module=html-auy [--strict] [--json]
+  repo verify module=html-auy [--strict] [--release] [--json]
   repo verify --self-test
   repo gen --check
   repo index --check
@@ -286,10 +286,11 @@ cmd_test() {
 }
 
 cmd_verify() {
-  local strict=0 self_test=0 arg
+  local strict=0 release=0 self_test=0 arg
   for arg in "$@"; do
     case "$arg" in
       --strict) strict=1 ;;
+      --release) release=1 ;;
       --self-test) self_test=1 ;;
     esac
   done
@@ -414,8 +415,16 @@ cmd_verify() {
     "$gates" "$not_run" "$waivers" "$PASS_COUNT" "$FAIL_COUNT" "$NOT_VERIFIED_COUNT" "$WAIVED_COUNT" "$NOT_RUN_COUNT")
   local blocked=0
   if [ "$FAIL_COUNT" -gt 0 ]; then blocked=1; fi
-  if [ "$strict" -eq 1 ] && { [ "$NOT_VERIFIED_COUNT" -gt 0 ] || [ "$WAIVED_COUNT" -gt 0 ]; }; then blocked=1; fi
+  if [ "$strict" -eq 1 ] && { [ "$WAIVED_COUNT" -gt 0 ] || { [ "$NOT_VERIFIED_COUNT" -gt 0 ] && [ "$release" -eq 0 ]; }; }; then blocked=1; fi
   if [ "$blocked" -eq 0 ]; then
+    if [ "$release" -eq 1 ] && [ "$NOT_VERIFIED_COUNT" -gt 0 ]; then
+      if ! python3 tools/check_release_decision.py >/dev/null 2>&1; then
+        err "decisão de liberação ausente ou inválida para not_verified"
+        emit false verify "$data" \
+          "$(error_obj 'release.decision_required' "$NOT_VERIFIED_COUNT gate(s) not_verified sem ADR de liberação aceita" 'python3 tools/check_release_decision.py --json' 'registre docs/adr/NNNN-liberacao-<versao>-*.md com Status: aceito, Dono, Validade e ## Riscos residuais')" "$warnings"
+        return 1
+      fi
+    fi
     emit true verify "$data" 'null' "$warnings"
     return 0
   fi

@@ -56,4 +56,9 @@ substituto de `axe`, testes de teclado ou leitura por tela.
 `verify` é o único sinal de pronto: executa gates reais em ordem canônica e emite
 `gate-report/1`; `not_verified`/`waived` nunca contam como verde em `--strict`.
 
+O modo de release (`./repo verify module=html-auy --strict --release`) mantém o relatório e exige
+uma ADR de liberação aceita para a versão quando há `not_verified`; `--strict` sozinho continua
+bloqueando. A decisão vigente está em
+[`docs/adr/0029-liberacao-0.2.3-com-evidencia-pendente.md`](docs/adr/0029-liberacao-0.2.3-com-evidencia-pendente.md).
+
 Licença: **MIT OR Apache-2.0** ([`LICENSE-MIT`](LICENSE-MIT), [`LICENSE-APACHE`](LICENSE-APACHE)).

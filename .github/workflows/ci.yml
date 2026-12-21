@@ -53,7 +53,7 @@ jobs:
           ./repo gen --check
           ./repo index --check
           ./repo verify --self-test
-          ./repo verify module=html-auy --strict
+          ./repo verify module=html-auy --strict --release
       - name: feature matrix
         run: |
           cargo install cargo-hack --locked

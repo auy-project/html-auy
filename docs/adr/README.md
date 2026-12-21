@@ -94,6 +94,7 @@ O ADR real e completo que inaugura esta pasta é o
 | [0026](0026-superficie-publica-nao-exaustiva-e-erros.md) | Superfície pública não exaustiva e erro uniforme | aceito |
 | [0027](0027-verificacao-com-gate-report-e-self-test.md) | `repo verify` real, `gate-report/1` e self-test adversarial | aceito |
 | [0028](0028-llms-full-unico-e-excecao-de-tamanho.md) | `llms-full.txt` único e exceção pontual de tamanho | aceito |
+| [0029](0029-liberacao-0.2.3-com-evidencia-pendente.md) | Liberação `0.2.3` com evidências `not_verified` e modo `--release` validado por ADR | aceito |
 
 ## Registro histórico (D0–D35)
 

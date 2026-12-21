@@ -48,10 +48,13 @@ python3 -m unittest discover -s tools/tests
 - `evidence.semantic` está em `not_verified` (amostragem humana com leitor de tela ainda não
   realizada) e `agent.measure` está em `not_verified` (sem medições versionadas com
   `output_tokens` do provedor). Ver [`../evidence/README.md`](../evidence/README.md).
-- Por desenho (ADRs 0024 e 0027), `./repo verify module=html-auy --strict` não é verde com esses
-  dois gates em `not_verified`, e o workflow de release repete o mesmo gate. Não marcar os
-  registros como `pass` sem amostragem/medição real; a publicação depende de resolver as evidências
-  ou de uma decisão humana explícita registrada em ADR.
+- Por desenho (ADRs 0024 e 0027), `./repo verify module=html-auy --strict` continua não verde com
+  esses dois gates em `not_verified`; os registros não são promovidos a `pass` sem amostragem ou
+  medição real.
+- A decisão humana de liberação está registrada na
+  [ADR 0029](../adr/0029-liberacao-0.2.3-com-evidencia-pendente.md): `CI` e release usam
+  `./repo verify module=html-auy --strict --release`, que exige essa ADR aceita e mantém as
+  pendências visíveis no relatório; `--strict` isolado permanece bloqueante.
 
 ## Rollback
 

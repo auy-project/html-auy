@@ -6,7 +6,9 @@
 
 1. `cargo fmt --all -- --check`, clippy nos dois conjuntos de features, testes e docs com
    `RUSTDOCFLAGS="-D warnings"`.
-2. `./repo verify module=html-auy --strict` duas vezes seguidas; nenhum gate em `fail` ou `not_verified`.
+2. `./repo verify module=html-auy --strict` duas vezes seguidas; nenhum gate em `fail` ou
+   `not_verified`. Se houver pendência declarada, a liberação exige ADR aceita e o comando de
+   release é `./repo verify module=html-auy --strict --release` (ver ADR 0029).
 3. `python3 tools/validate_spec.py`, `python3 tools/gen_spec.py --check`,
    `python3 tools/check_links.py`, `python3 tools/gen_index.py --check`.
 4. `cargo package --list -p html-auy-macros-core --locked`, `cargo package -p
