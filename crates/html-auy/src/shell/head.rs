@@ -254,6 +254,30 @@ impl Regions {
         self.footer = Some(footer);
         self
     }
+
+    /// Cabeçalho já definido, para composição verificável.
+    #[must_use]
+    pub const fn get_header(&self) -> Option<&crate::Markup> {
+        self.header.as_ref()
+    }
+
+    /// Conteúdo anterior ao `<main>` já definido.
+    #[must_use]
+    pub const fn get_before_main(&self) -> Option<&crate::Markup> {
+        self.before_main.as_ref()
+    }
+
+    /// Conteúdo posterior ao `<main>` já definido.
+    #[must_use]
+    pub const fn get_after_main(&self) -> Option<&crate::Markup> {
+        self.after_main.as_ref()
+    }
+
+    /// Rodapé já definido.
+    #[must_use]
+    pub const fn get_footer(&self) -> Option<&crate::Markup> {
+        self.footer.as_ref()
+    }
 }
 
 /// Configuração segura do htmx, emitida como `<meta name="htmx-config">`.

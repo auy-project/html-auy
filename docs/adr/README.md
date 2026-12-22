@@ -95,6 +95,8 @@ O ADR real e completo que inaugura esta pasta é o
 | [0027](0027-verificacao-com-gate-report-e-self-test.md) | `repo verify` real, `gate-report/1` e self-test adversarial | aceito |
 | [0028](0028-llms-full-unico-e-excecao-de-tamanho.md) | `llms-full.txt` único e exceção pontual de tamanho | aceito |
 | [0029](0029-liberacao-0.2.3-com-evidencia-pendente.md) | Liberação `0.2.3` com evidências `not_verified` e modo `--release` validado por ADR | aceito |
+| [0030](0030-extensoes-de-shell-para-composicao.md) | Extensões explícitas de shell para composição tipada (`main_id`, `body_assets`, posse do `h1`) | aceito |
+| [0031](0031-liberacao-0.2.4-com-evidencia-pendente.md) | Liberação `0.2.4` com evidências `not_verified` e composição de shell | aceito |
 
 ## Registro histórico (D0–D35)
 

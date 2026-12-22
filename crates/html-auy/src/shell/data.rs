@@ -16,6 +16,7 @@ use super::{
 pub struct ShellData<'a> {
     pub(crate) title: crate::msg::Text<'a>,
     pub(crate) heading: crate::msg::Text<'a>,
+    pub(crate) main_id: crate::value::Id<'static>,
     pub(crate) lang: crate::value::Lang,
     pub(crate) description: Option<crate::msg::Text<'a>>,
     pub(crate) robots: Option<Robots>,
@@ -27,6 +28,7 @@ pub struct ShellData<'a> {
     pub(crate) dir: Option<crate::value::Dir>,
     pub(crate) schemas: Vec<crate::value::JsonLd>,
     pub(crate) assets: Assets,
+    pub(crate) body_assets: Assets,
     pub(crate) html_attributes: RootAttributes,
     pub(crate) body_attributes: RootAttributes,
     pub(crate) regions: Regions,
@@ -50,6 +52,7 @@ impl<'a> ShellData<'a> {
         Self {
             title,
             heading,
+            main_id: crate::value::Id::new("main"),
             lang,
             description: None,
             robots: None,
@@ -61,6 +64,7 @@ impl<'a> ShellData<'a> {
             dir: None,
             schemas: Vec::new(),
             assets: Assets::new(),
+            body_assets: Assets::new(),
             html_attributes: RootAttributes::new(),
             body_attributes: RootAttributes::new(),
             regions: Regions::new(),
@@ -284,7 +288,39 @@ impl<'a> ShellData<'a> {
         self
     }
 
-    /// Cabeçalho e rodapé.
+    /// `<main id="…" tabindex="-1">` e o destino do skip link.
+    ///
+    /// O padrão é `main`; alterar o id move o link de salto junto, sem segundo alvo manual.
+    #[must_use]
+    pub fn main_id(mut self, id: crate::value::Id<'static>) -> Self {
+        self.main_id = id;
+        self
+    }
+
+    /// Assets emitidos no fim do `<body>`, depois de modais, na ordem declarada.
+    ///
+    /// Diferente de [`ShellData::assets`], que emite no `<head>`; repetir um asset já
+    /// declarado no head não é deduplicado entre posições — cada posição é explícita.
+    #[must_use]
+    pub fn body_assets(mut self, assets: Assets) -> Self {
+        self.body_assets.extend(assets);
+        self
+    }
+
+    /// Substitui os assets de fim de corpo, explicitamente.
+    #[must_use]
+    pub fn replace_body_assets(mut self, assets: Assets) -> Self {
+        self.body_assets = assets;
+        self
+    }
+
+    /// Regiões já configuradas no shell.
+    #[must_use]
+    pub const fn get_regions(&self) -> &Regions {
+        &self.regions
+    }
+
+    /// Regiões do shell.
     #[must_use]
     pub fn regions(mut self, regions: Regions) -> Self {
         self.regions = regions;

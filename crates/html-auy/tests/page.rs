@@ -377,3 +377,48 @@ fn without_skip_text_there_is_no_anchor() {
     let page = Page::new(&shell(), View::new(html! { p { (Text::new("corpo")) } }));
     assert!(!page.markup().as_str().contains("skip-link"));
 }
+
+#[test]
+fn main_id_moves_skip_link_and_main_target() {
+    let data = shell()
+        .skip(Text::new("Pular para o conteúdo"))
+        .main_id(html_auy::Id::new("conteudo"));
+    let page = Page::new(&data, View::new(html! { p { (Text::new("corpo")) } }));
+    let drawn = page.markup().as_str();
+    assert!(drawn.contains("<a class=\"skip-link\" href=\"#conteudo\">"));
+    assert!(drawn.contains("<main id=\"conteudo\" tabindex=\"-1\">"));
+}
+
+#[test]
+fn owned_heading_suppresses_shell_h1() {
+    let view = View::new(html! { h1 { (Text::new("Da view")) } }).with_own_heading();
+    assert!(view.owns_heading());
+    let merged = view
+        .clone()
+        .merge(View::new(html! { p { (Text::new("x")) } }));
+    assert!(merged.owns_heading());
+    let page = Page::new(&shell(), view);
+    let drawn = page.markup().as_str();
+    assert_eq!(drawn.matches("<h1>").count(), 1);
+    assert!(drawn.contains("<main id=\"main\" tabindex=\"-1\"><h1>Da view</h1>"));
+    assert!(!drawn.contains("<h1>Notícias</h1>"));
+}
+
+#[test]
+fn body_assets_are_emitted_after_modals_at_end_of_body() {
+    let script = Asset::script("/assets/app.js").expect("js");
+    let data = shell()
+        .regions(Regions::new().footer(html! { footer { (Text::new("base")) } }))
+        .body_assets(std::iter::once(script).collect());
+    let view = View::new(html! { p { (Text::new("corpo")) } })
+        .modal(html! { dialog aria_label=(html_auy::Label::text(M)) { (Text::new("m")) } });
+    let page = Page::new(&data, view);
+    let drawn = page.markup().as_str();
+    let footer = drawn.find("<footer>").expect("footer");
+    let modal = drawn.find("<dialog").expect("modal");
+    let script = drawn.find("/assets/app.js").expect("script");
+    let body_end = drawn.find("</body>").expect("fim do body");
+    assert!(footer < modal && modal < script && script < body_end);
+    assert!(drawn.contains("<script type=\"module\" defer src=\"/assets/app.js\"></script>"));
+    assert_eq!(drawn.matches("/assets/app.js").count(), 1);
+}

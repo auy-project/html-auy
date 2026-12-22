@@ -2,7 +2,7 @@
 
 > `html-auy` is a typed HTML vocabulary for Rust: compile-time attribute validation, context-aware escaping, deterministic bytes, and accessibility by construction. HTML is the artifact, not a projection of a reactive tree.
 
-Version `0.2.3`. Rust 1.92+ (edition 2024). `#![no_std]` + `alloc`. No framework, HTTP, router, runtime, or embedded JavaScript. The public crate is `html-auy`; the `html!` macro is implemented by `html-auy-macros` and `html-auy-macros-core`.
+Version `0.2.4`. Rust 1.92+ (edition 2024). `#![no_std]` + `alloc`. No framework, HTTP, router, runtime, or embedded JavaScript. The public crate is `html-auy`; the `html!` macro is implemented by `html-auy-macros` and `html-auy-macros-core`.
 Canonical machine contract: [`MODULE.md`](MODULE.md). Single machine surface: `./repo ctx module=html-auy --brief`, `./repo test module=html-auy`, `./repo verify module=html-auy --strict`, `./repo gen --check`, `./repo index --check`. `MODULE.md` wins over this index.
 
 
@@ -105,7 +105,7 @@ typed data -> html! / primitives -> Markup -> View -> Page -> bytes
 - No `@match`, `@let`, runtime templates, `on*`, `<style>`, `Raw`, or arbitrary HTML strings.
 - Document elements (`html`, `head`, `body`, `main`, `title`, `meta`, `link`, `script`, `noscript`) do not compile inside `html!`; use `Page`.
 - `<form>` does not compile inside `html!`; use `Form::open`.
-- `h1` is allowed for custom shells, but `Page` normally emits it; `audit` enforces exactly one `h1`.
+- `h1` is allowed for custom shells, but `Page` normally emits it; `View::with_own_heading()` tells `Page` the view contains the sole `h1` (`audit` enforces exactly one `h1`). `ShellData::body_assets` emits after modals before `</body>`; `ShellData::main_id` moves skip link and `<main id>` together.
 
 ## Validation model
 

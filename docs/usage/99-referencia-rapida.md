@@ -196,9 +196,13 @@ interromper no `None`. `View::asset` entra depois do shell.
 | Método | Efeito |
 |---|---|
 | `View::new(main)` | `<main>` |
+| `.with_own_heading()` | o `Page` suprime o `h1` do shell (a view contém o único `h1`) |
+| `.owns_heading()` | consulta a posse do `h1` |
 | `.modal(Markup)` | depois do footer |
 | `.asset(Asset)` | asset da view |
 | `.merge(other)` | soma; `main` de `self` vence |
+| `ShellData::main_id(Id)` | move o alvo do skip link e o `id` do `<main>` |
+| `ShellData::body_assets(Assets)` | assets depois de modais, antes de `</body>` |
 | `Page::new(&data, view)` | documento |
 | `.markup()` | `&Markup` |
 | `.into_markup()` | consome |

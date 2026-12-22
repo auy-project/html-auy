@@ -14,7 +14,7 @@ Este é o esqueleto operacional. Cache, `ETag`, `303`/`422`, resposta parcial e 
 ```toml
 [package]
 name = "site"
-version = "0.2.3"
+version = "0.2.4"
 edition = "2024"
 rust-version = "1.92"
 

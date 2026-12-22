@@ -4,6 +4,15 @@ All notable changes to `html-auy` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the policy in
 [`docs/design/11-estabilidade.md`](docs/design/11-estabilidade.md).
 
+## [0.2.4] - 2026-12-21
+
+### Added
+
+- Shell composable sem concatenação: `View::with_own_heading`/`View::owns_heading` (o `Page` deixa
+  de emitir o `h1` do shell), `ShellData::main_id` (move skip link e `<main id>` juntos),
+  `ShellData::body_assets`/`replace_body_assets` (assets depois de modais, antes de `</body>`) e
+  leitura das regiões (`Regions::get_*`, `ShellData::get_regions`). Registrado na ADR 0030.
+
 ## [0.2.3] - 2026-12-21
 
 Release that consolidates the current API, contract and documentation state. It includes breaking

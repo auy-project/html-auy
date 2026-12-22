@@ -49,6 +49,7 @@ impl Page {
                         .sum::<usize>(),
                 )
                 .saturating_add(data.assets.len().saturating_mul(64))
+                .saturating_add(data.body_assets.len().saturating_mul(64))
                 .saturating_add(view.assets().len().saturating_mul(64))
                 .saturating_add(data.alternates.len().saturating_mul(64))
                 .saturating_add(data.icon.as_ref().map_or(0, |icon| icon.as_str().len()))
@@ -134,49 +135,7 @@ impl Page {
                 .copied()
                 .filter(|asset| !data.assets.contains(asset)),
         ) {
-            match asset.kind() {
-                AssetKind::Style => {
-                    out.push_str("<link rel=\"stylesheet\" href=\"");
-                    crate::escape::attr(&mut out, asset.href());
-                    out.push('"');
-                    if let Some(integrity) = asset.integrity() {
-                        out.push_str(" integrity=\"");
-                        integrity.write_attr(&mut out);
-                        out.push('"');
-                    }
-                    if let Some(mode) = asset.crossorigin() {
-                        out.push_str(" crossorigin=\"");
-                        out.push_str(mode.as_str());
-                        out.push('"');
-                    }
-                    if let Some(media) = asset.media() {
-                        out.push_str(" media=\"");
-                        media.write_attr(&mut out);
-                        out.push('"');
-                    }
-                    out.push('>');
-                }
-                AssetKind::Script => {
-                    out.push_str("<script");
-                    if asset.is_module() {
-                        out.push_str(" type=\"module\"");
-                    }
-                    out.push_str(" defer src=\"");
-                    crate::escape::attr(&mut out, asset.href());
-                    out.push('"');
-                    if let Some(integrity) = asset.integrity() {
-                        out.push_str(" integrity=\"");
-                        integrity.write_attr(&mut out);
-                        out.push('"');
-                    }
-                    if let Some(mode) = asset.crossorigin() {
-                        out.push_str(" crossorigin=\"");
-                        out.push_str(mode.as_str());
-                        out.push('"');
-                    }
-                    out.push_str("></script>");
-                }
-            }
+            write_asset(&mut out, asset);
         }
         for schema in &data.schemas {
             schema.render_to(&mut out);
@@ -186,7 +145,9 @@ impl Page {
         data.body_attributes.write(&mut out);
         out.push('>');
         if let Some(skip) = &data.skip {
-            out.push_str("<a class=\"skip-link\" href=\"#main\">");
+            out.push_str("<a class=\"skip-link\" href=\"#");
+            crate::escape::attr(&mut out, data.main_id.as_str());
+            out.push_str("\">");
             crate::escape::text(&mut out, skip.as_str());
             out.push_str("</a>");
         }
@@ -206,9 +167,14 @@ impl Page {
         if let Some(before_main) = &data.regions.before_main {
             out.push_str(before_main.as_str());
         }
-        out.push_str("<main id=\"main\" tabindex=\"-1\"><h1>");
-        crate::escape::text(&mut out, data.heading.as_str());
-        out.push_str("</h1>");
+        out.push_str("<main id=\"");
+        crate::escape::attr(&mut out, data.main_id.as_str());
+        out.push_str("\" tabindex=\"-1\">");
+        if !view.owns_heading() {
+            out.push_str("<h1>");
+            crate::escape::text(&mut out, data.heading.as_str());
+            out.push_str("</h1>");
+        }
         out.push_str(view.main().as_str());
         out.push_str("</main>");
         if let Some(after_main) = &data.regions.after_main {
@@ -219,6 +185,9 @@ impl Page {
         }
         for modal in view.modals() {
             out.push_str(modal.as_str());
+        }
+        for asset in data.body_assets.iter().copied() {
+            write_asset(&mut out, asset);
         }
         out.push_str("</body></html>");
 
@@ -237,6 +206,53 @@ impl Page {
     #[must_use]
     pub fn into_markup(self) -> crate::Markup {
         self.markup
+    }
+}
+
+/// Escreve um asset na forma canônica; a posição (head/body) é decidida por quem chama.
+fn write_asset(out: &mut alloc::string::String, asset: Asset) {
+    match asset.kind() {
+        AssetKind::Style => {
+            out.push_str("<link rel=\"stylesheet\" href=\"");
+            crate::escape::attr(out, asset.href());
+            out.push('"');
+            if let Some(integrity) = asset.integrity() {
+                out.push_str(" integrity=\"");
+                integrity.write_attr(out);
+                out.push('"');
+            }
+            if let Some(mode) = asset.crossorigin() {
+                out.push_str(" crossorigin=\"");
+                out.push_str(mode.as_str());
+                out.push('"');
+            }
+            if let Some(media) = asset.media() {
+                out.push_str(" media=\"");
+                media.write_attr(out);
+                out.push('"');
+            }
+            out.push('>');
+        }
+        AssetKind::Script => {
+            out.push_str("<script");
+            if asset.is_module() {
+                out.push_str(" type=\"module\"");
+            }
+            out.push_str(" defer src=\"");
+            crate::escape::attr(out, asset.href());
+            out.push('"');
+            if let Some(integrity) = asset.integrity() {
+                out.push_str(" integrity=\"");
+                integrity.write_attr(out);
+                out.push('"');
+            }
+            if let Some(mode) = asset.crossorigin() {
+                out.push_str(" crossorigin=\"");
+                out.push_str(mode.as_str());
+                out.push('"');
+            }
+            out.push_str("></script>");
+        }
     }
 }
 

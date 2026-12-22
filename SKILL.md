@@ -5,7 +5,7 @@ description: >
   Markup, compile-time vocabulary validation, accessible shell/forms/media, and
   final-document audit. Load when writing, reviewing, or migrating html-auy code.
 category: rust
-version: "0.2.3"
+version: "0.2.4"
 tags: [rust, html]
 license: "MIT OR Apache-2.0"
 ---
@@ -116,7 +116,7 @@ let bytes = page.markup().as_str();
 
 - `ShellData::new(title, heading, lang)` requires all three.
 - `Page` emits the document, one `<main id="main" tabindex="-1">`, one `<h1>`, and the persistent status region.
-- Do not add another `h1` in the view in the normal path.
+- Do not add another `h1` in the view in the normal path; if the view contains the sole `h1`, call `View::with_own_heading()` so `Page` suppresses its shell `h1`. `ShellData::body_assets` emits assets after modals and before `</body>`; `ShellData::main_id` moves the skip link and `<main id>` together.
 
 ### Fragment or component
 
