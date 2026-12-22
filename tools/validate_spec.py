@@ -33,7 +33,8 @@ ELEMENT_KEYS = {
     "roles", "only", "order",
 }
 GLOBALS = {"class", "id", "data-*", "aria-*", "lang", "dir", "hidden",
-           "translate", "spellcheck", "inert", "tabindex", "title"}
+           "translate", "spellcheck", "inert", "tabindex", "title",
+           "autocapitalize", "autocorrect", "autofocus"}
 # atributos cujo NOME coincide com nome de elemento (o validador não deve confundir)
 KNOWN_ATTRS = {
     "title", "label", "cite", "datetime", "for", "scope", "href", "src", "alt", "value", "name",

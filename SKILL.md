@@ -5,7 +5,7 @@ description: >
   Markup, compile-time vocabulary validation, accessible shell/forms/media, and
   final-document audit. Load when writing, reviewing, or migrating html-auy code.
 category: rust
-version: "0.3.0"
+version: "0.4.0"
 tags: [rust, html]
 license: "MIT OR Apache-2.0"
 ---
@@ -115,8 +115,8 @@ let bytes = page.markup().as_str();
 ```
 
 - `ShellData::new(title, heading, lang)` requires all three.
-- `Page` emits the document, one `<main id="main" tabindex="-1">`, one `<h1>`, and the persistent status region.
-- Do not add another `h1` in the view in the normal path; if the view contains the sole `h1`, call `View::with_own_heading()` so `Page` suppresses its shell `h1`. `ShellData::body_assets` emits assets after modals and before `</body>`; `ShellData::main_id` moves the skip link and `<main id>` together.
+- `Page` emits the document, one `<main id="main" tabindex="-1">`, one `<h1>`, and the persistent status region (`id="status"` default; `ShellData::status_id` moves it).
+- Do not add another `h1` in the view in the normal path; if the view contains the sole `h1`, call `View::with_own_heading()` so `Page` suppresses its shell `h1`. `ShellData::body_assets` emits assets after modals and before `</body>`; `ShellData::main_id` moves the skip link and `<main id>` together; `ShellData::status_id` does the same for the status region.
 
 ### Fragment or component
 
@@ -241,8 +241,8 @@ let form = Form::open(
 - `Field::select` returns `Option<Markup>` and is `None` when no option is selectable.
 - `Field::file` never emits `value`; `accept` is a closed `Accept` allowlist (`Accept::ALL` covers user content), never `AttrVal`.
 - Multipart forms use `Form::upload(action, UploadMethod::Post(token), children)` (or `upload_with_submit`/`upload_with_class`); `Method::Get` and `Method::Delete` are not upload methods.
-- `FieldState` derives help/error ids and `aria-*`; do not hand-write them.
-- `Autocomplete::parse("username webauthn")` is the passkey path.
+- `FieldState` derives help/error ids and `aria-*`; do not hand-write them. It also types `autocomplete`, `inputmode`, `enterkeyhint`, `spellcheck`, `autocapitalize`, `autocorrect`, and `autofocus`.
+- `Autocomplete::parse("username webauthn")` is the passkey path; `Field::input(..., InputType::Password, ...)` never emits `value`. `audit` enforces `autofocus_unique` (at most one `autofocus` per document).
 
 ### Images and media
 

@@ -303,7 +303,7 @@ pub static ELEMENTS: &[Element] = &[
         void: false,
         accessible_name: "none",
         roles: &[],
-        invariants: &["ids_unique", "shell_only_elements"],
+        invariants: &["autofocus_unique", "ids_unique", "shell_only_elements"],
     },
     Element {
         name: "br",
@@ -2341,6 +2341,7 @@ pub static INVARIANT_SCOPES: &[(&str, Scope)] = &[
     ("aria_current_unique_per_nav", Scope::Output),
     ("attribute_by_input_type", Scope::Block),
     ("autocomplete_enum", Scope::Block),
+    ("autofocus_unique", Scope::Output),
     ("banner_unique_at_root", Scope::Type),
     ("blank_target_implies_noopener", Scope::Block),
     ("caption_not_empty", Scope::Block),
@@ -2450,6 +2451,21 @@ pub static GLOBALS: &[GlobalValue] = &[
         name: "spellcheck",
         kind: ValueKind::Enum,
         values: &["true", "false"],
+    },
+    GlobalValue {
+        name: "autocapitalize",
+        kind: ValueKind::Enum,
+        values: &["off", "none", "on", "sentences", "words", "characters"],
+    },
+    GlobalValue {
+        name: "autocorrect",
+        kind: ValueKind::Enum,
+        values: &["on", "off"],
+    },
+    GlobalValue {
+        name: "autofocus",
+        kind: ValueKind::Presence,
+        values: &[],
     },
     GlobalValue {
         name: "inert",

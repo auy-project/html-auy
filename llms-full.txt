@@ -2,7 +2,7 @@
 
 > `html-auy` is a typed HTML vocabulary for Rust. It validates element/attribute vocabulary at compile time, chooses escaping from the value type, emits deterministic bytes, and treats accessibility as an API and validation property. HTML is an artifact; there is no VDOM, hydration, runtime template, or embedded JavaScript.
 
-This document is the dense, full reference for an LLM working on or with this repository. It is current for `0.3.0` and the working tree described by the repository docs. When this file and code disagree, inspect the code and `spec/elements.toml`; when this file and the normative docs disagree, inspect the docs listed at the end.
+This document is the dense, full reference for an LLM working on or with this repository. It is current for `0.4.0` and the working tree described by the repository docs. When this file and code disagree, inspect the code and `spec/elements.toml`; when this file and the normative docs disagree, inspect the docs listed at the end.
 Canonical machine contract: `MODULE.md`. Single machine surface: `./repo ctx module=html-auy --brief`, `./repo test module=html-auy`, `./repo verify module=html-auy --strict`, `./repo gen --check`. `MODULE.md` wins over this reference.
 
 ## 1. Identity, status, and constraints
@@ -10,7 +10,7 @@ Canonical machine contract: `MODULE.md`. Single machine surface: `./repo ctx mod
 - Repository: <https://github.com/auy-project/html-auy>
 - Public crate: `html-auy` (Rust name `html_auy`)
 - Macro crates: `html-auy-macros` (proc-macro) and `html-auy-macros-core` (parser/validator/codegen)
-- Version: `0.3.0`
+- Version: `0.4.0`
 - License: MIT OR Apache-2.0
 - Edition: 2024
 - MSRV: Rust 1.92
@@ -21,8 +21,8 @@ Canonical machine contract: `MODULE.md`. Single machine surface: `./repo ctx mod
 - No `unsafe` in the workspace (`#![forbid(unsafe_code)]`).
 - No binary, CLI, `build.rs`, HTTP server, router, ORM, session store, or `IntoResponse`.
 - No runtime HTML templates and no public raw-HTML sink.
-- Spec size at `0.3.0`: 112 elements, 71 invariants: 59 `block`, 4 `type`, 8 `output`. `spec_version` is `2.2.0`.
-- `audit` exposes 13 final-document rules.
+- Spec size at `0.4.0`: 112 elements, 72 invariants: 59 `block`, 4 `type`, 9 `output`. `spec_version` is `2.3.0`.
+- `audit` exposes 14 final-document rules.
 
 The project is not a web framework. It does not perform I/O, read environment variables, resolve locale, access clocks, parse request bodies, manage cookies, or measure rendered CSS. The consumer owns those concerns.
 
@@ -296,7 +296,7 @@ let html = page.markup();
 - `Page::new(&ShellData, View) -> Page`.
 - `Page::markup() -> &Markup`.
 - `Page` emits the full document and one `<main id="main" tabindex="-1">`.
-- `Page` emits one persistent `<div role="status" aria-atomic="true"></div>`.
+- `Page` emits one persistent `<div id="status" role="status" aria-atomic="true"></div>`; `ShellData::status_id(Id)` moves the id.
 - `Page` emits one `<h1>` from `ShellData`; do not add another in the view.
 - The consumer owns status codes, headers, ETag, cookies, and `IntoResponse`.
 
@@ -309,6 +309,8 @@ Builders:
 | Builder | Effect |
 |---|---|
 | `.skip(Text)` | skip link to `#main`; first focusable element |
+| `.status_id(Id)` | id for the persistent `role="status"` region (default `status`) |
+| `.main_id(Id)` | moves the skip-link target and `<main id>` together |
 | `.help(Markup)` | fixed help block after header and before `<main>` |
 | `.robots(Robots)` | canonical `meta name="robots"` after `description` |
 | `.pwa(Pwa)` | two `theme-color` metas (light, dark) and `apple-mobile-web-app-capable` |
@@ -471,10 +473,16 @@ let name = FieldState::new(AttrVal::new(&state.name))
 | `.required(bool)` | `required` + `*` outside the `<label>` |
 | `.checked(bool)` | `checked` for checkbox/radio |
 | `.autocomplete(Autocomplete)` | validated `autocomplete` token |
+| `.inputmode(InputMode)` | typed `inputmode` on text-like `<input>` |
+| `.enterkeyhint(EnterKeyHint)` | typed `enterkeyhint` on text-like `<input>` |
+| `.spellcheck(bool)` | `spellcheck="true"`/`"false"`; omitted by default |
+| `.autocapitalize(Autocapitalize)` | typed `autocapitalize`; omitted by default |
+| `.autocorrect(Autocorrect)` | typed `autocorrect`; omitted by default |
+| `.autofocus(bool)` | `autofocus`; `audit` requires at most one in the document |
 | `.error(Text)` | `aria-invalid="true"` + `aria-describedby` + `<span id="...-error">` |
 | `.help(Text)` | `aria-describedby` + `<span id="...-help">` |
 
-The required `*` is outside the label so it does not enter the accessible name. Error and help are `Text`, not raw strings.
+The required `*` is outside the label so it does not enter the accessible name. Error and help are `Text`, not raw strings. `input type="password"` never emits `value`, even when `FieldState::new(AttrVal::new("secret"))` is passed. In a radio/checkbox group, `autofocus` targets the first enabled option.
 
 ### 8.3 Field constructors
 
@@ -496,6 +504,8 @@ Canonical field shape:
 - `aria-describedby` connects help/error in order; do not hand-write those ids.
 - `autocomplete` only comes from `Autocomplete::parse`; no free-form string.
 - Passkey support accepts `username webauthn` and `webauthn`.
+- `Password` inputs never emit `value`; use `current-password`/`new-password` or `username webauthn` in `Autocomplete`.
+- `FieldState` emits typed `inputmode`/`enterkeyhint` only on text-like inputs (`Text`, `Email`, `Tel`, `Url`, `Search`, `Password`); `spellcheck`, `autocapitalize`, `autocorrect`, and `autofocus` are emitted on compatible editable fields. In `html!`, `autofocus=(true)`/`(false)` is presence semantics.
 
 ### 8.4 Select and groups
 
@@ -544,7 +554,8 @@ Target: WCAG 2.2 AA in the project context. The crate provides mechanisms; brows
 - `Img` requires `Alt`; empty alt only via `Alt::decorative()`.
 - `Video::new` requires captions.
 - `a`/`button`/`input` require an accessible name where the local block can know it.
-- `Field` derives label/id/`aria-describedby`/`aria-invalid`/`required`.
+- `Field` derives label/id/`aria-describedby`/`aria-invalid`/`required`; `password` never emits `value`; `FieldState` adds typed `inputmode`, `enterkeyhint`, `spellcheck`, `autocapitalize`, `autocorrect`, and `autofocus`.
+- `autofocus` is presence-only in `html!`; at most one per final document.
 - `Form` requires CSRF for state-changing methods.
 - `Page` emits one `<main>`, one persistent status region, and one `<h1>`.
 - `Page` emits `tabindex="-1"` on `main` for the skip link.
@@ -568,15 +579,16 @@ Target: WCAG 2.2 AA in the project context. The crate provides mechanisms; brows
 2. `single_h1` — exactly one `<h1>`.
 3. `heading_levels_no_skips` — no skipped heading levels.
 4. `ids_unique` — no duplicate `id`.
-5. `landmark_names_distinct` — same-type landmarks need distinct names.
-6. `landmark_names_required` — repeated `nav`/`aside` need names.
-7. `aria_current_unique_per_nav` — at most one current `aria-current` per `<nav>`; `false`/`FALSE` is ignored.
-8. `aria_refs_resolve` — `aria-labelledby`/`describedby`/`controls` resolve.
-9. `popover_target_resolves` — `popovertarget` points to a `popover`.
-10. `no_content_derived_identifiers` — `id`/`name` follow the stable alphabet.
-11. `no_inline_script` — `<script>` has `src` or is `application/ld+json`.
-12. `no_style_attribute` — any `style=`.
-13. `no_event_handler` — any `on*`.
+5. `autofocus_unique` — at most one `autofocus` in the document.
+6. `landmark_names_distinct` — same-type landmarks need distinct names.
+7. `landmark_names_required` — repeated `nav`/`aside` need names.
+8. `aria_current_unique_per_nav` — at most one current `aria-current` per `<nav>`; `false`/`FALSE` is ignored.
+9. `aria_refs_resolve` — `aria-labelledby`/`describedby`/`controls` resolve.
+10. `popover_target_resolves` — `popovertarget` points to a `popover`.
+11. `no_content_derived_identifiers` — `id`/`name` follow the stable alphabet.
+12. `no_inline_script` — `<script>` has `src` or is `application/ld+json`.
+13. `no_style_attribute` — any `style=`.
+14. `no_event_handler` — any `on*`.
 
 `audit` is deterministic and reports in document pre-order with rule-order tie-breaking. It is not a sanitizer and does not measure computed style.
 
@@ -710,14 +722,15 @@ cargo +1.92 test --workspace --lib --locked
 |---|---|---|---|
 | `block` | `html!` macro | compile error with source span | 59 |
 | `type` | public constructors (`Page`, `Form`, etc.) | cannot compile without the datum | 4 |
-| `output` | `audit` over final HTML | test failure | 8 |
+| `output` | `audit` over final HTML | test failure | 9 |
 
-The eight `output` invariants:
+The nine `output` invariants:
 
 - `landmark_names_distinct`
 - `landmark_names_required`
 - `no_content_derived_identifiers`
 - `ids_unique`
+- `autofocus_unique`
 - `heading_levels_no_skips`
 - `popover_target_resolves`
 - `aria_current_unique_per_nav`

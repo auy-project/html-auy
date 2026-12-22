@@ -57,7 +57,7 @@ Um aviso que dispara 20 vezes por página é desligado na segunda semana. Por is
 | 3.3.7 | entrada redundante (2.2, **nível A**) | **tipo**: `Autocomplete` com tokens de identidade; o reuso de valor no mesmo fluxo é do consumidor |
 | 3.3.8 | autenticação acessível — mínimo (2.2, **AA**) | **tipo**: `input type=password` com `Autocomplete` (`current-password`/`new-password`/`username webauthn`), sem CAPTCHA e sem bloquear colar/gerenciador; o fluxo de passkey é do consumidor. 3.3.9 (AAA) fora da meta |
 | 4.1.2 | nome, papel, valor | **tipo**: `a`/`button` exigem nome acessível; `Dialog` gera `aria-labelledby` (pós-MVP); **N4**: com dois ou mais `nav`/`aside`, cada um exige nome (`landmark_names_required`) |
-| 4.1.3 | mensagens de status | **tipo + shell**: região viva (`role="status"` + `aria-atomic="true"`) **persistente no shell**, vazia no primeiro render e preenchida por swap/navegação. Sem `aria-atomic` só o trecho alterado é anunciado; `role="alert"` **nunca** pré-existente estático (não é anunciado) |
+| 4.1.3 | mensagens de status | **tipo + shell**: região viva (`id="status"` + `role="status"` + `aria-atomic="true"`, ou `ShellData::status_id`) **persistente no shell**, vazia no primeiro render e preenchida por swap/navegação. Sem `aria-atomic` só o trecho alterado é anunciado; `role="alert"` **nunca** pré-existente estático (não é anunciado) |
 
 > **Defeito registrado no corpus `_RUST/web-accessibility/`:** `12-wcag-quick-reference.md:89-90`
 > rotula 3.3.7 como *Accessible Authentication* (AA) e 3.3.8 como *(No Exception)* (AAA), e marca
@@ -77,7 +77,7 @@ primitivos, garantidos pelo catálogo de `Msg`.
 
 | Primitivo | Emite |
 |---|---|
-| `Field::text/input/textarea/select/file/color/range` | `<label for>`, `id`, `aria-describedby` com os `<span>` de ajuda/erro, `aria-invalid`, `required` e o `*` fora do `<label>`; `input` cobre 12 tipos nativos, enquanto `color` e `range` exigem `ColorValue`/`RangeValue`; `file` não emite `value` e aceita `accept`/`multiple`; `autocomplete` só sai de um `Autocomplete` validado; `select` com opções como dado (`selected`/`disabled`) e `None` sem opção selecionável |
+| `Field::text/input/textarea/select/file/color/range` | `<label for>`, `id`, `aria-describedby` com os `<span>` de ajuda/erro, `aria-invalid`, `required` e o `*` fora do `<label>`; `input` cobre 12 tipos nativos, enquanto `color` e `range` exigem `ColorValue`/`RangeValue`; `file` não emite `value` e aceita `accept`/`multiple`; `autocomplete` só sai de um `Autocomplete` validado; `password` nunca emite `value`; `inputmode`/`enterkeyhint` são enums fechados em campos de texto; `spellcheck`/`autocapitalize`/`autocorrect`/`autofocus` são tipados; `select` com opções como dado (`selected`/`disabled`) e `None` sem opção selecionável |
 | `Field::checkbox`/`checkbox_group`/`radio_group` | `<fieldset>`+`<legend>`, ids `f-<nome>-<índice>`, `name[]` só em checkbox, `aria-describedby`/`aria-invalid`/`aria-required` no grupo e `checked`/`disabled` por opção; `None` quando todas as opções estão `disabled` |
 | `Dialog` | `<dialog>`, `aria-labelledby` com id gerado, botão de fechar com nome, foco inicial |
 | `Table` | `<caption>`, `<th scope>`, agrupamento `thead/tbody` |
@@ -103,7 +103,7 @@ que agora é **teste que falha** no CI do consumidor, não aviso com ratchet:
 | `tabindex` positivo | 2.4.3 (ordem artificial) |
 | `title` como único nome acessível | 4.1.2 (não aparece em toque/teclado) |
 | estado só por cor | 1.4.1 |
-| `id` duplicado / `h1` duplicado / salto de nível | 1.3.1, 2.4.6 (as 8 invariantes de `output`) |
+| `id` duplicado / `h1` duplicado / salto de nível | 1.3.1, 2.4.6 (as 9 invariantes de `output`) |
 | nomes de landmark repetidos | 1.3.1 |
 
 As demais regras que eram advisory **não** viraram teste porque não precisavam de teste: viraram tipo,

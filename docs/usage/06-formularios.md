@@ -119,12 +119,60 @@ let aceite = FieldState::new(AttrVal::new("sim"))
 | `FieldState::new(AttrVal)` | valor atual; vazio quando não há |
 | `.required(bool)` | `required` + `*` fora do `<label>` |
 | `.checked(bool)` | `checked` para checkbox/radio |
-| `.autocomplete(Autocomplete)` | token validado de `autocomplete` |
+| `.autocomplete(Autocomplete)` | token validado de `autocomplete` (`one-time-code`, `username webauthn`, …) |
+| `.inputmode(InputMode)` | `inputmode` tipado (`numeric`, `text`, …) em `<input>` de texto/OTP |
+| `.enterkeyhint(EnterKeyHint)` | `enterkeyhint` tipado (`done`, `next`, `send`, …) |
+| `.spellcheck(bool)` | `spellcheck="true"`/`"false"`; padrão não emite |
+| `.autocapitalize(Autocapitalize)` | `autocapitalize` tipado; padrão não emite |
+| `.autocorrect(Autocorrect)` | `autocorrect` tipado; padrão não emite |
+| `.autofocus(bool)` | `autofocus` booleano; o `audit` cobra no máximo um no documento |
 | `.error(Text)` | `aria-invalid="true"` + `aria-describedby` + `<span id="…-error">` |
 | `.help(Text)` | `aria-describedby` + `<span id="…-help">` |
 
+`Field::input(..., InputType::Password, ...)` **nunca** emite `value=` no HTML, mesmo recebendo
+`FieldState::new(AttrVal::new("segredo"))`: o valor atual de senha não deve voltar para o documento.
+
 O erro e a ajuda são `Text`; não há `String` cru. O `*` de obrigatório fica fora do `<label>` para
 não entrar no nome acessível.
+
+### Autenticação, OTP e passkey
+
+```rust
+use html_auy::{
+    AttrVal, Autocapitalize, Autocomplete, Autocorrect, EnterKeyHint, Field, FieldName, FieldState,
+    InputMode, InputType,
+};
+
+let otp = FieldState::new(AttrVal::new(""))
+    .autocomplete(Autocomplete::parse("one-time-code").expect("token"))
+    .inputmode(InputMode::Numeric)
+    .enterkeyhint(EnterKeyHint::Done)
+    .spellcheck(false)
+    .autocapitalize(Autocapitalize::None)
+    .autocorrect(Autocorrect::Off)
+    .autofocus(true)
+    .required(true);
+
+let codigo = Field::input(FieldName::new("codigo"), M::Code, InputType::Text, &otp);
+
+let senha = Field::input(
+    FieldName::new("senha"),
+    M::Password,
+    InputType::Password,
+    &FieldState::new(AttrVal::new(""))
+        .autocomplete(Autocomplete::parse("current-password").expect("token")),
+);
+```
+
+- Os seis atributos de autenticação/teclado são tipos fechados; não há `String` livre para
+  `inputmode`, `enterkeyhint`, `autocapitalize` ou `autocorrect`.
+- `inputmode`/`enterkeyhint` só são emitidos em `<input>` de texto; `spellcheck`,
+  `autocapitalize`, `autocorrect` e `autofocus` aparecem nos campos editáveis compatíveis.
+- `Field::input(..., InputType::Password, ...)` **nunca** emite `value=`: o valor atual da senha não
+  volta ao HTML; use `Autocomplete::parse("current-password")`/`"new-password"` ou `"username webauthn"`
+  no fluxo de passkey.
+- `autofocus` na macro `html!` também é booleano (`autofocus=(true)`/`(false)`); o `audit` acusa
+  `autofocus_unique` quando há mais de um no documento final.
 
 ## Campos
 

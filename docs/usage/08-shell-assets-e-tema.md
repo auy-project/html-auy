@@ -92,7 +92,7 @@ Consequências:
 
 - `Page` sempre emite **um** `<h1>`; não escreva outro na view.
 - `<main id="main" tabindex="-1">` é do shell; a view começa no seu conteúdo.
-- O `<div role="status" aria-atomic="true">` é sempre emitido, vazio; é a região viva persistente.
+- O `<div id="status" role="status" aria-atomic="true">` é sempre emitido, vazio; é a região viva persistente. Use `ShellData::status_id(Id)` quando o consumidor precisar mover o alvo sem duplicar `id="status"`.
 - `noscript` fica depois do status e antes do header; o skip link continua sendo o primeiro focável.
 - `help` fica depois do header e antes do `before_main`; o consumidor decide o conteúdo.
 - Modais ficam no fim do `<body>`, fora do `<main>`.

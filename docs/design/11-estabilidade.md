@@ -12,7 +12,7 @@ que quebram têm release explícita.
 | Contrato | Garantia |
 |---|---|
 | **API pública de `html-auy`** | itens em `pub` e a sintaxe de `html!`; mudança incompatível é minor antes de 1.0 |
-| **spec de elementos** | `spec_version` própria (`2.2.0`), versionada junto com o crate |
+| **spec de elementos** | `spec_version` própria (`2.3.0`), versionada junto com o crate |
 | **MSRV** | Rust 1.92, verificada no CI; subir a MSRV é mudança minor |
 | **semântica de escape** | nunca muda para pior sem release quebrada; há property tests |
 | **bytes de `Markup`** | ordem canônica de atributos, classes, `srcset`, assets e tema; snapshots versionados |

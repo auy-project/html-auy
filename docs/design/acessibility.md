@@ -65,12 +65,19 @@ Regras que decorrem do bloco local:
 - `th` exige `scope`;
 - `button` exige `type`;
 - `autocomplete` só sai de `Autocomplete::parse`; é vocabulário fechado, não string livre.
+- `inputmode`/`enterkeyhint`/`spellcheck`/`autocapitalize`/`autocorrect`/`autofocus` são tipos fechados; o construtor de `Field` só emite o que o tipo do campo aceita, e `input type=password` suprime `value` do HTML.
 
-O caminho de passkey/autenticação é tipado:
+O caminho de passkey/autenticação e de inputs de OTP é tipado:
 
 ```rust
 let state = FieldState::new(AttrVal::new(""))
-    .autocomplete(Autocomplete::parse("username webauthn").expect("token válido"));
+    .autocomplete(Autocomplete::parse("username webauthn").expect("token válido"))
+    .inputmode(InputMode::Numeric)
+    .enterkeyhint(EnterKeyHint::Done)
+    .spellcheck(false)
+    .autocapitalize(Autocapitalize::None)
+    .autocorrect(Autocorrect::Off)
+    .autofocus(true);
 
 let password = Field::input(
     FieldName::new("usuario"),
@@ -89,7 +96,7 @@ O crate emite o contrato acessível do formulário; o consumidor é dono do flux
 - `<!DOCTYPE html>`, `<html lang>`, `<head>` e `<body>`;
 - `<title>` a partir do `ShellData` obrigatório;
 - um `<main id="main" tabindex="-1">`;
-- uma região viva persistente `<div role="status" aria-atomic="true"></div>`;
+- uma região viva persistente `<div id="status" role="status" aria-atomic="true"></div>`;
 - um `<h1>` a partir do `ShellData` no caminho normal;
 - o skip link quando `ShellData::skip` é fornecido.
 
@@ -139,7 +146,7 @@ let regions = Regions::new().header(html! {
 O shell sempre emite uma região de status persistente e vazia:
 
 ```html
-<div role="status" aria-atomic="true"></div>
+<div id="status" role="status" aria-atomic="true"></div>
 ```
 
 O consumidor a preenche por swap ou atualização de script. Uma região inserida apenas depois da atualização pode não ser anunciada de forma confiável. Não adicione um segundo `aria-live` a um `role="status"`/`role="alert"`; o papel já implica o comportamento de região viva.
@@ -188,7 +195,7 @@ Ative `audit` nos testes ou no CI:
 
 ```toml
 [dev-dependencies]
-html-auy = { version = "0.2", features = ["audit"] }
+html-auy = { version = "0.4", features = ["audit"] }
 ```
 
 ```rust
@@ -199,7 +206,7 @@ assert!(findings.is_empty(), "{findings:#?}");
 `Finding` expõe a regra e a mensagem; a saída é determinística e segue a ordem do documento, com a
 ordem fixa das regras desempatando achados no mesmo nó.
 
-As 13 regras são:
+As 14 regras são:
 
 | Regra | O que detecta |
 |---|---|
@@ -207,6 +214,7 @@ As 13 regras são:
 | `single_h1` | zero ou mais de um `<h1>` |
 | `heading_levels_no_skips` | `h2` → `h4` e saltos equivalentes |
 | `ids_unique` | `id` repetido |
+| `autofocus_unique` | mais de um `autofocus` no documento |
 | `landmark_names_distinct` | landmarks do mesmo tipo com o mesmo nome |
 | `landmark_names_required` | `nav`/`aside` repetidos sem nome acessível |
 | `aria_current_unique_per_nav` | mais de um `aria-current` atual no mesmo `<nav>`; `false` é ignorado |

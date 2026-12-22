@@ -4,6 +4,31 @@ All notable changes to `html-auy` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the policy in
 [`docs/design/11-estabilidade.md`](docs/design/11-estabilidade.md).
 
+## [0.4.0] - 2026-12-22
+
+### Added
+
+- `FieldState` builders `inputmode(InputMode)`, `enterkeyhint(EnterKeyHint)`, `spellcheck(bool)`,
+  `autocapitalize(Autocapitalize)`, `autocorrect(Autocorrect)` and `autofocus(bool)` with closed
+  enums; `inputmode`/`enterkeyhint` are emitted only on text-like inputs (`Text`, `Email`, `Tel`,
+  `Url`, `Search`, `Password`), and group `autofocus` targets the first enabled option.
+- `html!` accepts the global attributes `autocapitalize`, `autocorrect` and `autofocus` (presence)
+  with typed validation; public exports include `Autocapitalize`, `Autocorrect`, `EnterKeyHint` and
+  `InputMode`.
+- `audit` rule `autofocus_unique` behind `feature = "audit"`: at most one `autofocus` in the final
+  document (14 rules; 9 `output` invariants).
+- `ShellData::status_id(Id)` moves the persistent live-region id; the default is now
+  `id="status"` on the emitted `<div role="status" aria-atomic="true"></div>`.
+- Spec `2.3.0`: adds the global attributes above and output invariant `autofocus_unique`; 112
+  elements and 72 invariants (59 `block`, 4 `type`, 9 `output`).
+
+### Changed
+
+- `Field::input(..., InputType::Password, ...)` never emits `value`, even when the state carries a
+  value; use `Autocomplete` for `current-password`/`new-password`/`username webauthn`.
+- `Page` emits the live region with `id="status"` by default (previous bytes had no id); use
+  `ShellData::status_id(Id)` to choose another id.
+
 ## [0.3.0] - 2026-12-22
 
 ### Added

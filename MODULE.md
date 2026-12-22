@@ -44,9 +44,13 @@ public:
     - SriMode
     - StrictPlan
     - Accept
+    - Autocapitalize
+    - Autocorrect
     - ChoiceOption
+    - EnterKeyHint
     - Field
     - FieldState
+    - InputMode
     - InputType
     - SelectOption
     - Action

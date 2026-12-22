@@ -13,7 +13,8 @@ use alloc::string::String;
 mod helpers;
 mod types;
 use helpers::{
-    GroupKind, autocomplete_attr, choice_group, described, identifier, open_block, state_attributes,
+    GroupKind, autocomplete_attr, choice_group, described, identifier, input_hint_attrs,
+    open_block, state_attributes,
 };
 pub use types::*;
 
@@ -26,6 +27,12 @@ pub struct FieldState<'a> {
     pub(super) error: Option<Text<'a>>,
     pub(super) help: Option<Text<'a>>,
     pub(super) autocomplete: Option<Autocomplete<'a>>,
+    pub(super) inputmode: Option<InputMode>,
+    pub(super) enterkeyhint: Option<EnterKeyHint>,
+    pub(super) spellcheck: Option<bool>,
+    pub(super) autocapitalize: Option<Autocapitalize>,
+    pub(super) autocorrect: Option<Autocorrect>,
+    pub(super) autofocus: bool,
     pub(super) tool_param: Option<ToolParamDescription<'a>>,
 }
 
@@ -40,6 +47,12 @@ impl<'a> FieldState<'a> {
             error: None,
             help: None,
             autocomplete: None,
+            inputmode: None,
+            enterkeyhint: None,
+            spellcheck: None,
+            autocapitalize: None,
+            autocorrect: None,
+            autofocus: false,
             tool_param: None,
         }
     }
@@ -62,6 +75,56 @@ impl<'a> FieldState<'a> {
     #[must_use]
     pub const fn autocomplete(mut self, value: Autocomplete<'a>) -> Self {
         self.autocomplete = Some(value);
+        self
+    }
+
+    /// Dica de teclado virtual (`inputmode`) para `<input>` de texto.
+    ///
+    /// Emitida apenas por [`Field::input`] nos tipos de texto (`Text`, `Email`, `Tel`, `Url`,
+    /// `Search`, `Password`); em outros tipos a dica não é emitida.
+    #[must_use]
+    pub const fn inputmode(mut self, value: InputMode) -> Self {
+        self.inputmode = Some(value);
+        self
+    }
+
+    /// Rótulo da tecla Enter (`enterkeyhint`) para `<input>` de texto.
+    ///
+    /// Emitido apenas por [`Field::input`] nos tipos de texto (`Text`, `Email`, `Tel`, `Url`,
+    /// `Search`, `Password`); em outros tipos a dica não é emitida.
+    #[must_use]
+    pub const fn enterkeyhint(mut self, value: EnterKeyHint) -> Self {
+        self.enterkeyhint = Some(value);
+        self
+    }
+
+    /// Correção ortográfica nativa (`spellcheck`) emitida como `true`/`false`.
+    #[must_use]
+    pub const fn spellcheck(mut self, enabled: bool) -> Self {
+        self.spellcheck = Some(enabled);
+        self
+    }
+
+    /// Capitalização automática (`autocapitalize`) do campo.
+    #[must_use]
+    pub const fn autocapitalize(mut self, value: Autocapitalize) -> Self {
+        self.autocapitalize = Some(value);
+        self
+    }
+
+    /// Correção automática (`autocorrect`) do campo.
+    #[must_use]
+    pub const fn autocorrect(mut self, value: Autocorrect) -> Self {
+        self.autocorrect = Some(value);
+        self
+    }
+
+    /// Foco inicial (`autofocus`); apenas um por documento (`audit::check` cobra `autofocus_unique`).
+    ///
+    /// Em grupo de escolha, a primeira opção habilitada recebe o atributo.
+    #[must_use]
+    pub const fn autofocus(mut self, enabled: bool) -> Self {
+        self.autofocus = enabled;
         self
     }
 
@@ -160,10 +223,25 @@ impl Field {
         escape::attr(&mut out, &id);
         out.push_str("\" name=\"");
         escape::attr(&mut out, name.as_str());
-        out.push_str("\" value=\"");
-        escape::attr(&mut out, state.value.as_str());
         out.push('"');
+        // Senha nunca é repreenchida pelo servidor: `value` fica fora do HTML.
+        if !matches!(kind, InputType::Password) {
+            out.push_str(" value=\"");
+            escape::attr(&mut out, state.value.as_str());
+            out.push('"');
+        }
         autocomplete_attr(&mut out, state);
+        if matches!(
+            kind,
+            InputType::Text
+                | InputType::Email
+                | InputType::Tel
+                | InputType::Url
+                | InputType::Search
+                | InputType::Password
+        ) {
+            input_hint_attrs(&mut out, state);
+        }
         state_attributes(&mut out, &id, state);
         out.push('>');
         described(&mut out, &id, state);

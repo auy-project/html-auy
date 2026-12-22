@@ -38,7 +38,7 @@
 schema = 2
 
 [meta]
-spec_version = "2.2.0"
+spec_version = "2.3.0"
 # categorias de conteúdo-modelo (usadas em `children`); `svg_shape` é própria de SVG
 categories = ["flow", "phrasing", "sectioning", "heading", "form", "table", "media", "metadata", "interactive", "text", "ruby_text", "svg_shape", "json", "none"]
 # Atributos booleanos = PRESENÇA. `disabled="false"` é `true` em HTML, então o tipo é `bool` e o
@@ -60,6 +60,7 @@ action_required_unless_dialog = "block"
 alt_empty_means_decorative = "block"
 attribute_by_input_type = "block"
 autocomplete_enum = "block"
+autofocus_unique = "output"
 banner_unique_at_root = "type"
 shell_only_elements = "block"
 blank_target_implies_noopener = "block"
@@ -136,6 +137,9 @@ title = "text"                  # dica visual; NÃO é nome acessível (D31)
 dir = ["ltr", "rtl", "auto"]
 translate = ["yes", "no"]
 spellcheck = ["true", "false"]
+autocapitalize = ["off", "none", "on", "sentences", "words", "characters"]
+autocorrect = ["on", "off"]
+autofocus = "presence"
 inert = "presence"
 lang = "bcp47"
 class = "tokens"          # Class: tokens do vocabulário de design
@@ -167,7 +171,7 @@ aria-selected = ["true", "false"]
 [element]
 html = { only = "shell", category = "metadata", required = ["lang"], allowed = ["dir", "class"], accessible_name = "none", children = ["metadata", "flow"], required_children = ["head", "body"], first_child = "head", invariants = ["shell_only_elements"] }
 head = { only = "shell", category = "metadata", allowed = [], accessible_name = "none", children = ["metadata"], first_child = "meta", required_children = ["title"], invariants = ["shell_only_elements", "head_charset_first"] }
-body = { only = "shell", category = "metadata", allowed = ["class", "data-*"], accessible_name = "none", children = ["flow"], invariants = ["ids_unique", "shell_only_elements"] }
+body = { only = "shell", category = "metadata", allowed = ["class", "data-*"], accessible_name = "none", children = ["flow"], invariants = ["ids_unique", "autofocus_unique", "shell_only_elements"] }
 title = { only = "shell", category = "metadata", allowed = [], accessible_name = "none", children = ["text"], invariants = ["shell_only_elements", "document_title_required"] }
 meta = { only = "shell", category = "metadata", void = true, required = [], allowed = ["name", "property", "content", "charset", "media"], accessible_name = "none", children = ["none"], invariants = ["shell_only_elements", "meta_form_exclusive", "meta_name_enum", "no_http_equiv"] }
 link = { only = "shell", category = "metadata", void = true, required = ["rel", "href"], allowed = ["as", "type", "media", "integrity", "hreflang", "sizes", "imagesrcset", "imagesizes", "fetchpriority", "crossorigin", "referrerpolicy", "title"], accessible_name = "none", children = ["none"], invariants = ["shell_only_elements", "link_rel_enum", "preload_requires_as_and_crossorigin"] }

@@ -244,7 +244,7 @@ mapa — não N folhas inline, não cache fragmentado por página.
 0. `<!DOCTYPE html>` é o primeiro byte, `<html>` é o primeiro elemento e `<head>` o primeiro filho —
    é o único gatilho de modo "no-quirks"; sem ele o box model e o `height: 100%` mudam.
 1. Nenhuma página existe sem base estrutural (tipo, não lint).
-2. Skip link (quando `ShellData::skip` recebe texto) e região viva `role="status"` persistente.
+2. Skip link (quando `ShellData::skip` recebe texto) e região viva `role="status"` persistente com `id="status"` (ou `ShellData::status_id`).
    `ShellData::help(Markup)` fixa o bloco de ajuda depois do header e antes do `<main>` (3.2.6).
    `ShellData::noscript(Text)` emite o fallback sem JS logo depois da região viva, antes do header,
    sem deslocar o skip link como primeiro focável. `ShellData::htmx_config(HtmxConfig::safe())`

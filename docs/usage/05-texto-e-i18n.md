@@ -102,8 +102,8 @@ let data = ShellData::new(
 
 - `title` e `heading` não são opcionais; o `Page` sempre emite `<title>` e `<h1>`.
 - Se a página não tiver um título visual próprio, use o mesmo `Msg` para os dois.
-- O skip link só é emitido com `.skip(Text)`; sem ele, não há link, mas a região `role="status"`
-  continua no shell.
+- O skip link só é emitido com `.skip(Text)`; sem ele, não há link, mas a região
+  `id="status" role="status" aria-atomic="true"` continua no shell.
 - O `<h1>` é do shell; a view começa no conteúdo.
 
 ## Texto dinâmico e escaping

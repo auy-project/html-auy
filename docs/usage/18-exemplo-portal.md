@@ -189,7 +189,7 @@ O documento é uma única linha canônica. Formatado para leitura, o início fic
 </head>
 <body>
   <a class="skip-link" href="#main">Pular para o conteúdo</a>
-  <div role="status" aria-atomic="true"></div>
+  <div id="status" role="status" aria-atomic="true"></div>
   <header class="site-header">…</header>
   <aside class="notice" aria-label="Aviso de atendimento">…</aside>
   <main id="main" tabindex="-1">

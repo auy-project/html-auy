@@ -2,7 +2,7 @@
 
 > `html-auy` is a typed HTML vocabulary for Rust: compile-time attribute validation, context-aware escaping, deterministic bytes, and accessibility by construction. HTML is the artifact, not a projection of a reactive tree.
 
-Version `0.3.0`. Rust 1.92+ (edition 2024). `#![no_std]` + `alloc`. No framework, HTTP, router, runtime, or embedded JavaScript. The public crate is `html-auy`; the `html!` macro is implemented by `html-auy-macros` and `html-auy-macros-core`.
+Version `0.4.0`. Rust 1.92+ (edition 2024). `#![no_std]` + `alloc`. No framework, HTTP, router, runtime, or embedded JavaScript. The public crate is `html-auy`; the `html!` macro is implemented by `html-auy-macros` and `html-auy-macros-core`.
 Canonical machine contract: [`MODULE.md`](MODULE.md). Single machine surface: `./repo ctx module=html-auy --brief`, `./repo test module=html-auy`, `./repo verify module=html-auy --strict`, `./repo gen --check`, `./repo index --check`. `MODULE.md` wins over this index.
 
 
@@ -13,8 +13,8 @@ Canonical machine contract: [`MODULE.md`](MODULE.md). Single machine surface: `.
 - License: MIT OR Apache-2.0.
 - Default build: no external parser/runtime dependency; `audit` is the only optional feature.
 - `audit` adds `html5ever` + `markup5ever_rcdom` and `html_auy::audit::check`.
-- Spec: 112 elements and 71 invariants: 59 `block`, 4 `type`, 8 `output`.
-- Audit: 13 final-document rules (`audit::check`).
+- Spec: 112 elements and 72 invariants: 59 `block`, 4 `type`, 9 `output`.
+- Audit: 14 final-document rules (`audit::check`).
 - The macro validates a fragment; `audit` validates the assembled document; browser gates (`axe`, `sniffCSS`, keyboard/e2e) handle computed style and interaction.
 - `Markup` has no public constructor from `String`; there is no public `Raw`/`PreEscaped`/`|safe` escape hatch.
 - `Page` is the only type that emits `<!DOCTYPE html>`, `<html>`, `<head>`, `<body>`, and `<main>`.
@@ -28,7 +28,7 @@ Canonical machine contract: [`MODULE.md`](MODULE.md). Single machine surface: `.
 
 ```toml
 [dependencies]
-html-auy = "0.3"
+html-auy = "0.4"
 ```
 
 ```rust
@@ -105,7 +105,7 @@ typed data -> html! / primitives -> Markup -> View -> Page -> bytes
 - No `@match`, `@let`, runtime templates, `on*`, `<style>`, `Raw`, or arbitrary HTML strings.
 - Document elements (`html`, `head`, `body`, `main`, `title`, `meta`, `link`, `script`, `noscript`) do not compile inside `html!`; use `Page`.
 - `<form>` does not compile inside `html!`; use `Form::open`.
-- `h1` is allowed for custom shells, but `Page` normally emits it; `View::with_own_heading()` tells `Page` the view contains the sole `h1` (`audit` enforces exactly one `h1`). `ShellData::body_assets` emits after modals before `</body>`; `ShellData::main_id` moves skip link and `<main id>` together.
+- `h1` is allowed for custom shells, but `Page` normally emits it; `View::with_own_heading()` tells `Page` the view contains the sole `h1` (`audit` enforces exactly one `h1`). `ShellData::body_assets` emits after modals before `</body>`; `ShellData::main_id` moves skip link and `<main id>` together; `ShellData::status_id` moves the live-region id (`status` default).
 
 ## Validation model
 
@@ -115,7 +115,7 @@ typed data -> html! / primitives -> Markup -> View -> Page -> bytes
 - N4: `audit::check` over the final HTML, behind `feature = "audit"`.
 - N5: consumer browser gates (`axe`, `sniffCSS`, keyboard/e2e) for computed style, contrast, target size, focus order, and interaction.
 - AIOA gates `semantic.contract`, `semantic.exhaustive`, `evidence.semantic`, and `agent.measure` are reported in `repo verify`; pending human sampling and absent agent measurements are `not_verified`, never approvals, and block `--strict`.
-- Invariant scopes: `block` (59), `type` (4), `output` (8).
+- Invariant scopes: `block` (59), `type` (4), `output` (9).
 - The macro never sees another fragment; document-wide invariants belong to `audit`.
 
 ## Accessibility
@@ -126,10 +126,10 @@ typed data -> html! / primitives -> Markup -> View -> Page -> bytes
 - `Track::descriptions` provides audio description; `Video::transcript` and `Audio::transcript` provide textual alternatives in a `<figure>` with a `<figcaption>` link.
 - `ShellData::skip` emits the first-focusable skip link to `#main`.
 - `ShellData::help(Markup)` fixes a consistent help slot after the header and before `<main>`.
-- `Field` derives `label`, `id`, `aria-describedby`, `aria-invalid`, and `required`.
+- `Field` derives `label`, `id`, `aria-describedby`, `aria-invalid`, and `required`; `password` never emits `value`; `FieldState` emits typed `inputmode`, `enterkeyhint`, `spellcheck`, `autocapitalize`, `autocorrect`, and `autofocus`.
 - `Autocomplete` accepts `username webauthn` and `webauthn` for passkey flows.
 - `accesskey` is forbidden; there is no built-in `Alt+1`. The crate provides the skip link; the consumer owns optional keyboard shortcuts.
-- `audit` checks: `main_unique`, `single_h1`, `heading_levels_no_skips`, `ids_unique`, `landmark_names_distinct`, `landmark_names_required`, `aria_current_unique_per_nav`, `aria_refs_resolve`, `popover_target_resolves`, `no_content_derived_identifiers`, `no_inline_script`, `no_style_attribute`, `no_event_handler`.
+- `audit` checks: `main_unique`, `single_h1`, `heading_levels_no_skips`, `ids_unique`, `autofocus_unique`, `landmark_names_distinct`, `landmark_names_required`, `aria_current_unique_per_nav`, `aria_refs_resolve`, `popover_target_resolves`, `no_content_derived_identifiers`, `no_inline_script`, `no_style_attribute`, `no_event_handler`.
 - `aria_current_unique_per_nav` counts only current values; `aria-current="false"` is ignored.
 - The crate does not measure contrast, target size, focus visibility, occlusion, or computed layout.
 
@@ -163,7 +163,7 @@ typed data -> html! / primitives -> Markup -> View -> Page -> bytes
 </html>
 ```
 
-- `Page` always emits one `<main id="main" tabindex="-1">` and one persistent `role="status" aria-atomic="true"`.
+- `Page` always emits one `<main id="main" tabindex="-1">` and one persistent `<div id="status" role="status" aria-atomic="true"></div>` (`ShellData::status_id` moves the id).
 - `ShellData::help` is emitted after the header and before `before_main`.
 - `RobotsDirective` is closed; `Robots` deduplicates and emits canonical order after `description`.
 - `ShellData::pwa(Pwa)` emits two `theme-color` metas (light then dark) and `apple-mobile-web-app-capable`; `PwaIcon`/`IconPurpose` feed a consumer-generated manifest and `ServiceWorker` is the fixed `/sw.js` reference. No crate-generated JS.

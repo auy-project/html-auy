@@ -8,14 +8,14 @@
 
 ```rust
 use html_auy::{
-    html, Accept, Action, Alt, Asset, Assets, AttrVal, Audio, AudioFormat, Autocomplete, Class,
-    ClassList, ClassToken, ChoiceOption, ColorValue, CrossOrigin, CsrfToken, DataAttr, Date,
-    DateTimeValue, Dir, ExternalUrl, Field, FieldName, FieldState, Form, Fragment, HeightPx, Href,
-    IconPurpose, IconSize, Id, Img, ImageFormat, InputType, Integrity, JsonGraph, JsonLd, Label,
-    Lang, LUrl, Markup, Media, MediaSource, Method, Mime, Msg, Offset, Page, Partial, Picture, Pwa,
-    PwaIcon, ReferrerPolicy, Regions, Render, RequestClass, Robots, RobotsDirective, RootAttributes,
-    SelectOption, ServiceWorker, ShellData, Sizes, Src, SrcSet, SubmitKey, Swap, Text, Timestamp,
-    TimestampParts, Tone, Track, Transcript, UploadMethod, Variant, View, Video, WidthPx,
+    html, Accept, Action, Alt, Asset, Assets, AttrVal, Audio, AudioFormat, Autocapitalize, Autocomplete,
+    Autocorrect, Class, ClassList, ClassToken, ChoiceOption, ColorValue, CrossOrigin, CsrfToken, DataAttr,
+    Date, DateTimeValue, Dir, EnterKeyHint, ExternalUrl, Field, FieldName, FieldState, Form, Fragment,
+    HeightPx, Href, IconPurpose, IconSize, Id, Img, ImageFormat, InputMode, InputType, Integrity,
+    JsonGraph, JsonLd, Label, Lang, LUrl, Markup, Media, MediaSource, Method, Mime, Msg, Offset, Page,
+    Partial, Picture, Pwa, PwaIcon, ReferrerPolicy, Regions, Render, RequestClass, Robots, RobotsDirective,
+    RootAttributes, SelectOption, ServiceWorker, ShellData, Sizes, Src, SrcSet, SubmitKey, Swap, Text,
+    Timestamp, TimestampParts, Tone, Track, Transcript, UploadMethod, Variant, View, Video, WidthPx,
     HtmxConfig, OpenGraph, OpenGraphKind, Hint, Preload,
 };
 ```
@@ -105,6 +105,7 @@ Não existem `@match`, `@let`, template runtime, `on*`, `<style>` nem `<form>` e
 | campo | `FieldName::new("nome")` |
 | SRI | `Integrity::parse("sha384-…")?` |
 | autocomplete | `Autocomplete::parse("email")?` |
+| OTP / teclado | `InputMode::Numeric` · `EnterKeyHint::Done` · `Autocapitalize::None` · `Autocorrect::Off` |
 | JSON-LD | `JsonLd::try_graph(&graph)` |
 
 ## Formulários
@@ -117,6 +118,13 @@ let upload = Form::upload(&action, UploadMethod::Post(token), children);
 
 let state = FieldState::new(AttrVal::new(&value))
     .required(true)
+    .autocomplete(Autocomplete::parse("one-time-code").expect("token"))
+    .inputmode(InputMode::Numeric)
+    .enterkeyhint(EnterKeyHint::Done)
+    .spellcheck(false)
+    .autocapitalize(Autocapitalize::None)
+    .autocorrect(Autocorrect::Off)
+    .autofocus(true)
     .help(Text::msg(M::Help))
     .error(Text::msg(M::Error));
 
@@ -134,8 +142,10 @@ let field = Field::text(FieldName::new("nome"), M::Name, &state);
 | `Field::checkbox_group/radio_group` | `Option<Markup>` |
 | `InputType` | 12 tipos nativos; `ColorValue`/`RangeValue` cobrem `color`/`range` |
 
-`Field` deriva `f-<nome>`, `label for`, `aria-describedby`, `aria-invalid`, `required`. `select` usa
-`SelectOption::selected`; grupos usam `ChoiceOption`.
+`Field` deriva `f-<nome>`, `label for`, `aria-describedby`, `aria-invalid`, `required`; `password`
+suprime `value` no HTML. `FieldState` também emite `inputmode`, `enterkeyhint`, `spellcheck`,
+`autocapitalize`, `autocorrect` e `autofocus` tipados. `select` usa `SelectOption::selected`;
+grupos usam `ChoiceOption`.
 
 ## Mídia
 
@@ -218,6 +228,7 @@ interromper no `None`. `View::asset` entra depois do shell.
 | `.asset(Asset)` | asset da view |
 | `.merge(other)` | soma; `main` de `self` vence |
 | `ShellData::main_id(Id)` | move o alvo do skip link e o `id` do `<main>` |
+| `ShellData::status_id(Id)` | move o `id` da região viva `role="status"` (padrão `status`) |
 | `ShellData::body_assets(Assets)` | assets depois de modais, antes de `</body>` |
 | `Page::new(&data, view)` | documento |
 | `.markup()` | `&Markup` |
@@ -245,7 +256,7 @@ let findings = html_auy::audit::check(document.markup().as_str());
 assert!(findings.is_empty(), "{findings:#?}");
 ```
 
-Regras: `main_unique`, `single_h1`, `heading_levels_no_skips`, `ids_unique`,
+Regras: `main_unique`, `single_h1`, `heading_levels_no_skips`, `ids_unique`, `autofocus_unique`,
 `landmark_names_distinct`, `landmark_names_required`, `aria_current_unique_per_nav`, `aria_refs_resolve`,
 `popover_target_resolves`, `no_content_derived_identifiers`, `no_inline_script`,
 `no_style_attribute`, `no_event_handler`.

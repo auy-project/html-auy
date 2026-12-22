@@ -139,7 +139,7 @@ cargo +nightly fuzz run parser      # parser (crate `fuzz/`, fora do workspace)
 |---|---|
 | `tools/validate_spec.py` | spec ↔ docs (escopos, contagens, rastreabilidade de invariante) |
 | `tools/data_check.py` (D26) | `data-*` declarado ↔ usado ↔ lido pelo JS |
-| `N4` (`feature = "audit"`) | as 13 regras do `audit` (8 invariantes de `output` + 5 de conformidade/estrutura) sobre o HTML final |
+| `N4` (`feature = "audit"`) | as 14 regras do `audit` (9 invariantes de `output` + 5 de conformidade/estrutura) sobre o HTML final |
 
 ## 11.3 Inventário mínimo de `trybuild` (uma mensagem = um caso)
 

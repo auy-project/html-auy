@@ -62,7 +62,8 @@ a saída exata e a fronteira HTTP, está em [Primeira página](02-primeira-pagin
    conteúdo declara posse com `View::with_own_heading()` e o shell deixa de emitir o seu. O
    `TemplatePage` do `template-auy` só transfere a posse quando a AST conta exatamente um `h1`.
    Assets no fim do corpo usam `ShellData::body_assets`/`replace_body_assets` (depois de modais);
-   `ShellData::main_id` move o alvo do skip link e o `id` do `<main>` juntos.
+   `ShellData::main_id` move o alvo do skip link e o `id` do `<main>` juntos; `ShellData::status_id`
+   move o `id` da região viva (`status` por padrão).
 6. **Sem JavaScript no markup.** Scripts são `Asset`s externos; `on*` e `<style>` não existem no
    vocabulário; `style=` é escape hatch auditado.
 7. **O que o crate não vê, ele não promete.** Contraste, alvo de toque e layout computado são gates

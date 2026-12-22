@@ -48,7 +48,7 @@ O `Page` produz exatamente esta forma canônica (uma linha; o fonte pode estar i
 jeito):
 
 ```html
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Início</title></head><body><a class="skip-link" href="#main">Pular para o conteúdo</a><div role="status" aria-atomic="true"></div><main id="main" tabindex="-1"><h1>Bem-vindo</h1><p>Esta é a página inicial.</p></main></body></html>
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Início</title></head><body><a class="skip-link" href="#main">Pular para o conteúdo</a><div id="status" role="status" aria-atomic="true"></div><main id="main" tabindex="-1"><h1>Bem-vindo</h1><p>Esta é a página inicial.</p></main></body></html>
 ```
 
 Observe o que **não** está no seu código e está na saída:
@@ -58,7 +58,7 @@ Observe o que **não** está no seu código e está na saída:
 | `<!DOCTYPE html>`, `<html>`, `<head>`, `<body>` | `Page` |
 | `<meta charset>` e viewport | `Page` |
 | `<title>` e `<h1>` | `Page`, a partir dos dois `Text` de `ShellData::new` |
-| skip link e `role="status"` vazio | `Page` (o skip só existe se você chamar `.skip`) |
+| skip link e região viva `id="status" role="status" aria-atomic="true"` vazia | `Page` (o skip só existe se você chamar `.skip`) |
 | `<main id="main" tabindex="-1">` | `Page` |
 | `<p>…</p>` | sua `View` |
 

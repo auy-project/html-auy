@@ -73,9 +73,9 @@ Toda invariante declara dono em `spec/elements.toml` → `[invariants]`. O escop
 |---|---|---|---|
 | `block` | a macro, no `html!` | **erro de compilação**, com span no token | **59** |
 | `type` | o construtor do crate (`Page`, `Form`) | **não compila** sem o dado: um `main`, um `title`, um banner no root, um CSRF | **4** |
-| `output` | `N4` sobre o HTML final | falha o **teste**; nenhum dos dois vê | **8** |
+| `output` | `N4` sobre o HTML final | falha o **teste**; nenhum dos dois vê | **9** |
 
-As **8 de saída** — as únicas que ficam em cima de teste:
+As **9 de saída** — as únicas que ficam em cima de teste:
 
 | Invariante | Por que nenhum tipo responde |
 |---|---|
@@ -87,6 +87,7 @@ As **8 de saída** — as únicas que ficam em cima de teste:
 | `popover_target_resolves` | o alvo do `popovertarget` pode viver em outro componente dinâmico |
 | `aria_current_unique_per_nav` | `aria-current` só é único dentro do conjunto que o `<nav>` delimita; dois fragmentos independentes podem repetir o estado em navegações diferentes |
 | `single_h1` | o `<h1>` pode vir do shell (`Page`) ou da view; só o documento montado sabe se há exatamente um |
+| `autofocus_unique` | dois fragmentos independentes podem declarar `autofocus`; o documento decide qual foco inicial é explícito |
 
 As **4 de tipo** são o que o construtor ainda garante: `Page` recebe **exatamente uma** `View`, o
 `<title>` vem de campo não opcional, `main_unique` é estrutural e `banner_unique_at_root` é decidido
@@ -124,6 +125,7 @@ documentada (ou o contrário). O nome é a chave da mensagem de erro e do teste.
 | `captions_kind_required` | `video` | o `track` exigido é `kind="captions"` (não basta `subtitles`; WCAG 1.2.2) |
 | `named_is_landmark` | `form` | `form` só é landmark (`role="form"`) quando tem nome acessível; sem nome, não recebe papel |
 | `single_h1` | `h1` | exatamente um `h1` por documento; o `Page` o emite por padrão, a view pode declarar o seu e o `audit` cobra a contagem |
+| `autofocus_unique` | `input`, `button`, `select`, `textarea` | no máximo um `autofocus` no documento; o foco inicial é único e explícito |
 | `main_unique`, `main_tabindex_minus_one` | `main` | um `main` por página; `tabindex="-1"` fixo para o skip link |
 | `landmark_names_distinct` | `nav`, `aside`, `section` | landmarks do mesmo tipo precisam de nomes distintos |
 | `landmark_names_required` | `nav`, `aside` | com dois ou mais landmarks do mesmo tipo, cada um precisa de nome acessível (`aria-label`/`aria-labelledby`) |

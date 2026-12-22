@@ -22,7 +22,7 @@ rust-version = "1.92"
 axum = "0.8"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
 serde = { version = "1", features = ["derive"] } # se usar formulários
-html-auy = "0.3"
+html-auy = "0.4"
 
 # opcionais
 tower-http = { version = "0.7", features = ["fs"] } # arquivos estáticos

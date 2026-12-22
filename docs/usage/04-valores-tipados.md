@@ -37,6 +37,10 @@ contexto tem um tipo com um construtor seguro e nenhum construtor cru.
 | consulta de mídia | `Media<'a>` | `print` · `screen` · `new` · `try_new` | estrutura válida; vazia = omitido |
 | SRI | `Integrity<'a>` | `Integrity::parse` | `sha256/384/512` + base64 |
 | autocomplete | `Autocomplete<'a>` | `Autocomplete::parse` | vocabulário HTML fechado, incluindo `username webauthn` |
+| teclado virtual | `InputMode` | `Numeric` · `Text` · `Email` · … | enum fechado de `inputmode` |
+| tecla Enter | `EnterKeyHint` | `Done` · `Next` · `Send` · … | enum fechado de `enterkeyhint` |
+| capitalização | `Autocapitalize` | `None` · `Sentences` · `Words` · … | enum fechado de `autocapitalize` |
+| correção automática | `Autocorrect` | `On` · `Off` | enum fechado de `autocorrect` |
 | JSON-LD | `JsonLd` | `JsonLd::try_graph(&G)` | valida e escapa `< > & '` |
 
 ## URLs: cada destino tem um tipo

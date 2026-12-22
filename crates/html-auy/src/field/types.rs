@@ -52,6 +52,131 @@ impl InputType {
     }
 }
 
+/// Modo de entrada virtual (`inputmode`) para `<input>` de texto.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InputMode {
+    /// Sem teclado virtual (`none`).
+    None,
+    /// Teclado de texto (`text`).
+    Text,
+    /// Teclado decimal com separador (`decimal`).
+    Decimal,
+    /// Teclado numérico sem separador (`numeric`).
+    Numeric,
+    /// Teclado de telefone (`tel`).
+    Tel,
+    /// Teclado de busca (`search`).
+    Search,
+    /// Teclado de e-mail (`email`).
+    Email,
+    /// Teclado de URL (`url`).
+    Url,
+}
+
+impl InputMode {
+    /// O valor do atributo `inputmode`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Text => "text",
+            Self::Decimal => "decimal",
+            Self::Numeric => "numeric",
+            Self::Tel => "tel",
+            Self::Search => "search",
+            Self::Email => "email",
+            Self::Url => "url",
+        }
+    }
+}
+
+/// Rótulo de ação da tecla Enter (`enterkeyhint`) para `<input>` de texto.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EnterKeyHint {
+    /// Enter comum (`enter`).
+    Enter,
+    /// Concluir (`done`).
+    Done,
+    /// Ir (`go`).
+    Go,
+    /// Próximo (`next`).
+    Next,
+    /// Anterior (`previous`).
+    Previous,
+    /// Buscar (`search`).
+    Search,
+    /// Enviar (`send`).
+    Send,
+}
+
+impl EnterKeyHint {
+    /// O valor do atributo `enterkeyhint`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Enter => "enter",
+            Self::Done => "done",
+            Self::Go => "go",
+            Self::Next => "next",
+            Self::Previous => "previous",
+            Self::Search => "search",
+            Self::Send => "send",
+        }
+    }
+}
+
+/// Capitalização automática (`autocapitalize`) de um campo editável.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Autocapitalize {
+    /// Desliga a capitalização (`off`, alias legado de `none`).
+    Off,
+    /// Nenhuma capitalização (`none`).
+    None,
+    /// Liga a capitalização padrão (`on`, alias legado de `sentences`).
+    On,
+    /// Capitaliza o início de cada frase (`sentences`).
+    Sentences,
+    /// Capitaliza cada palavra (`words`).
+    Words,
+    /// Capitaliza cada letra (`characters`).
+    Characters,
+}
+
+impl Autocapitalize {
+    /// O valor do atributo `autocapitalize`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::None => "none",
+            Self::On => "on",
+            Self::Sentences => "sentences",
+            Self::Words => "words",
+            Self::Characters => "characters",
+        }
+    }
+}
+
+/// Correção automática (`autocorrect`) de um campo editável.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Autocorrect {
+    /// Ativa a correção automática (`on`).
+    On,
+    /// Desativa a correção automática (`off`).
+    Off,
+}
+
+impl Autocorrect {
+    /// O valor do atributo `autocorrect`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::On => "on",
+            Self::Off => "off",
+        }
+    }
+}
+
 /// Opção de [`Field::select`](super::Field::select): valor, rótulo e estado próprio.
 #[derive(Debug, Clone, Copy)]
 pub struct SelectOption<'a> {

@@ -99,6 +99,7 @@ O ADR real e completo que inaugura esta pasta é o
 | [0031](0031-liberacao-0.2.4-com-evidencia-pendente.md) | Liberação `0.2.4` com evidências `not_verified` e composição de shell | aceito |
 | [0032](0032-upload-e-midia-tipados.md) | Upload multipart fechado em `UploadMethod`, `MediaSource`, políticas de origem e `Mime` de vídeo/áudio | aceito |
 | [0033](0033-liberacao-0.3.0-com-evidencia-pendente.md) | Liberação `0.3.0` com evidências pendentes | aceito |
+| [0034](0034-liberacao-0.4.0-com-autenticacao-e-evidencia-pendente.md) | Liberação `0.4.0` com autenticação de campo, `status_id`, spec `2.3.0` e evidências pendentes | aceito |
 
 ## Registro histórico (D0–D35)
 

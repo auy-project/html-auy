@@ -216,6 +216,35 @@ fn input_aria_label_is_a_name() {
 }
 
 #[test]
+fn auth_attributes_are_typed_presence_and_omitted() {
+    let markup = html! {
+        input type="text" name=(FieldName::new("otp"))
+            autocomplete="one-time-code"
+            inputmode="numeric"
+            enterkeyhint="done"
+            spellcheck="false"
+            autocapitalize="none"
+            autocorrect="off"
+            autofocus=(true)
+            aria_label=(Label::text(Busca));
+    };
+    let s = markup.as_str();
+    assert!(s.contains(" autocomplete=\"one-time-code\""));
+    assert!(s.contains(" inputmode=\"numeric\""));
+    assert!(s.contains(" enterkeyhint=\"done\""));
+    assert!(s.contains(" spellcheck=\"false\""));
+    assert!(s.contains(" autocapitalize=\"none\""));
+    assert!(s.contains(" autocorrect=\"off\""));
+    assert!(s.contains(" autofocus"));
+    assert!(!s.contains("autofocus=\""));
+
+    let off = html! {
+        input type="text" name=(FieldName::new("otp")) autofocus=(false) aria_label=(Label::text(Busca));
+    };
+    assert!(!off.as_str().contains("autofocus"));
+}
+
+#[test]
 fn pattern_without_flags_compiles() {
     let markup = html! {
         input type="text" name=(FieldName::new("codigo")) pattern="[A-Za-z]+"

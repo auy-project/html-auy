@@ -65,7 +65,10 @@ pub use asset_plan::{
     AssetKey, AssetMode, AssetOrder, AssetPlan, AssetPlanError, AssetPolicy, CrossOriginMode,
     MediaMode, OpenPlan, ResolvedAsset, ResolvedAssets, SriMode, StrictPlan,
 };
-pub use field::{Accept, ChoiceOption, Field, FieldState, InputType, SelectOption};
+pub use field::{
+    Accept, Autocapitalize, Autocorrect, ChoiceOption, EnterKeyHint, Field, FieldState, InputMode,
+    InputType, SelectOption,
+};
 pub use form::{Action, CsrfToken, Form, Method, SubmitKey, ToolForm, UploadMethod};
 pub use hint::{
     CrossOrigin, FetchPriority, Hint, ImagePreload, LegacyReferrerPolicy, Preload, PreloadAs,

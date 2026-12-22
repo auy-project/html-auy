@@ -16,11 +16,12 @@ do consumidor.
 | audiodescrição de vídeo | `Track::descriptions`; alternativa completa por `Video::transcript` |
 | transcrição de áudio | `Audio::transcript(Transcript)` |
 | passkey | `Autocomplete` aceita `username webauthn`; sem bloquear colar/gerenciador |
+| OTP / autenticação | `FieldState` tipa `inputmode`, `enterkeyhint`, `spellcheck`, `autocapitalize`, `autocorrect` e `autofocus`; `password` não reemite `value` |
 | idioma da página | `ShellData` exige `Lang` |
 | título | `Page` exige `title`/`heading` (forneça textos não vazios) |
 | um `h1` | `Page` emite um; não escreva outro na view |
 | skip link | `ShellData::skip(Text)` |
-| status vivo | `Page` emite `role="status" aria-atomic="true"` persistente |
+| status vivo | `Page` emite `id="status" role="status" aria-atomic="true"` persistente; `ShellData::status_id` troca o id |
 | ajuda consistente | `ShellData::help(Markup)` fixa o slot entre header e `main` |
 | nome de campo | `Field` exige `label` e deriva `id`/`aria-*` |
 | erro de campo | `FieldState::error(Text)` liga `aria-invalid`/`aria-describedby` |
@@ -45,7 +46,7 @@ let data = ShellData::new(title, heading, lang)
 
 - `Page` emite `<html lang="…">`, `<title>`, `<main id="main" tabindex="-1">` e um `<h1>`.
 - O skip link é o **primeiro focável** e aponta para `#main`.
-- A região `role="status"` é persistente, vazia no primeiro render; swaps a preenchem.
+- A região `role="status"` é persistente (`id="status"` por padrão; `ShellData::status_id` troca o id), vazia no primeiro render; swaps a preenchem.
 - `noscript` fica depois do status e antes do header; o skip continua primeiro.
 - Com dois ou mais `nav`/`aside`, cada um precisa de nome acessível. Com dois landmarks do mesmo
   tipo e o mesmo nome, `audit` acusa `landmark_names_distinct`.
@@ -166,6 +167,7 @@ fn paginas_passam_no_audit() {
 | `single_h1` | exatamente um `<h1>` |
 | `heading_levels_no_skips` | `h2` → `h4` pulando nível |
 | `ids_unique` | `id` repetido |
+| `autofocus_unique` | mais de um `autofocus` no documento |
 | `landmark_names_distinct` | dois landmarks com o mesmo nome |
 | `landmark_names_required` | `nav`/`aside` repetidos sem nome |
 | `aria_current_unique_per_nav` | mais de um `aria-current` atual no mesmo `<nav>` (valor diferente de `false`) |

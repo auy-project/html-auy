@@ -152,7 +152,9 @@ impl Page {
             out.push_str("</a>");
         }
         // Região viva persistente (SC 4.1.3): vazia no primeiro render, preenchida por swap.
-        out.push_str("<div role=\"status\" aria-atomic=\"true\"></div>");
+        out.push_str("<div id=\"");
+        crate::escape::attr(&mut out, data.status_id.as_str());
+        out.push_str("\" role=\"status\" aria-atomic=\"true\"></div>");
         if let Some(noscript) = &data.noscript {
             out.push_str("<noscript>");
             crate::escape::text(&mut out, noscript.as_str());

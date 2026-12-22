@@ -22,14 +22,14 @@ O crate é uma biblioteca. Ele não instala servidor, CLI, `build.rs` ou gerador
 
 ```toml
 [dependencies]
-html-auy = "0.3"
+html-auy = "0.4"
 ```
 
 Com o passe de documento inteiro:
 
 ```toml
 [dependencies]
-html-auy = { version = "0.3", features = ["audit"] }
+html-auy = { version = "0.4", features = ["audit"] }
 ```
 
 O nome do pacote usa hífen; o nome do crate Rust usa sublinhado:

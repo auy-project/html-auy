@@ -370,6 +370,16 @@ fn skip_link_is_first_focusable_and_live_region_is_persistent() {
     assert!(drawn.contains("<a class=\"skip-link\" href=\"#main\">Pular para o conteúdo</a>"));
     assert_eq!(drawn.matches("role=\"status\"").count(), 1);
     assert!(drawn.contains("aria-atomic=\"true\""));
+    assert!(drawn.contains("<div id=\"status\" role=\"status\" aria-atomic=\"true\"></div>"));
+}
+
+#[test]
+fn status_id_moves_live_region_target() {
+    let data = shell().status_id(html_auy::Id::new("anuncios"));
+    let page = Page::new(&data, View::new(html! { p { (Text::new("corpo")) } }));
+    let drawn = page.markup().as_str();
+    assert!(drawn.contains("<div id=\"anuncios\" role=\"status\" aria-atomic=\"true\"></div>"));
+    assert!(!drawn.contains("id=\"status\""));
 }
 
 #[test]

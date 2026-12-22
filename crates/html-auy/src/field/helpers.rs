@@ -22,6 +22,20 @@ pub(super) fn autocomplete_attr(out: &mut String, state: &FieldState<'_>) {
     }
 }
 
+/// `inputmode` e `enterkeyhint` quando declarados para `<input>` de texto.
+pub(super) fn input_hint_attrs(out: &mut String, state: &FieldState<'_>) {
+    if let Some(mode) = state.inputmode {
+        out.push_str(" inputmode=\"");
+        out.push_str(mode.as_str());
+        out.push('"');
+    }
+    if let Some(hint) = state.enterkeyhint {
+        out.push_str(" enterkeyhint=\"");
+        out.push_str(hint.as_str());
+        out.push('"');
+    }
+}
+
 /// `<fieldset>` com `legend` e os `aria-*` do grupo.
 fn open_group(out: &mut String, id: &str, legend: impl Msg, state: &FieldState<'_>) {
     out.push_str("<fieldset id=\"");
@@ -89,6 +103,7 @@ pub(super) fn choice_group<M: Msg>(
     let id = identifier(name);
     let mut out = String::with_capacity(options.len().saturating_mul(96).saturating_add(192));
     open_group(&mut out, &id, legend, state);
+    let mut autofocus_pending = state.autofocus;
     for (index, option) in options.iter().enumerate() {
         let option_id = format!("{id}-{index}");
         out.push_str("<label for=\"");
@@ -114,6 +129,10 @@ pub(super) fn choice_group<M: Msg>(
         if GroupKind::required_on_input() && state.required {
             out.push_str(" required");
         }
+        if autofocus_pending && !option.disabled {
+            out.push_str(" autofocus");
+            autofocus_pending = false;
+        }
         out.push('>');
         escape::text(&mut out, option.label.as_str());
         out.push_str("</label>");
@@ -135,8 +154,26 @@ pub(super) fn open_block(out: &mut String, id: &str, label: impl Msg, required: 
     }
 }
 
-/// `required`, `aria-describedby` (ajuda → erro) e `aria-invalid`.
+/// `required`, atributos globais de edição, `aria-describedby` (ajuda → erro) e `aria-invalid`.
 pub(super) fn state_attributes(out: &mut String, id: &str, state: &FieldState<'_>) {
+    if let Some(value) = state.spellcheck {
+        out.push_str(" spellcheck=\"");
+        out.push_str(if value { "true" } else { "false" });
+        out.push('"');
+    }
+    if let Some(value) = state.autocapitalize {
+        out.push_str(" autocapitalize=\"");
+        out.push_str(value.as_str());
+        out.push('"');
+    }
+    if let Some(value) = state.autocorrect {
+        out.push_str(" autocorrect=\"");
+        out.push_str(value.as_str());
+        out.push('"');
+    }
+    if state.autofocus {
+        out.push_str(" autofocus");
+    }
     if state.required {
         out.push_str(" required");
     }

@@ -77,6 +77,22 @@ fn ids_unique() {
 }
 
 #[test]
+fn autofocus_is_unique_in_document() {
+    let single = document("<h1>T</h1><main><input name=\"a\" autofocus></main>");
+    assert_eq!(check(&single), Vec::<Finding>::new());
+
+    let repeated =
+        document("<h1>T</h1><main><input name=\"a\" autofocus><button autofocus>x</button></main>");
+    assert_eq!(rules(&repeated), ["autofocus_unique"]);
+    assert_eq!(
+        check(&repeated)
+            .first()
+            .map(|finding| finding.message.as_str()),
+        Some("`autofocus` aparece mais de uma vez no documento")
+    );
+}
+
+#[test]
 fn landmark_names_distinct() {
     let repeated = document(
         "<h1>T</h1><main><nav aria-label=\"Menu\">a</nav><nav aria-label=\"Menu\">b</nav></main>",

@@ -6,8 +6,9 @@
 )]
 
 use html_auy::{
-    Accept, AttrVal, Autocomplete, ChoiceOption, ColorValue, Field, FieldName, FieldState,
-    InputType, Msg, RangeValue, SelectOption, Text,
+    Accept, AttrVal, Autocapitalize, Autocomplete, Autocorrect, ChoiceOption, ColorValue,
+    EnterKeyHint, Field, FieldName, FieldState, InputMode, InputType, Msg, RangeValue,
+    SelectOption, Text,
 };
 
 #[derive(Clone, Copy)]
@@ -113,12 +114,65 @@ fn autocomplete_is_emitted_only_when_valid_and_declared() {
 
 #[test]
 fn password_can_declare_a_passkey_autocomplete() {
-    let state = FieldState::new(AttrVal::new(""))
+    let state = FieldState::new(AttrVal::new("segredo"))
         .autocomplete(Autocomplete::parse("username webauthn").expect("token"));
     let field = Field::input(FieldName::new("usuario"), M, InputType::Password, &state);
     let s = field.as_str();
     assert!(s.contains("type=\"password\""));
     assert!(s.contains(" autocomplete=\"username webauthn\""));
+    assert!(!s.contains("value="));
+    assert!(!s.contains("segredo"));
+}
+
+#[test]
+fn auth_fields_emit_typed_input_hints() {
+    let state = FieldState::new(AttrVal::new(""))
+        .autocomplete(Autocomplete::parse("one-time-code").expect("token"))
+        .inputmode(InputMode::Numeric)
+        .enterkeyhint(EnterKeyHint::Done)
+        .spellcheck(false)
+        .autocapitalize(Autocapitalize::None)
+        .autocorrect(Autocorrect::Off)
+        .autofocus(true)
+        .required(true);
+    let field = Field::input(FieldName::new("codigo"), M, InputType::Text, &state);
+    let s = field.as_str();
+    assert!(s.contains(" autocomplete=\"one-time-code\""));
+    assert!(s.contains(" inputmode=\"numeric\""));
+    assert!(s.contains(" enterkeyhint=\"done\""));
+    assert!(s.contains(" spellcheck=\"false\""));
+    assert!(s.contains(" autocapitalize=\"none\""));
+    assert!(s.contains(" autocorrect=\"off\""));
+    assert!(s.contains(" autofocus"));
+    assert!(s.contains(" required"));
+
+    let number = Field::input(FieldName::new("quantidade"), M, InputType::Number, &state);
+    assert!(!number.as_str().contains("inputmode="));
+    assert!(!number.as_str().contains("enterkeyhint="));
+    assert!(number.as_str().contains(" spellcheck=\"false\""));
+
+    let area = Field::textarea(FieldName::new("observacao"), M, &state);
+    assert!(area.as_str().contains(" spellcheck=\"false\""));
+    assert!(area.as_str().contains(" autocapitalize=\"none\""));
+    assert!(area.as_str().contains(" autocorrect=\"off\""));
+    assert!(area.as_str().contains(" autofocus"));
+    assert!(!area.as_str().contains("inputmode="));
+}
+
+#[test]
+fn group_autofocus_targets_the_first_enabled_option() {
+    let state = FieldState::new(AttrVal::new("")).autofocus(true);
+    let options = [
+        ChoiceOption::new(AttrVal::new("a"), Text::new("A")).disabled(true),
+        ChoiceOption::new(AttrVal::new("b"), Text::new("B")),
+        ChoiceOption::new(AttrVal::new("c"), Text::new("C")),
+    ];
+    let drawn = Field::radio_group(FieldName::new("turno"), M, &options, &state).expect("grupo");
+    let s = drawn.as_str();
+    assert_eq!(s.matches(" autofocus").count(), 1);
+    assert!(s.contains("value=\"b\" autofocus"));
+    assert!(!s.contains("value=\"a\" autofocus"));
+    assert!(!s.contains("value=\"c\" autofocus"));
 }
 
 #[test]

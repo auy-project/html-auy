@@ -164,6 +164,7 @@ assert!(findings.is_empty(), "{findings:#?}");
 | `single_h1` | zero ou mais de um `<h1>` |
 | `heading_levels_no_skips` | `h2` → `h4` |
 | `ids_unique` | `id` repetido |
+| `autofocus_unique` | mais de um `autofocus` no documento |
 | `landmark_names_distinct` | dois landmarks com o mesmo nome |
 | `landmark_names_required` | `nav`/`aside` repetidos sem nome |
 | `aria_current_unique_per_nav` | mais de um `aria-current` atual no mesmo `<nav>` (valor diferente de `false`) |

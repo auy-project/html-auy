@@ -21,11 +21,12 @@ mod conformance;
 use conformance::check_conformance;
 
 /// Ordem fixa das regras na saída (desempate quando duas caem no mesmo nó).
-const RULES: [&str; 13] = [
+const RULES: [&str; 14] = [
     "main_unique",
     "single_h1",
     "heading_levels_no_skips",
     "ids_unique",
+    "autofocus_unique",
     "landmark_names_distinct",
     "landmark_names_required",
     "aria_current_unique_per_nav",
@@ -87,6 +88,7 @@ pub fn check(html: &str) -> Vec<Finding> {
     check_counts(&elements, &mut emits);
     check_headings(&elements, &mut emits);
     check_duplicate_ids(&elements, &mut emits);
+    check_autofocus(&elements, &mut emits);
     check_landmark_names(&landmark_names, &mut emits);
     check_aria_current(&elements, &mut emits);
     check_aria_refs(&elements, &ids, &mut emits);
@@ -317,6 +319,25 @@ fn check_duplicate_ids(elements: &[Snapshot], emits: &mut Vec<Emit>) {
                 "ids_unique",
                 format!("`id=\"{id}\"` aparece mais de uma vez"),
             );
+        }
+    }
+}
+
+fn check_autofocus(elements: &[Snapshot], emits: &mut Vec<Emit>) {
+    let mut seen = false;
+    for (index, element) in elements.iter().enumerate() {
+        if !element.has("autofocus") {
+            continue;
+        }
+        if seen {
+            push(
+                emits,
+                index,
+                "autofocus_unique",
+                "`autofocus` aparece mais de uma vez no documento".to_string(),
+            );
+        } else {
+            seen = true;
         }
     }
 }

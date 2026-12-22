@@ -17,6 +17,7 @@ pub struct ShellData<'a> {
     pub(crate) title: crate::msg::Text<'a>,
     pub(crate) heading: crate::msg::Text<'a>,
     pub(crate) main_id: crate::value::Id<'static>,
+    pub(crate) status_id: crate::value::Id<'static>,
     pub(crate) lang: crate::value::Lang,
     pub(crate) description: Option<crate::msg::Text<'a>>,
     pub(crate) robots: Option<Robots>,
@@ -53,6 +54,7 @@ impl<'a> ShellData<'a> {
             title,
             heading,
             main_id: crate::value::Id::new("main"),
+            status_id: crate::value::Id::new("status"),
             lang,
             description: None,
             robots: None,
@@ -294,6 +296,15 @@ impl<'a> ShellData<'a> {
     #[must_use]
     pub fn main_id(mut self, id: crate::value::Id<'static>) -> Self {
         self.main_id = id;
+        self
+    }
+
+    /// `id` da região viva persistente (`role="status"`), alvo de `PartialResponse::live_region`.
+    ///
+    /// O padrão é `status`; alterar move o alvo do anúncio sem criar uma segunda região viva.
+    #[must_use]
+    pub fn status_id(mut self, id: crate::value::Id<'static>) -> Self {
+        self.status_id = id;
         self
     }
 
