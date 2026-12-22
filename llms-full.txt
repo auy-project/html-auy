@@ -2,15 +2,15 @@
 
 > `html-auy` is a typed HTML vocabulary for Rust. It validates element/attribute vocabulary at compile time, chooses escaping from the value type, emits deterministic bytes, and treats accessibility as an API and validation property. HTML is an artifact; there is no VDOM, hydration, runtime template, or embedded JavaScript.
 
-This document is the dense, full reference for an LLM working on or with this repository. It is current for `0.2.4` and the working tree described by the repository docs. When this file and code disagree, inspect the code and `spec/elements.toml`; when this file and the normative docs disagree, inspect the docs listed at the end.
+This document is the dense, full reference for an LLM working on or with this repository. It is current for `0.3.0` and the working tree described by the repository docs. When this file and code disagree, inspect the code and `spec/elements.toml`; when this file and the normative docs disagree, inspect the docs listed at the end.
 Canonical machine contract: `MODULE.md`. Single machine surface: `./repo ctx module=html-auy --brief`, `./repo test module=html-auy`, `./repo verify module=html-auy --strict`, `./repo gen --check`. `MODULE.md` wins over this reference.
 
 ## 1. Identity, status, and constraints
 
-- Repository: <https://github.com/st-all-one/html-auy>
+- Repository: <https://github.com/auy-project/html-auy>
 - Public crate: `html-auy` (Rust name `html_auy`)
 - Macro crates: `html-auy-macros` (proc-macro) and `html-auy-macros-core` (parser/validator/codegen)
-- Version: `0.2.4`
+- Version: `0.3.0`
 - License: MIT OR Apache-2.0
 - Edition: 2024
 - MSRV: Rust 1.92
@@ -21,7 +21,7 @@ Canonical machine contract: `MODULE.md`. Single machine surface: `./repo ctx mod
 - No `unsafe` in the workspace (`#![forbid(unsafe_code)]`).
 - No binary, CLI, `build.rs`, HTTP server, router, ORM, session store, or `IntoResponse`.
 - No runtime HTML templates and no public raw-HTML sink.
-- Spec size at `0.2.4`: 111 elements, 71 invariants: 59 `block`, 4 `type`, 8 `output`.
+- Spec size at `0.3.0`: 112 elements, 71 invariants: 59 `block`, 4 `type`, 8 `output`. `spec_version` is `2.2.0`.
 - `audit` exposes 13 final-document rules.
 
 The project is not a web framework. It does not perform I/O, read environment variables, resolve locale, access clocks, parse request bodies, manage cookies, or measure rendered CSS. The consumer owns those concerns.
@@ -452,6 +452,7 @@ Methods:
 - `CsrfToken::new("")` returns `None`.
 - The crate emits the token field; the server validates it.
 - `Form::open_with_submit(action, method, &SubmitKey, children)` adds `_submit` for non-GET methods.
+- `Form::upload`/`upload_with_class`/`upload_with_submit` are the multipart variants and accept only `UploadMethod::{Post, Put, Patch}(CsrfToken)`; `GET` and `DELETE` are rejected (`UploadMethod::new(Method)` returns `None` for them). `Form::tool(...)` mirrors them with `upload`/`upload_with_submit`.
 - `Form::open` accepts only `Action` (`LUrl` internal route); no external form destinations.
 - `Form::open` does not accept class/id/extra attributes; wrap it in an element.
 
@@ -479,10 +480,10 @@ The required `*` is outside the label so it does not enter the accessible name. 
 
 - `Field::text(name, label, state)` is `Field::input(..., InputType::Text, ...)`.
 - `Field::input(name, label, InputType, state)`.
-- `InputType` covers `Text`, `Email`, `Tel`, `Url`, `Search`, `Password`, `Number`, `Date`, `Time`, `DateTimeLocal`, `Month`, `Week`, `Color`, `Range`.
+- `InputType` covers the 12 native types whose values need no typed validator: `Text`, `Email`, `Tel`, `Url`, `Search`, `Password`, `Number`, `Date`, `Time`, `DateTimeLocal`, `Month`, `Week`; `Field::color(ColorValue)` and `Field::range(RangeValue)` are the typed ports for `color` and `range`.
 - `Field::textarea(name, label, state)`: value is child text, not `value`.
 - `Field::select(name, label, &[SelectOption], state) -> Option<Markup>`.
-- `Field::file(name, label, accept: Option<AttrVal>, multiple: bool, state)`: never emits `value`.
+- `Field::file(name, label, accept: Accept, multiple: bool, state)`: never emits `value`; `accept` is a closed allowlist (`Accept::ALL`, `IMAGES_AND_PDF`, …), not `AttrVal`.
 - `Field::checkbox`, `Field::checkbox_group`, `Field::radio_group`.
 
 Canonical field shape:
@@ -512,21 +513,22 @@ Canonical field shape:
 `Img::new(Src, Alt, WidthPx, HeightPx)` requires all four. There is no untyped `alt` and no missing intrinsic dimensions.
 
 - `Img::responsive(SrcSet, Sizes)` emits responsive attributes only when both are non-empty.
-- `Img::lazy()` and `Img::fetchpriority(...)`.
+- `Img::lazy()`, `Img::fetchpriority(...)`, `Img::decoding(...)`, `Img::crossorigin(CrossOrigin)` and `Img::referrerpolicy(ReferrerPolicy)`.
 - `SrcSet::from_variants` sorts by width, deduplicates, and validates each `src`.
 - `Sizes` grammar is validated; invalid values become empty.
 - `Alt::decorative()` is the only empty alt.
 - `WidthPx::new(0)` saturates to 1.
 - `Picture::new(fallback_img).source(...)` orders `source` before the fallback image.
-- `ImageFormat::{Avif, WebP, Jpeg}` and `AudioFormat::{Opus, Mp4Aac}` expose `mime()`; `Mime::new` accepts only the typed allowlist. `Source::format(ImageFormat)` and `Source::variant_format(&impl Variant)` write `type=` without loose strings; `Variant::format()` defaults to `None`.
+- `ImageFormat::{Avif, WebP, Jpeg}` and `AudioFormat::{Opus, Mp4Aac}` expose `mime()`; `Mime::new` accepts only the typed allowlist (`image/*`, `audio/opus`, `audio/mp4`, `audio/mpeg`, `audio/ogg`, `video/mp4`, `video/webm`, `font/woff2`). `Source::format(ImageFormat)` and `Source::variant_format(&impl Variant)` write `type=` without loose strings; `Variant::format()` defaults to `None`.
 
 ### 9.2 Video and audio
 
 - `Video::new(Src, Track::captions(...))` requires a captions track.
+- `Video::from_sources(Vec<MediaSource>, Track::captions(...))` and `Audio::from_sources(Vec<MediaSource>, Transcript)` accept ordered `MediaSource` entries (`MediaSource::new(Src, Mime)`, optional `.media(Media)`); empty lists return `None` and the player omits `src`.
 - `Track::captions`, `Track::subtitles`, `Track::descriptions`, `Track::new`.
 - `Track::subtitles` requires a `Lang` for `srclang`.
-- `Video::track(...)`, `.controls(bool)`, `.preload(MediaPreload)`, `.poster(Src)`, `.muted(bool)`, `.looping(bool)`, `.playsinline(bool)`, `.dimensions(WidthPx, HeightPx)`, `.fallback(Text)`, `.transcript(Transcript)`.
-- `Audio::new(Src)`, `.track(...)`, `.controls(bool)`, `.preload(MediaPreload)`, `.looping(bool)`, `.fallback(Text)`, `.transcript(Transcript)`.
+- `Video::track(...)`, `.controls(bool)`, `.preload(MediaPreload)`, `.poster(Src)`, `.muted(bool)`, `.looping(bool)`, `.playsinline(bool)`, `.crossorigin(CrossOrigin)`, `.dimensions(WidthPx, HeightPx)`, `.fallback(Text)`, `.transcript(Transcript)`.
+- `Audio::new(Src, Transcript)` (the transcript is required), `.track(...)`, `.controls(bool)`, `.preload(MediaPreload)`, `.looping(bool)`, `.crossorigin(CrossOrigin)`, `.fallback(Text)`, `.transcript(Transcript)`.
 - `Track::descriptions(Src, Text)` is the typed audio-description track.
 - `Transcript::new(Href, Text)` is a link to a textual alternative.
 - `Audio::transcript`/`Video::transcript` wrap the media in `<figure>` and `<figcaption>` with the transcript link.
@@ -747,57 +749,57 @@ Workspace members are only the three public crates. `fuzz/` and `sniff-css/` are
 
 Primary references:
 
-- [README](https://github.com/st-all-one/html-auy/blob/main/README.md)
-- [Accessibility architecture (Portuguese)](https://github.com/st-all-one/html-auy/blob/main/docs/design/acessibility.md)
-- [LLM usage skill](https://github.com/st-all-one/html-auy/blob/main/SKILL.md)
-- [Usage wiki](https://github.com/st-all-one/html-auy/blob/main/docs/usage/README.md)
-- [Installation](https://github.com/st-all-one/html-auy/blob/main/docs/usage/01-instalacao.md)
-- [First page](https://github.com/st-all-one/html-auy/blob/main/docs/usage/02-primeira-pagina.md)
-- [`html!` macro](https://github.com/st-all-one/html-auy/blob/main/docs/usage/03-macro-html.md)
-- [Typed values](https://github.com/st-all-one/html-auy/blob/main/docs/usage/04-valores-tipados.md)
-- [Text and i18n](https://github.com/st-all-one/html-auy/blob/main/docs/usage/05-texto-e-i18n.md)
-- [Forms](https://github.com/st-all-one/html-auy/blob/main/docs/usage/06-formularios.md)
-- [Media](https://github.com/st-all-one/html-auy/blob/main/docs/usage/07-midia.md)
-- [Shell, assets, theme](https://github.com/st-all-one/html-auy/blob/main/docs/usage/08-shell-assets-e-tema.md)
-- [Dynamic content](https://github.com/st-all-one/html-auy/blob/main/docs/usage/09-conteudo-dinamico.md)
-- [Security](https://github.com/st-all-one/html-auy/blob/main/docs/usage/10-seguranca.md)
-- [Accessibility](https://github.com/st-all-one/html-auy/blob/main/docs/usage/11-acessibilidade.md)
-- [HTTP and integrations](https://github.com/st-all-one/html-auy/blob/main/docs/usage/12-http-e-integracoes.md)
-- [Minimal Axum project](https://github.com/st-all-one/html-auy/blob/main/docs/usage/16-projeto-minimo-axum.md)
-- [Implementation guide](https://github.com/st-all-one/html-auy/blob/main/docs/usage/17-guia-de-implementacao.md)
-- [Complete government portal example](https://github.com/st-all-one/html-auy/blob/main/docs/usage/18-exemplo-portal.md)
-- [Testing and diagnostics](https://github.com/st-all-one/html-auy/blob/main/docs/usage/13-testes-e-diagnostico.md)
-- [Recipes](https://github.com/st-all-one/html-auy/blob/main/docs/usage/14-receitas.md)
-- [Architecture](https://github.com/st-all-one/html-auy/blob/main/docs/usage/15-arquitetura.md)
-- [Quick reference](https://github.com/st-all-one/html-auy/blob/main/docs/usage/99-referencia-rapida.md)
+- [README](https://github.com/auy-project/html-auy/blob/main/README.md)
+- [Accessibility architecture (Portuguese)](https://github.com/auy-project/html-auy/blob/main/docs/design/acessibility.md)
+- [LLM usage skill](https://github.com/auy-project/html-auy/blob/main/SKILL.md)
+- [Usage wiki](https://github.com/auy-project/html-auy/blob/main/docs/usage/README.md)
+- [Installation](https://github.com/auy-project/html-auy/blob/main/docs/usage/01-instalacao.md)
+- [First page](https://github.com/auy-project/html-auy/blob/main/docs/usage/02-primeira-pagina.md)
+- [`html!` macro](https://github.com/auy-project/html-auy/blob/main/docs/usage/03-macro-html.md)
+- [Typed values](https://github.com/auy-project/html-auy/blob/main/docs/usage/04-valores-tipados.md)
+- [Text and i18n](https://github.com/auy-project/html-auy/blob/main/docs/usage/05-texto-e-i18n.md)
+- [Forms](https://github.com/auy-project/html-auy/blob/main/docs/usage/06-formularios.md)
+- [Media](https://github.com/auy-project/html-auy/blob/main/docs/usage/07-midia.md)
+- [Shell, assets, theme](https://github.com/auy-project/html-auy/blob/main/docs/usage/08-shell-assets-e-tema.md)
+- [Dynamic content](https://github.com/auy-project/html-auy/blob/main/docs/usage/09-conteudo-dinamico.md)
+- [Security](https://github.com/auy-project/html-auy/blob/main/docs/usage/10-seguranca.md)
+- [Accessibility](https://github.com/auy-project/html-auy/blob/main/docs/usage/11-acessibilidade.md)
+- [HTTP and integrations](https://github.com/auy-project/html-auy/blob/main/docs/usage/12-http-e-integracoes.md)
+- [Minimal Axum project](https://github.com/auy-project/html-auy/blob/main/docs/usage/16-projeto-minimo-axum.md)
+- [Implementation guide](https://github.com/auy-project/html-auy/blob/main/docs/usage/17-guia-de-implementacao.md)
+- [Complete government portal example](https://github.com/auy-project/html-auy/blob/main/docs/usage/18-exemplo-portal.md)
+- [Testing and diagnostics](https://github.com/auy-project/html-auy/blob/main/docs/usage/13-testes-e-diagnostico.md)
+- [Recipes](https://github.com/auy-project/html-auy/blob/main/docs/usage/14-receitas.md)
+- [Architecture](https://github.com/auy-project/html-auy/blob/main/docs/usage/15-arquitetura.md)
+- [Quick reference](https://github.com/auy-project/html-auy/blob/main/docs/usage/99-referencia-rapida.md)
 
 Design docs:
 
-- [Principles](https://github.com/st-all-one/html-auy/blob/main/docs/design/00-principios.md)
-- [Architecture](https://github.com/st-all-one/html-auy/blob/main/docs/design/01-arquitetura.md)
-- [Types and escaping](https://github.com/st-all-one/html-auy/blob/main/docs/design/02-tipos-e-contextos.md)
-- [Element vocabulary](https://github.com/st-all-one/html-auy/blob/main/docs/design/03-vocabulario-de-elementos.md)
-- [Validation](https://github.com/st-all-one/html-auy/blob/main/docs/design/04-validacao.md)
-- [Accessibility](https://github.com/st-all-one/html-auy/blob/main/docs/design/05-acessibilidade.md)
-- [Shell and theme](https://github.com/st-all-one/html-auy/blob/main/docs/design/06-shell-e-tema.md)
-- [JS and assets](https://github.com/st-all-one/html-auy/blob/main/docs/design/07-js-e-assets.md)
-- [Security](https://github.com/st-all-one/html-auy/blob/main/docs/design/08-seguranca.md)
-- [Performance and cache](https://github.com/st-all-one/html-auy/blob/main/docs/design/09-desempenho-e-cache.md)
-- [Ergonomics](https://github.com/st-all-one/html-auy/blob/main/docs/design/10-ergonomia.md)
-- [Stability](https://github.com/st-all-one/html-auy/blob/main/docs/design/11-estabilidade.md)
-- [Testing](https://github.com/st-all-one/html-auy/blob/main/docs/design/12-testes.md)
-- [Decisions](https://github.com/st-all-one/html-auy/blob/main/docs/design/13-decisoes.md)
-- [ADRs](https://github.com/st-all-one/html-auy/blob/main/docs/adr/README.md)
-- [Alternatives](https://github.com/st-all-one/html-auy/blob/main/docs/design/14-alternativas.md)
-- [Blade migration](https://github.com/st-all-one/html-auy/blob/main/docs/design/15-migracao-blade.md)
-- [Roadmap](https://github.com/st-all-one/html-auy/blob/main/docs/design/16-roadmap.md)
-- [FAQ](https://github.com/st-all-one/html-auy/blob/main/docs/design/17-faq.md)
-- [Implementation map](https://github.com/st-all-one/html-auy/blob/main/docs/design/21-implementacao.md)
-- [Rigor and CI](https://github.com/st-all-one/html-auy/blob/main/docs/design/22-rigor.md)
-- [Accessibility and CSS boundary](https://github.com/st-all-one/html-auy/blob/main/docs/design/23-acessibilidade-e-css.md)
-- [Export notes](https://github.com/st-all-one/html-auy/blob/main/docs/design/24-exportacao.md)
-- [End-to-end example](https://github.com/st-all-one/html-auy/blob/main/docs/design/25-exemplo-de-uso.md)
-- [Consumer-owned theme](https://github.com/st-all-one/html-auy/blob/main/docs/design/26-d29-consumidor.md)
+- [Principles](https://github.com/auy-project/html-auy/blob/main/docs/design/00-principios.md)
+- [Architecture](https://github.com/auy-project/html-auy/blob/main/docs/design/01-arquitetura.md)
+- [Types and escaping](https://github.com/auy-project/html-auy/blob/main/docs/design/02-tipos-e-contextos.md)
+- [Element vocabulary](https://github.com/auy-project/html-auy/blob/main/docs/design/03-vocabulario-de-elementos.md)
+- [Validation](https://github.com/auy-project/html-auy/blob/main/docs/design/04-validacao.md)
+- [Accessibility](https://github.com/auy-project/html-auy/blob/main/docs/design/05-acessibilidade.md)
+- [Shell and theme](https://github.com/auy-project/html-auy/blob/main/docs/design/06-shell-e-tema.md)
+- [JS and assets](https://github.com/auy-project/html-auy/blob/main/docs/design/07-js-e-assets.md)
+- [Security](https://github.com/auy-project/html-auy/blob/main/docs/design/08-seguranca.md)
+- [Performance and cache](https://github.com/auy-project/html-auy/blob/main/docs/design/09-desempenho-e-cache.md)
+- [Ergonomics](https://github.com/auy-project/html-auy/blob/main/docs/design/10-ergonomia.md)
+- [Stability](https://github.com/auy-project/html-auy/blob/main/docs/design/11-estabilidade.md)
+- [Testing](https://github.com/auy-project/html-auy/blob/main/docs/design/12-testes.md)
+- [Decisions](https://github.com/auy-project/html-auy/blob/main/docs/design/13-decisoes.md)
+- [ADRs](https://github.com/auy-project/html-auy/blob/main/docs/adr/README.md)
+- [Alternatives](https://github.com/auy-project/html-auy/blob/main/docs/design/14-alternativas.md)
+- [Blade migration](https://github.com/auy-project/html-auy/blob/main/docs/design/15-migracao-blade.md)
+- [Roadmap](https://github.com/auy-project/html-auy/blob/main/docs/design/16-roadmap.md)
+- [FAQ](https://github.com/auy-project/html-auy/blob/main/docs/design/17-faq.md)
+- [Implementation map](https://github.com/auy-project/html-auy/blob/main/docs/design/21-implementacao.md)
+- [Rigor and CI](https://github.com/auy-project/html-auy/blob/main/docs/design/22-rigor.md)
+- [Accessibility and CSS boundary](https://github.com/auy-project/html-auy/blob/main/docs/design/23-acessibilidade-e-css.md)
+- [Export notes](https://github.com/auy-project/html-auy/blob/main/docs/design/24-exportacao.md)
+- [End-to-end example](https://github.com/auy-project/html-auy/blob/main/docs/design/25-exemplo-de-uso.md)
+- [Consumer-owned theme](https://github.com/auy-project/html-auy/blob/main/docs/design/26-d29-consumidor.md)
 
 Historical/analysis documents may describe earlier internal names (`html`, `html-core`, `html-spec`, `html-macro`) or earlier counts. Treat `README.md`, `docs/design/04`, `docs/design/21`, `docs/design/23`, `spec/elements.toml`, and `docs/usage/` as current.
 

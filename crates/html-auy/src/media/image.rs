@@ -1,6 +1,6 @@
 //! Imagem, `picture` e estados de carregamento.
 
-use crate::hint::FetchPriority;
+use crate::hint::{CrossOrigin, FetchPriority, ReferrerPolicy};
 use crate::value::{
     Alt, AttrValue, HeightPx, ImageFormat, Media, Mime, Sizes, Src, SrcSet, Variant, WidthPx,
 };
@@ -102,6 +102,8 @@ pub struct Img<'a> {
     loading: Option<Loading>,
     fetchpriority: Option<FetchPriority>,
     decoding: Option<Decoding>,
+    crossorigin: Option<CrossOrigin>,
+    referrerpolicy: Option<ReferrerPolicy>,
 }
 
 impl<'a> Img<'a> {
@@ -118,6 +120,8 @@ impl<'a> Img<'a> {
             loading: None,
             fetchpriority: None,
             decoding: None,
+            crossorigin: None,
+            referrerpolicy: None,
         }
     }
 
@@ -159,6 +163,20 @@ impl<'a> Img<'a> {
         self
     }
 
+    /// `crossorigin` para imagem em outra origem (CDN de arquivos, storage público).
+    #[must_use]
+    pub const fn crossorigin(mut self, crossorigin: CrossOrigin) -> Self {
+        self.crossorigin = Some(crossorigin);
+        self
+    }
+
+    /// `referrerpolicy` restritiva; o padrão do navegador não é alterado sem chamada explícita.
+    #[must_use]
+    pub const fn referrerpolicy(mut self, policy: ReferrerPolicy) -> Self {
+        self.referrerpolicy = Some(policy);
+        self
+    }
+
     /// O HTML do fallback, usado por [`Picture`].
     #[must_use]
     pub(crate) fn render(&self) -> Markup {
@@ -193,6 +211,16 @@ impl<'a> Img<'a> {
         if let Some(decoding) = self.decoding {
             out.push_str(" decoding=\"");
             out.push_str(decoding.as_str());
+            out.push('"');
+        }
+        if let Some(crossorigin) = self.crossorigin {
+            out.push_str(" crossorigin=\"");
+            out.push_str(crossorigin.as_str());
+            out.push('"');
+        }
+        if let Some(policy) = self.referrerpolicy {
+            out.push_str(" referrerpolicy=\"");
+            out.push_str(policy.as_str());
             out.push('"');
         }
         out.push('>');

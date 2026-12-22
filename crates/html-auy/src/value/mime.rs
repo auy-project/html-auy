@@ -2,8 +2,8 @@
 
 use core::fmt;
 
-/// Tipo MIME de um recurso, da allowlist fechada: `image/*`, `audio/opus`, `audio/mp4` e
-/// `font/woff2`.
+/// Tipo MIME de um recurso, da allowlist fechada: `image/*`, `audio/*`, `video/mp4`,
+/// `video/webm` e `font/woff2`.
 ///
 /// A allowlist impede que um valor livre vire `text/html` em `<source>` — o navegador nunca
 /// deve ser levado a tratar mídia como documento. A comparação é case-insensitive e o valor
@@ -34,6 +34,14 @@ impl Mime {
     pub const OPUS: Self = Self { kind: "audio/opus" };
     /// `audio/mp4` (AAC em container MP4).
     pub const MP4_AAC: Self = Self { kind: "audio/mp4" };
+    /// `audio/mpeg` (MP3).
+    pub const AUDIO_MPEG: Self = Self { kind: "audio/mpeg" };
+    /// `audio/ogg`.
+    pub const AUDIO_OGG: Self = Self { kind: "audio/ogg" };
+    /// `video/mp4`.
+    pub const VIDEO_MP4: Self = Self { kind: "video/mp4" };
+    /// `video/webm`.
+    pub const VIDEO_WEBM: Self = Self { kind: "video/webm" };
 
     /// Constrói a partir de uma string; o valor deve estar na allowlist.
     ///
@@ -54,6 +62,10 @@ impl Mime {
             Some(b"image/svg+xml") => Some(Self::SVG),
             Some(b"audio/opus") => Some(Self::OPUS),
             Some(b"audio/mp4") => Some(Self::MP4_AAC),
+            Some(b"audio/mpeg") => Some(Self::AUDIO_MPEG),
+            Some(b"audio/ogg") => Some(Self::AUDIO_OGG),
+            Some(b"video/mp4") => Some(Self::VIDEO_MP4),
+            Some(b"video/webm") => Some(Self::VIDEO_WEBM),
             Some(b"font/woff2") => Some(Self::WOFF2),
             _ => None,
         }
@@ -178,7 +190,7 @@ impl MimeError {
     /// Próximo passo para corrigir a entrada.
     #[must_use]
     pub const fn hint(&self) -> &'static str {
-        "use um tipo da allowlist: image/avif, image/png, image/jpeg, image/webp, image/svg+xml, audio/opus, audio/mp4 ou font/woff2"
+        "use um tipo da allowlist: image/avif, image/png, image/jpeg, image/webp, image/svg+xml, audio/opus, audio/mp4, audio/mpeg, audio/ogg, video/mp4, video/webm ou font/woff2"
     }
 
     /// Este erro não é recuperável sem alterar o dado.
@@ -190,6 +202,6 @@ impl MimeError {
 
 impl fmt::Display for MimeError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("MIME fora da allowlist: use image/avif, image/png, image/jpeg, image/webp, image/svg+xml, audio/opus, audio/mp4 ou font/woff2")
+        formatter.write_str("MIME fora da allowlist: use image/avif, image/png, image/jpeg, image/webp, image/svg+xml, audio/opus, audio/mp4, audio/mpeg, audio/ogg, video/mp4, video/webm ou font/woff2")
     }
 }

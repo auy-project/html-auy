@@ -5,7 +5,7 @@ description: >
   Markup, compile-time vocabulary validation, accessible shell/forms/media, and
   final-document audit. Load when writing, reviewing, or migrating html-auy code.
 category: rust
-version: "0.2.4"
+version: "0.3.0"
 tags: [rust, html]
 license: "MIT OR Apache-2.0"
 ---
@@ -49,7 +49,7 @@ Do not use `html-auy` as, or pretend it is:
 
 1. `Markup` has no public constructor from `String`. Never write `Markup::from(String)`, `Raw`, `PreEscaped`, or `|safe`.
 2. Do not emit document elements inside `html!`: `html`, `head`, `body`, `title`, `meta`, `link`, `script`, `noscript`, and `main` are `Page` territory.
-3. Do not emit `<form>` inside `html!`; use `Form::open` or `Form::open_with_submit`.
+3. Do not emit `<form>` inside `html!`; use `Form::open`/`open_with_submit` for data and `Form::upload`/`upload_with_submit` (with `UploadMethod`) for files.
 4. Do not put literal text inside `html!`; use `M::X` for static UI text, `Text::msg(M)` where the API requires `Text`, `Text::new` only for dynamic data, or `(markup)`.
 5. Do not use `&str`/`String` for typed attribute contexts; use `Href`, `Src`, `Alt`, `Class`, `Label`, `AttrVal`, `Date`, `Timestamp`, etc.
 6. Do not add `on*` attributes, `<style>`, `srcdoc`, custom element attributes, or arbitrary names.
@@ -239,7 +239,8 @@ let form = Form::open(
 - `Form::open` accepts an internal `Action`, not an arbitrary URL.
 - `Field::text` is `Field::input(..., InputType::Text, ...)`.
 - `Field::select` returns `Option<Markup>` and is `None` when no option is selectable.
-- `Field::file` never emits `value`.
+- `Field::file` never emits `value`; `accept` is a closed `Accept` allowlist (`Accept::ALL` covers user content), never `AttrVal`.
+- Multipart forms use `Form::upload(action, UploadMethod::Post(token), children)` (or `upload_with_submit`/`upload_with_class`); `Method::Get` and `Method::Delete` are not upload methods.
 - `FieldState` derives help/error ids and `aria-*`; do not hand-write them.
 - `Autocomplete::parse("username webauthn")` is the passkey path.
 
@@ -261,6 +262,8 @@ let image = Img::new(
 - `Alt::decorative()` is the only empty alt.
 - Responsive images need both `SrcSet` and `Sizes`.
 - `Video::new` requires captions; `Track::descriptions` is audio description.
+- `Video::from_sources`/`Audio::from_sources` accept multiple `MediaSource` entries in preference order; empty lists return `None`; `MediaSource` pairs typed `Src` + `Mime` (`VIDEO_MP4`, `VIDEO_WEBM`, `AUDIO_MPEG`, `AUDIO_OGG`, …).
+- `Img::crossorigin`/`referrerpolicy` and `Video`/`Audio::crossorigin` are typed for cross-origin CDN/storage URLs.
 - `Audio::transcript` and `Video::transcript` wrap the player in `<figure>` with a transcript link.
 - `Transcript` is a typed link + label; it is not a `<track>`.
 
@@ -270,8 +273,7 @@ let transcript = Transcript::new(
     Href::internal(LUrl::new("/media/episode-transcript").expect("route")),
     Text::msg(M::Transcript),
 );
-let audio = Audio::new(Src::parse("/media/episode.mp3").expect("source"))
-    .transcript(transcript);
+let audio = Audio::new(Src::parse("/media/episode.mp3").expect("source"), transcript);
 ```
 
 ### Shell composition
@@ -336,6 +338,8 @@ let data = ShellData::new(title, heading, lang).schemas(vec![ld]);
 | `accesskey="1"` / `Alt+1` | skip link + landmarks; consumer-owned shortcut |
 | `audit` as sanitizer | `audit::check` as a test under `feature = "audit"` |
 | `Video::new` without captions | `Video::new(src, Track::captions(...))` |
+| `Form::upload(..., Method::Post(token), ...)` | `Form::upload(..., UploadMethod::Post(token), ...)` |
+| `Audio::new(src).transcript(...)` | `Audio::new(src, transcript)` or `Audio::from_sources(...)` |
 | `Track::captions` as an audio transcript | `Audio::transcript(Transcript)` |
 
 ### Always prefer

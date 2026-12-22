@@ -97,6 +97,8 @@ O ADR real e completo que inaugura esta pasta é o
 | [0029](0029-liberacao-0.2.3-com-evidencia-pendente.md) | Liberação `0.2.3` com evidências `not_verified` e modo `--release` validado por ADR | aceito |
 | [0030](0030-extensoes-de-shell-para-composicao.md) | Extensões explícitas de shell para composição tipada (`main_id`, `body_assets`, posse do `h1`) | aceito |
 | [0031](0031-liberacao-0.2.4-com-evidencia-pendente.md) | Liberação `0.2.4` com evidências `not_verified` e composição de shell | aceito |
+| [0032](0032-upload-e-midia-tipados.md) | Upload multipart fechado em `UploadMethod`, `MediaSource`, políticas de origem e `Mime` de vídeo/áudio | aceito |
+| [0033](0033-liberacao-0.3.0-com-evidencia-pendente.md) | Liberação `0.3.0` com evidências pendentes | aceito |
 
 ## Registro histórico (D0–D35)
 

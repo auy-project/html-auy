@@ -55,6 +55,7 @@ public:
     - Method
     - SubmitKey
     - ToolForm
+    - UploadMethod
     - CrossOrigin
     - FetchPriority
     - Hint
@@ -75,6 +76,7 @@ public:
     - Img
     - Loading
     - MediaPreload
+    - MediaSource
     - Picture
     - Source
     - Track

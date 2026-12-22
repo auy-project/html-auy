@@ -66,7 +66,7 @@ pub use asset_plan::{
     MediaMode, OpenPlan, ResolvedAsset, ResolvedAssets, SriMode, StrictPlan,
 };
 pub use field::{Accept, ChoiceOption, Field, FieldState, InputType, SelectOption};
-pub use form::{Action, CsrfToken, Form, Method, SubmitKey, ToolForm};
+pub use form::{Action, CsrfToken, Form, Method, SubmitKey, ToolForm, UploadMethod};
 pub use hint::{
     CrossOrigin, FetchPriority, Hint, ImagePreload, LegacyReferrerPolicy, Preload, PreloadAs,
     ReferrerPolicy,
@@ -75,8 +75,8 @@ pub use html_auy_macros::{Msg, html};
 pub use list::List;
 pub use markup::{Markup, Render};
 pub use media::{
-    Audio, Controls, CustomControls, Decoding, Img, Loading, MediaPreload, Picture, Source, Track,
-    TrackKind, Transcript, Video,
+    Audio, Controls, CustomControls, Decoding, Img, Loading, MediaPreload, MediaSource, Picture,
+    Source, Track, TrackKind, Transcript, Video,
 };
 pub use msg::{Msg, Text};
 pub use response::{MainSwap, Partial, RegionUpdate, RequestClass, Swap, Sync};

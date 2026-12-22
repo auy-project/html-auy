@@ -158,7 +158,7 @@ pub fn solicitacao_form(ctx: &Ctx, f: &FormState) -> Page {
                 Field::textarea(FieldName::new("descricao"), Msg::Required, f.field("descricao"))
                 Field::select(FieldName::new("assunto"), Msg::Title, &assuntos(), f.field("assunto"))
                     .expect("opções do catálogo")
-                Field::file(FieldName::new("anexo"), Msg::Title, Some(AttrVal::new("image/png, application/pdf")),
+                Field::file(FieldName::new("anexo"), Msg::Title, Accept::IMAGES_AND_PDF,
                             true, f.field("anexo"))
                 Field::checkbox(FieldName::new("aceite"), Msg::Required, &f.field("aceite").clone().checked(true))
                 button type="submit" { Msg::Submit }

@@ -8,14 +8,15 @@
 
 ```rust
 use html_auy::{
-    html, Action, Alt, Asset, Assets, AttrVal, Audio, AudioFormat, Autocomplete, Class, ClassList,
-    ClassToken, ChoiceOption, ColorValue, CsrfToken, DataAttr, Date, DateTimeValue, Dir, ExternalUrl,
-    Field, FieldName, FieldState, Form, Fragment, HeightPx, Href, IconPurpose, IconSize, Id, Img,
-    ImageFormat, InputType, Integrity, JsonGraph, JsonLd, Label, Lang, LUrl, Markup, Media, Method,
-    Msg, Offset, Page, Partial, Picture, Pwa, PwaIcon, Regions, Render, RequestClass, Robots,
-    RobotsDirective, RootAttributes, SelectOption, ServiceWorker, ShellData, Sizes, Src,
-    SrcSet, Swap, Text, Timestamp, TimestampParts, Tone, Track, Transcript, Variant, View, Video,
-    WidthPx, HtmxConfig, OpenGraph, OpenGraphKind, Hint, Preload,
+    html, Accept, Action, Alt, Asset, Assets, AttrVal, Audio, AudioFormat, Autocomplete, Class,
+    ClassList, ClassToken, ChoiceOption, ColorValue, CrossOrigin, CsrfToken, DataAttr, Date,
+    DateTimeValue, Dir, ExternalUrl, Field, FieldName, FieldState, Form, Fragment, HeightPx, Href,
+    IconPurpose, IconSize, Id, Img, ImageFormat, InputType, Integrity, JsonGraph, JsonLd, Label,
+    Lang, LUrl, Markup, Media, MediaSource, Method, Mime, Msg, Offset, Page, Partial, Picture, Pwa,
+    PwaIcon, ReferrerPolicy, Regions, Render, RequestClass, Robots, RobotsDirective, RootAttributes,
+    SelectOption, ServiceWorker, ShellData, Sizes, Src, SrcSet, SubmitKey, Swap, Text, Timestamp,
+    TimestampParts, Tone, Track, Transcript, UploadMethod, Variant, View, Video, WidthPx,
+    HtmxConfig, OpenGraph, OpenGraphKind, Hint, Preload,
 };
 ```
 
@@ -112,6 +113,7 @@ Não existem `@match`, `@let`, template runtime, `on*`, `<style>` nem `<form>` e
 let action = Action::new(LUrl::new("/x").expect("rota"));
 let token = CsrfToken::new(csrf).expect("csrf");
 let form = Form::open(&action, Method::Post(token), children);
+let upload = Form::upload(&action, UploadMethod::Post(token), children);
 
 let state = FieldState::new(AttrVal::new(&value))
     .required(true)
@@ -123,8 +125,10 @@ let field = Field::text(FieldName::new("nome"), M::Name, &state);
 
 | Método | Retorno |
 |---|---|
-| `Form::open` / `open_with_submit` | `Markup` |
+| `Form::open` / `open_with_class` / `open_with_submit` | `Markup` |
+| `Form::upload` / `upload_with_class` / `upload_with_submit` | `Markup` multipart |
 | `Method::{Get, Post, Put, Patch, Delete}` | `Method` |
+| `UploadMethod::{Post, Put, Patch}` / `UploadMethod::new(Method)` | upload sem GET/DELETE |
 | `Field::text/input/textarea/file/checkbox` | `Markup` |
 | `Field::select` | `Option<Markup>` |
 | `Field::checkbox_group/radio_group` | `Option<Markup>` |
@@ -146,15 +150,27 @@ let video = Video::new(src, Track::captions(vtt, Text::msg(M::Captions)))
     .poster(poster)
     .dimensions(WidthPx::new(1280), HeightPx::new(720));
 
-let audio = Audio::new(src).transcript(Transcript::new(
-    Href::internal(LUrl::new("/transcricao").expect("rota")),
-    Text::msg(M::Transcript),
-));
+let audio = Audio::new(
+    src,
+    Transcript::new(
+        Href::internal(LUrl::new("/transcricao").expect("rota")),
+        Text::msg(M::Transcript),
+    ),
+);
+
+let video_multi = Video::from_sources(
+    vec![
+        MediaSource::new(src_webm, Mime::VIDEO_WEBM),
+        MediaSource::new(src_mp4, Mime::VIDEO_MP4),
+    ],
+    Track::captions(vtt, Text::msg(M::Captions)),
+)?.crossorigin(CrossOrigin::Anonymous);
 ```
 
 `Picture::new(fallback).source(Source::new(srcset, sizes)?)`;
 `Track::subtitles(vtt, Text, Lang)`; `Video::transcript(Transcript)` é a alternativa de 1.2.3
-quando não há `descriptions`.
+quando não há `descriptions`. `Img::crossorigin/referrerpolicy` e `Video`/`Audio::crossorigin`
+são tipos fechados; `Mime` inclui `video/mp4`, `video/webm`, `audio/mpeg` e `audio/ogg`.
 
 ## Shell e assets
 

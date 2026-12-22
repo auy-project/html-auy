@@ -16,7 +16,7 @@ embutido.
 
 ```toml
 [dependencies]
-html-auy = "0.2"
+html-auy = "0.3"
 ```
 
 ```rust
@@ -59,6 +59,6 @@ substituto de `axe`, testes de teclado ou leitura por tela.
 O modo de release (`./repo verify module=html-auy --strict --release`) mantém o relatório e exige
 uma ADR de liberação aceita para a versão quando há `not_verified`; `--strict` sozinho continua
 bloqueando. A decisão vigente está em
-[`docs/adr/0029-liberacao-0.2.3-com-evidencia-pendente.md`](docs/adr/0029-liberacao-0.2.3-com-evidencia-pendente.md).
+[`docs/adr/0033-liberacao-0.3.0-com-evidencia-pendente.md`](docs/adr/0033-liberacao-0.3.0-com-evidencia-pendente.md).
 
 Licença: **MIT OR Apache-2.0** ([`LICENSE-MIT`](LICENSE-MIT), [`LICENSE-APACHE`](LICENSE-APACHE)).

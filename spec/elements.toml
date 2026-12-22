@@ -38,7 +38,7 @@
 schema = 2
 
 [meta]
-spec_version = "2.1.0"
+spec_version = "2.2.0"
 # categorias de conteúdo-modelo (usadas em `children`); `svg_shape` é própria de SVG
 categories = ["flow", "phrasing", "sectioning", "heading", "form", "table", "media", "metadata", "interactive", "text", "ruby_text", "svg_shape", "json", "none"]
 # Atributos booleanos = PRESENÇA. `disabled="false"` é `true` em HTML, então o tipo é `bool` e o
@@ -229,13 +229,13 @@ a = { category = ["phrasing", "interactive"], transparent = true, required = ["h
 # `img` não é phrasing solto: a imagem entra em `picture`, que o declara como fallback.
 # Ordem de emissão do exemplo normativo (docs/design/25 §7). Vale só para `img`: nos demais
 # elementos a ordem é `required ++ allowed ++ globals ++ aria-*`.
-img = { category = ["media"], void = true, required = ["src", "alt", "width", "height"], allowed = ["referrerpolicy", "loading", "decoding", "fetchpriority", "sizes", "srcset", "class", "data-*"], order = ["src", "srcset", "sizes", "alt", "width", "height"], accessible_name = "alt", children = ["none"], invariants = ["srcset_requires_sizes_and_dims", "alt_empty_means_decorative", "intrinsic_dimensions_required"] }
+img = { category = ["media"], void = true, required = ["src", "alt", "width", "height"], allowed = ["referrerpolicy", "crossorigin", "loading", "decoding", "fetchpriority", "sizes", "srcset", "class", "data-*"], order = ["src", "srcset", "sizes", "alt", "width", "height"], accessible_name = "alt", children = ["none"], invariants = ["srcset_requires_sizes_and_dims", "alt_empty_means_decorative", "intrinsic_dimensions_required"] }
 picture = { category = ["phrasing", "media"], allowed = ["class"], accessible_name = "none", children = ["source", "img"], required_children = ["img"], first_child = "source" }
 # source: dentro de <picture>, srcset; media_source: dentro de <video>/<audio>, src
 source = { category = ["media"], void = true, required = ["srcset", "sizes"], allowed = ["type", "media", "width", "height"], accessible_name = "none", children = ["none"], invariants = ["source_profile_picture_only"] }
 media_source = { category = ["media"], void = true, required = ["src", "type"], allowed = ["media"], accessible_name = "none", children = ["none"], invariants = ["source_profile_media_only"] }
-video = { category = ["flow", "media"], required = [], allowed = ["src", "controls", "preload", "poster", "muted", "loop", "playsinline", "width", "height", "class"], accessible_name = "optional", children = ["media_source", "track"], invariants = ["media_source_xor_src", "media_requires_captions", "captions_kind_required"] }
-audio = { category = ["flow", "media"], required = [], allowed = ["src", "controls", "preload", "loop", "class"], accessible_name = "optional", children = ["media_source", "track"], required_children = [], invariants = ["media_source_xor_src"] }
+video = { category = ["flow", "media"], required = [], allowed = ["src", "controls", "preload", "poster", "muted", "loop", "playsinline", "crossorigin", "width", "height", "class"], accessible_name = "optional", children = ["media_source", "track"], invariants = ["media_source_xor_src", "media_requires_captions", "captions_kind_required"] }
+audio = { category = ["flow", "media"], required = [], allowed = ["src", "controls", "preload", "loop", "crossorigin", "class"], accessible_name = "optional", children = ["media_source", "track"], required_children = [], invariants = ["media_source_xor_src"] }
 track = { category = ["media"], void = true, required = ["kind", "src"], allowed = ["srclang", "label", "default"], accessible_name = "none", children = ["none"], invariants = ["srclang_required_for_subtitles"] }
 iframe = { category = ["flow", "media"], required = ["src", "title"], allowed = ["width", "height", "loading", "referrerpolicy", "sandbox", "class"], accessible_name = "title", children = ["text"], invariants = ["cross_origin_requires_sandbox"] }
 svg = { category = ["phrasing", "media"], allowed = ["viewBox", "class", "width", "height", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "aria-*", "focusable"], accessible_name = "optional", children = ["svg_title", "desc", "svg_shape"], invariants = ["svg_icon_default_decorative", "svg_informative_has_name"] }
@@ -341,6 +341,9 @@ wbr = { category = "phrasing", void = true, accessible_name = "none", children =
 "link.as" = ["audio", "document", "embed", "fetch", "font", "image", "object", "script", "style", "track", "video", "worker"]
 "link.crossorigin" = ["anonymous", "use-credentials"]
 "script.crossorigin" = ["anonymous", "use-credentials"]
+"img.crossorigin" = ["anonymous", "use-credentials"]
+"video.crossorigin" = ["anonymous", "use-credentials"]
+"audio.crossorigin" = ["anonymous", "use-credentials"]
 "meta.name" = ["apple-mobile-web-app-capable", "author", "description", "keywords", "robots", "theme-color", "viewport"]
 "svg.fill" = ["currentColor", "none"]
 "svg.stroke" = ["currentColor", "none"]

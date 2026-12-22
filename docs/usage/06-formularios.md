@@ -10,7 +10,6 @@ existem por `Field`, que deriva `label`, `id`, `aria-describedby`, `aria-invalid
 ```rust
 use html_auy::{
     Action, AttrVal, CsrfToken, Field, FieldName, FieldState, Form, Href, LUrl, Method, Text,
-    html,
 };
 
 let action = Action::new(LUrl::new("/solicitacoes").expect("rota constante"));
@@ -29,7 +28,7 @@ let form = Form::open(
 `<form>` não está no vocabulário de `html!`. O caminho é:
 
 1. montar os filhos como `Markup`;
-2. chamar `Form::open` (ou `open_with_submit`);
+2. chamar `Form::open` (ou `open_with_submit`) para dados comuns, ou `Form::upload` para arquivo;
 3. inserir o resultado na view com `(form)`.
 
 ## Métodos e CSRF
@@ -48,7 +47,8 @@ let form = Form::open(
   não-GET. A chave é única por submissão; o servidor decide replay (`303` igual / `409` divergente).
 - `Form::open` aceita apenas `Action` (`LUrl`, rota interna). Formulário para domínio externo não é
   representável.
-- `Form::open` **não** recebe `class`/`id`/atributos extras. Para estilizar, envolva o formulário:
+- `Form::open` **não** recebe `class`/`id`/atributos extras. Para estilizar, use
+  `open_with_class`/`upload_with_class` ou envolva o formulário:
 
 ```rust
 html! {
@@ -57,6 +57,50 @@ html! {
     }
 }
 ```
+
+### Upload
+
+Formulário com `<input type="file">` usa `enctype="multipart/form-data"` e um método de upload
+fechado:
+
+```rust
+use html_auy::{Accept, Action, CsrfToken, Field, FieldName, FieldState, Form, LUrl, SubmitKey, UploadMethod};
+
+let action = Action::new(LUrl::new("/arquivos").expect("rota interna"));
+let token = CsrfToken::new(csrf).expect("csrf");
+let key = SubmitKey::new("upload-2026-12-22-1").expect("chave de submissão");
+
+let form = Form::upload_with_submit(
+    &action,
+    UploadMethod::Post(token),
+    &key,
+    html! {
+        (Field::file(
+            FieldName::new("arquivo"),
+            M::Attachment,
+            Accept::ALL,
+            false,
+            &FieldState::new(AttrVal::new("")).required(true),
+        ))
+        button type="submit" { M::Send }
+    },
+);
+```
+
+| Método de upload | `method` | `_method` | CSRF |
+|---|---|---|---|
+| `UploadMethod::Post(token)` | `post` | não | `_token` |
+| `UploadMethod::Put(token)` | `post` | `put` | `_token` |
+| `UploadMethod::Patch(token)` | `post` | `patch` | `_token` |
+
+- `Form::upload`/`upload_with_class`/`upload_with_submit` aceitam **somente** `UploadMethod`:
+  `Method::Get` e `Method::Delete` não representam envio de arquivo e não compilam; use
+  `UploadMethod::new(method)` para converter um `Method` já validado (`None` em GET/DELETE).
+- `Accept::ALL` reúne a allowlist de conteúdo de usuário (imagens, vídeo, áudio, PDF e zip). O
+  navegador usa `accept` só como filtro de seleção; o servidor valida os bytes e tamanho.
+- Para URL assinada de upload direto, o adaptador/`storage-auy` entrega a URL e o método; esse
+  fluxo não é um `<form>` multipart (é `PUT` de bytes) e pertence ao composition root, não à view.
+  O formulário nativo continua sendo a rota interna que emite a URL assinada e redireciona.
 
 ## `FieldState`: valor, obrigatoriedade, erro e ajuda
 
@@ -152,16 +196,19 @@ O valor vai como **texto filho**, não como `value` (que `<textarea>` ignora).
 ### `file`
 
 ```rust
+use html_auy::Accept;
+
 let anexo = Field::file(
     FieldName::new("anexo"),
     M::Attachment,
-    Some(AttrVal::new("image/png, application/pdf")),
+    Accept::IMAGES_AND_PDF,
     true,
     &FieldState::new(AttrVal::new("")).required(true),
 );
 ```
 
-`Field::file` nunca emite `value`; `accept` e `multiple` são explícitos.
+`Field::file` nunca emite `value`; `accept` é um `Accept` tipado (allowlist fechada, nunca string
+livre) e `multiple` é explícito. `Accept::ALL` cobre toda a allowlist de conteúdo de usuário.
 
 ### Checkbox e grupos
 
@@ -234,7 +281,9 @@ Regras:
 
 | Sintoma | Correção |
 |---|---|
-| `form` não compila em `html!` | use `Form::open` e `(form)` |
+| `form` não compila em `html!` | use `Form::open`/`Form::upload` e `(form)` |
+| `Form::upload` não aceita `Method::Get`/`Delete` | use `UploadMethod::Post/Put/Patch(token)` |
+| `Field::file` não aceita `AttrVal` | use `Accept::…`; o tipo está documentado acima |
 | `CsrfToken::new` devolve `None` | token vazio; gere um token real |
 | `Field::select` devolve `None` | todas as opções `disabled` ou lista vazia |
 | `select` não mostra o valor salvo | marque `SelectOption::selected(true)`; `FieldState.value` não seleciona |

@@ -71,7 +71,7 @@ documento, e só imagem e tipo são declarados. `JsonLd` escapa `<`, `>`, `&` e 
 | Parse do JSON-LD no `audit` | `html-auy` | hoje o gate só isenta JSON-LD do check de script inline; o escape é garantido pelo tipo e o consumidor valida o grafo |
 | `@graph` de site + página | root `auy` | não duplicar entidade em cada página |
 | `@id` cross-page | root `auy` | exige registro de entidades |
-| `sitemap.xml`/`robots.txt` | `router-auy` | ver [`09-arquivos-especiais.md`](https://github.com/st-all-one/router-auy/blob/main/docs/design/09-arquivos-especiais.md) |
+| `sitemap.xml`/`robots.txt` | `router-auy` | ver [`09-arquivos-especiais.md`](https://github.com/auy-project/router-auy/blob/main/docs/design/09-arquivos-especiais.md) |
 
 ## 6. Não fazer
 

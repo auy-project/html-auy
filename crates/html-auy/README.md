@@ -5,7 +5,7 @@ attributes validated before compilation, and accessibility enforced by the types
 
 ```toml
 [dependencies]
-html-auy = "0.2"
+html-auy = "0.3"
 ```
 
 ```rust
@@ -58,4 +58,4 @@ Rust 1.92, edition 2024. The development toolchain is pinned; the MSRV is tested
 
 MIT OR Apache-2.0. See `LICENSE-MIT` and `LICENSE-APACHE`.
 
-Repository: <https://github.com/st-all-one/html-auy>
+Repository: <https://github.com/auy-project/html-auy>

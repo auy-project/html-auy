@@ -50,6 +50,8 @@ Regras:
 - `responsive` só emite `srcset` **e** `sizes` quando os dois têm conteúdo.
 - `SrcSet` ordena por largura, deduplica e descarta `src` inválido.
 - `lazy()` é atalho para `loading="lazy"`; `fetchpriority(FetchPriority::High)` para a imagem LCP.
+- `crossorigin(CrossOrigin)` e `referrerpolicy(ReferrerPolicy)` são tipos fechados; use-os para
+  imagem servida por CDN/storage em outra origem, sem `referrerpolicy` legado ou string livre.
 - `img` só é aceito dentro de `picture`; o builder evita repetir a ordem dos atributos.
 
 ## `picture`
@@ -118,9 +120,10 @@ assert_eq!(AudioFormat::Opus.mime(), Mime::OPUS);
 assert_eq!(AudioFormat::Mp4Aac.mime(), Mime::MP4_AAC);
 ```
 
-`Mime::new` aceita apenas a allowlist (`image/*`, `audio/opus`, `audio/mp4`, `font/woff2`):
-`text/html` e `video/*` fora da lista não constroem. `source type=(AudioFormat::Opus.mime())`
-também funciona no `html!`.
+`Mime::new` aceita apenas a allowlist (`image/*`, `audio/opus`, `audio/mp4`, `audio/mpeg`,
+`audio/ogg`, `video/mp4`, `video/webm`, `font/woff2`): `text/html` não constrói. Use
+`Mime::VIDEO_MP4`, `Mime::VIDEO_WEBM`, `Mime::AUDIO_MPEG` e `Mime::AUDIO_OGG` para fontes de
+mídia. `source type=(AudioFormat::Opus.mime())` também funciona no `html!`.
 
 ## Vídeo
 
@@ -156,10 +159,30 @@ let markup = video.render();
 - `Video::new` exige uma faixa `captions`; sem ela, não compila (WCAG 1.2.2).
 - `controls` é `true` por padrão; desligue só com controles próprios acessíveis.
 - `dimensions` exige as duas dimensões para evitar layout shift.
-- `preload`, `poster`, `muted`, `looping`, `playsinline` são builders explícitos.
+- `preload`, `poster`, `muted`, `looping`, `playsinline` e `crossorigin` são builders explícitos.
 - `Track::subtitles` exige `Lang` (o `srclang`); `Track::captions` não.
 - `Track::descriptions` é a audiodescrição (WCAG 1.2.3/1.2.5); `chapters`/`metadata` entram por `Track::new` ou `.track`.
 - Sem faixa `descriptions`, use `Video::transcript(Transcript::new(…))` como alternativa de 1.2.3.
+- Para mais de um formato, use `Video::from_sources(vec![MediaSource::new(src, Mime::VIDEO_WEBM), …], captions)`:
+  as `<source>` saem na ordem declarada, antes das faixas, e o `<video>` não recebe `src` (invariante
+  `media_source_xor_src`). Lista vazia devolve `None`.
+
+```rust
+use html_auy::{MediaSource, Mime, Src, Text, Track, Video};
+
+let captions = Track::captions(Src::parse("/media/aula.vtt").expect("legenda"), Text::msg(M::CaptionsPt));
+let video = Video::from_sources(
+    vec![
+        MediaSource::new(Src::parse("/media/aula.webm").expect("webm"), Mime::VIDEO_WEBM),
+        MediaSource::new(Src::parse("/media/aula.mp4").expect("mp4"), Mime::VIDEO_MP4),
+    ],
+    captions,
+).expect("há fontes").crossorigin(html_auy::CrossOrigin::Anonymous);
+let markup = video.render();
+```
+
+`MediaSource::media(Media)` acrescenta a condição de mídia (`media="(min-width: …)"`) quando
+necessário; o tipo `Mime` impede `text/html` em `type`.
 
 ## Áudio
 
@@ -171,9 +194,8 @@ let transcript = Transcript::new(
     Text::msg(M::Transcript),
 );
 
-let audio = Audio::new(Src::parse("/media/podcast.mp3").expect("áudio"))
+let audio = Audio::new(Src::parse("/media/podcast.mp3").expect("áudio"), transcript)
     .preload(MediaPreload::Metadata)
-    .transcript(transcript)
     .fallback(Text::msg(M::AudioFallback));
 
 let markup = audio.render();
@@ -182,6 +204,9 @@ let markup = audio.render();
 Áudio aceita faixas (`Track`), mas não as exige. **`Track::captions` não substitui a
 transcrição exigida por 1.2.1**: áudio não tem área visual para legenda. `Audio::transcript` envolve
 o player em `<figure><audio>…</audio><figcaption><a>…</a></figcaption></figure>`.
+
+Para múltiplos formatos, use `Audio::from_sources(vec![MediaSource::new(src, Mime::AUDIO_OGG), …], transcript)`;
+`crossorigin(CrossOrigin)` vale para o áudio em CDN/storage de outra origem.
 
 ## `preload` de mídia
 
@@ -206,7 +231,7 @@ navegador baixa a imagem duas vezes. Para fonte, `Preload::font` já emite `type
 | Coisa | Tipo | Onde entra |
 |---|---|---|
 | imagem de conteúdo | `Img`/`Picture`/`Src` | view |
-| vídeo/áudio | `Video`/`Audio`/`Track` | view |
+| vídeo/áudio | `Video`/`Audio`/`MediaSource`/`Track` | view |
 | CSS/JS do build | `Asset` | `ShellData`/`View` |
 | arquivo do usuário | URL/dado do consumidor | `Src`/`MediaPath` |
 
@@ -238,6 +263,8 @@ consumidor.
 | `srcset` não aparece | `Sizes` vazio/inválido ou `SrcSet` vazio |
 | `source` não aparece | `Source::new` devolveu `None`; faltou `srcset`/`sizes` |
 | `video exige captions` | `Video::new(src, Track::captions(…))` |
+| `Video::from_sources` devolve `None` | informe ao menos um `MediaSource` |
+| `Mime::new("text/html")` devolve `None` | use um `Mime` da allowlist fechada (ex.: `Mime::VIDEO_MP4`) |
 | legenda sem idioma | use `Track::subtitles(…, Lang)` |
 | imagem baixa duas vezes | reutilize as mesmas instâncias no `ImagePreload` |
 

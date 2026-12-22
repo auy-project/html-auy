@@ -122,6 +122,14 @@ fn password_can_declare_a_passkey_autocomplete() {
 }
 
 #[test]
+fn accept_all_covers_storage_upload_allowlist() {
+    assert_eq!(
+        Accept::ALL.as_str(),
+        "image/png,image/jpeg,image/webp,image/avif,image/gif,video/mp4,video/webm,audio/mpeg,audio/ogg,application/pdf,application/zip"
+    );
+}
+
+#[test]
 fn file_has_no_value_and_emits_accept_multiple() {
     let state = FieldState::new(AttrVal::new("ignorado")).required(true);
     let drawn = Field::file(

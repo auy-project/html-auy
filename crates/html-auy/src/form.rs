@@ -72,6 +72,44 @@ impl<'a> Method<'a> {
     }
 }
 
+/// Método de formulário com arquivo: `GET` e `DELETE` não são upload.
+///
+/// `GET` enviaria os campos na query string, fora do corpo multipart; `DELETE` não
+/// representa envio de arquivo. `Put` e `Patch` continuam emitindo `POST` + `_method`,
+/// porque navegadores só enviam `multipart/form-data` em `POST`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum UploadMethod<'a> {
+    /// `post` com `multipart/form-data`.
+    Post(CsrfToken<'a>),
+    /// `post` + `_method=put` com `multipart/form-data`.
+    Put(CsrfToken<'a>),
+    /// `post` + `_method=patch` com `multipart/form-data`.
+    Patch(CsrfToken<'a>),
+}
+
+impl<'a> UploadMethod<'a> {
+    /// Converte um método geral; `Get` e `Delete` não viram upload.
+    #[must_use]
+    pub const fn new(method: Method<'a>) -> Option<Self> {
+        match method {
+            Method::Post(token) => Some(Self::Post(token)),
+            Method::Put(token) => Some(Self::Put(token)),
+            Method::Patch(token) => Some(Self::Patch(token)),
+            Method::Get | Method::Delete(_) => None,
+        }
+    }
+
+    /// O método de formulário correspondente.
+    #[must_use]
+    pub const fn method(self) -> Method<'a> {
+        match self {
+            Self::Post(token) => Method::Post(token),
+            Self::Put(token) => Method::Put(token),
+            Self::Patch(token) => Method::Patch(token),
+        }
+    }
+}
+
 /// Token CSRF já decidido pelo consumidor.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct CsrfToken<'a>(&'a str);
@@ -204,13 +242,55 @@ impl Form {
 
     /// Como [`Form::open`], com `enctype="multipart/form-data"`.
     ///
-    /// Obrigatório quando o formulário contém [`crate::field::Field::file`].
+    /// Obrigatório quando o formulário contém [`crate::field::Field::file`]. Usa
+    /// [`UploadMethod`], que exclui `GET` e `DELETE`.
     #[must_use]
-    pub fn upload(action: &Action<'_>, method: Method<'_>, children: Markup) -> Markup {
+    pub fn upload(action: &Action<'_>, method: UploadMethod<'_>, children: Markup) -> Markup {
         Self::open_inner(
             action,
-            method,
+            method.method(),
             None,
+            children,
+            None,
+            None,
+            Encoding::Multipart,
+        )
+    }
+
+    /// Como [`Form::upload`], com a classe canônica do formulário.
+    #[must_use]
+    pub fn upload_with_class(
+        action: &Action<'_>,
+        method: UploadMethod<'_>,
+        class: &Class,
+        children: Markup,
+    ) -> Markup {
+        Self::open_inner(
+            action,
+            method.method(),
+            None,
+            children,
+            None,
+            Some(class),
+            Encoding::Multipart,
+        )
+    }
+
+    /// Como [`Form::upload`], mas acrescenta o campo `_submit` para submissão única.
+    ///
+    /// Use em uploads que criam recurso ou consomem URL assinada; o servidor valida replay
+    /// (`303` igual / `409` divergente) como em [`Form::open_with_submit`].
+    #[must_use]
+    pub fn upload_with_submit(
+        action: &Action<'_>,
+        method: UploadMethod<'_>,
+        submit: &SubmitKey<'_>,
+        children: Markup,
+    ) -> Markup {
+        Self::open_inner(
+            action,
+            method.method(),
+            Some(submit),
             children,
             None,
             None,
@@ -333,6 +413,45 @@ impl ToolForm<'_> {
             Some((&self.id, &self.description)),
             None,
             Encoding::UrlEncoded,
+        )
+    }
+
+    /// Formulário de ferramenta com `multipart/form-data`; `GET`/`DELETE` não compilam.
+    #[must_use]
+    pub fn upload(
+        &self,
+        action: &Action<'_>,
+        method: UploadMethod<'_>,
+        children: Markup,
+    ) -> Markup {
+        Form::open_inner(
+            action,
+            method.method(),
+            None,
+            children,
+            Some((&self.id, &self.description)),
+            None,
+            Encoding::Multipart,
+        )
+    }
+
+    /// Como [`ToolForm::upload`], com `_submit` para submissão única.
+    #[must_use]
+    pub fn upload_with_submit(
+        &self,
+        action: &Action<'_>,
+        method: UploadMethod<'_>,
+        submit: &SubmitKey<'_>,
+        children: Markup,
+    ) -> Markup {
+        Form::open_inner(
+            action,
+            method.method(),
+            Some(submit),
+            children,
+            Some((&self.id, &self.description)),
+            None,
+            Encoding::Multipart,
         )
     }
 }

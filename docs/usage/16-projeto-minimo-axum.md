@@ -22,7 +22,7 @@ rust-version = "1.92"
 axum = "0.8"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
 serde = { version = "1", features = ["derive"] } # se usar formulários
-html-auy = "0.2"
+html-auy = "0.3"
 
 # opcionais
 tower-http = { version = "0.7", features = ["fs"] } # arquivos estáticos
@@ -65,7 +65,7 @@ impl IntoResponse for PageResponse {
 
 ## 3. `main.rs` mínimo
 
-Este exemplo compila com Axum 0.8.9 e `html-auy` 0.2:
+Este exemplo compila com Axum 0.8.9 e `html-auy` 0.3:
 
 ```rust
 use axum::{

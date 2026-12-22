@@ -22,14 +22,14 @@ O crate é uma biblioteca. Ele não instala servidor, CLI, `build.rs` ou gerador
 
 ```toml
 [dependencies]
-html-auy = "0.2"
+html-auy = "0.3"
 ```
 
 Com o passe de documento inteiro:
 
 ```toml
 [dependencies]
-html-auy = { version = "0.2", features = ["audit"] }
+html-auy = { version = "0.3", features = ["audit"] }
 ```
 
 O nome do pacote usa hífen; o nome do crate Rust usa sublinhado:
@@ -65,7 +65,7 @@ usar em um alvo sem `std`, mantenha um allocator disponível e compile com a fea
 
 ## Versão e compatibilidade
 
-`0.2.x` é a série atual; `0.1.x` foi a primeira série pública. A política é semver para a API
+`0.3.x` é a série atual; `0.1.x` e `0.2.x` foram as séries anteriores. A política é semver para a API
 pública de `html-auy`; em `0.x`, uma quebra de código válido sobe o **minor**. A política completa,
 incluindo MSRV e congelamento da spec, está em
 [`docs/design/11`](../design/11-estabilidade.md).

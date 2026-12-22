@@ -158,6 +158,12 @@ impl Accept {
     pub const IMAGES_AND_PDF: Self = Self {
         value: "image/png,image/jpeg,image/webp,image/avif,image/gif,application/pdf",
     };
+    /// Todos os MIME types da allowlist de conteúdo de usuário.
+    ///
+    /// A ordem é a das constantes acima: imagens, vídeo, áudio, PDF e arquivo compactado.
+    pub const ALL: Self = Self {
+        value: "image/png,image/jpeg,image/webp,image/avif,image/gif,video/mp4,video/webm,audio/mpeg,audio/ogg,application/pdf,application/zip",
+    };
 
     /// O valor do atributo `accept`.
     #[must_use]

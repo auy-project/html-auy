@@ -22,7 +22,7 @@ schema = 2
 
 [meta]
 # versão da spec; congelada por minor do projeto, ver 11-estabilidade.md
-spec_version = "2.1.0"
+spec_version = "2.2.0"
 
 [element.div]
 category = "flow"                     # string ou array
@@ -73,7 +73,7 @@ Campos (esquema 2):
 ## 3. Invariantes implementados hoje (subconjunto normativo)
 
 > **Vocabulário dimensionado:** a medição no projeto de origem encontrou **63 elementos** realmente
-> usados; o `spec/elements.toml` 2.1.0 declara **112** (os 63 medidos + `h4`–`h6`, `special` de texto,
+> usados; o `spec/elements.toml` 2.2.0 declara **112** (os 63 medidos + `h4`–`h6`, `special` de texto,
 > `tfoot`/`colgroup`/`col`, `optgroup`, `output`, `meter`, `progress`, `desc`, `svg_title`, `br`, `em`,
 > além de `sub`, `sup`, `dfn`, `samp`, `var`, `bdi`, `bdo`, `data`, `wbr`, `ruby`/`rt`/`rp`, `hgroup` e
 > `datalist`).

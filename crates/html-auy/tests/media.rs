@@ -5,10 +5,10 @@
     reason = "teste: entradas fixas e válidas; o panic é diagnóstico"
 )]
 
-use html_auy::hint::FetchPriority;
+use html_auy::hint::{CrossOrigin, FetchPriority, ReferrerPolicy};
 use html_auy::{
-    Alt, Audio, HeightPx, Href, Img, LUrl, Loading, MediaPreload, Picture, Sizes, Source, Src,
-    SrcSet, Text, Track, Transcript, Variant, Video, WidthPx,
+    Alt, Audio, HeightPx, Href, Img, LUrl, Loading, MediaPreload, MediaSource, Mime, Picture,
+    Sizes, Source, Src, SrcSet, Text, Track, Transcript, Variant, Video, WidthPx,
 };
 
 struct V(&'static str, u32);
@@ -108,7 +108,7 @@ fn picture_keeps_source_order_then_fallback() {
     let source = Source::new(srcset, sizes)
         .expect("fonte")
         .media(html_auy::Media::try_new("(min-width: 600px)").expect("media"))
-        .mime(html_auy::Mime::PNG);
+        .mime(Mime::PNG);
     let fallback = Img::new(
         src("/fallback.png"),
         Alt::new("Frota").expect("alt"),
@@ -252,4 +252,68 @@ fn video_transcript_wraps_in_figure_and_keeps_captions() {
 fn track_descriptions_is_a_typed_audio_description() {
     let track = Track::descriptions(src("/descricao.vtt"), Text::new("Audiodescrição"));
     assert!(track.render().as_str().contains("kind=\"descriptions\""));
+}
+
+#[test]
+fn img_policy_attributes_are_typed_and_ordered() {
+    let img = Img::new(
+        src("https://cdn.example/a.png"),
+        Alt::decorative(),
+        WidthPx::new(1),
+        HeightPx::new(1),
+    )
+    .crossorigin(CrossOrigin::Anonymous)
+    .referrerpolicy(ReferrerPolicy::NoReferrer);
+    let s = Picture::new(img).render();
+    assert!(
+        s.as_str()
+            .ends_with(" crossorigin=\"anonymous\" referrerpolicy=\"no-referrer\"></picture>")
+    );
+}
+
+#[test]
+fn video_supports_multiple_sources_and_crossorigin() {
+    let captions = Track::captions(src("/v.vtt"), Text::new("Legendas"));
+    let sources = vec![
+        MediaSource::new(src("/v.webm"), Mime::VIDEO_WEBM),
+        MediaSource::new(src("/v.mp4"), Mime::VIDEO_MP4),
+    ];
+    let s = Video::from_sources(sources, captions)
+        .expect("há fontes")
+        .crossorigin(CrossOrigin::Anonymous)
+        .render();
+    let text = s.as_str();
+    assert!(text.starts_with("<video controls crossorigin=\"anonymous\">"));
+    assert!(text.contains("<source src=\"/v.webm\" type=\"video/webm\">"));
+    assert!(text.contains("<source src=\"/v.mp4\" type=\"video/mp4\">"));
+    assert!(text.ends_with("</video>"));
+    assert!(
+        Video::from_sources(Vec::new(), Track::captions(src("/v.vtt"), Text::new("L"))).is_none()
+    );
+}
+
+#[test]
+fn audio_supports_multiple_sources_and_rejects_empty() {
+    let transcript = Transcript::new(
+        Href::internal(LUrl::new("/a/transcricao").expect("rota")),
+        Text::new("Transcrição"),
+    );
+    let sources = vec![
+        MediaSource::new(src("/a.ogg"), Mime::AUDIO_OGG),
+        MediaSource::new(src("/a.mp3"), Mime::AUDIO_MPEG),
+    ];
+    let s = Audio::from_sources(sources, transcript.clone())
+        .expect("há fontes")
+        .render();
+    assert!(s.as_str().contains("<audio controls><source src=\"/a.ogg\" type=\"audio/ogg\"><source src=\"/a.mp3\" type=\"audio/mpeg\"></audio>"));
+    assert!(Audio::from_sources(Vec::new(), transcript).is_none());
+}
+
+#[test]
+fn media_mime_allowlist_covers_video_and_audio() {
+    assert_eq!(Mime::new("VIDEO/WEBM"), Some(Mime::VIDEO_WEBM));
+    assert_eq!(Mime::new("video/mp4"), Some(Mime::VIDEO_MP4));
+    assert_eq!(Mime::new("audio/mpeg"), Some(Mime::AUDIO_MPEG));
+    assert_eq!(Mime::new("audio/ogg"), Some(Mime::AUDIO_OGG));
+    assert!(Mime::new("text/html").is_none());
 }

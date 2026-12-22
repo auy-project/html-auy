@@ -6,7 +6,7 @@ Use `html-auy` instead of depending on this crate directly:
 
 ```toml
 [dependencies]
-html-auy = "0.2"
+html-auy = "0.3"
 ```
 
 The macro parser, validator, and code generator live in

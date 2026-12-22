@@ -220,7 +220,7 @@ pub static ELEMENTS: &[Element] = &[
         tag: "audio",
         categories: &["flow", "media"],
         required: &[],
-        allowed: &["src", "controls", "preload", "loop", "class"],
+        allowed: &["src", "controls", "preload", "loop", "crossorigin", "class"],
         order: &[],
         children: &["media_source", "track"],
         required_children: &[],
@@ -1044,6 +1044,7 @@ pub static ELEMENTS: &[Element] = &[
         required: &["src", "alt", "width", "height"],
         allowed: &[
             "referrerpolicy",
+            "crossorigin",
             "loading",
             "decoding",
             "fetchpriority",
@@ -2272,6 +2273,7 @@ pub static ELEMENTS: &[Element] = &[
             "muted",
             "loop",
             "playsinline",
+            "crossorigin",
             "width",
             "height",
             "class",
@@ -2727,6 +2729,12 @@ pub static ATTR_VALUES: &[AttrValues] = &[
     },
     AttrValues {
         element: "audio",
+        attr: "crossorigin",
+        kind: ValueKind::Enum,
+        values: &["anonymous", "use-credentials"],
+    },
+    AttrValues {
+        element: "audio",
         attr: "preload",
         kind: ValueKind::Enum,
         values: &["none", "metadata", "auto"],
@@ -2803,6 +2811,12 @@ pub static ATTR_VALUES: &[AttrValues] = &[
             "allow-top-navigation-by-user-activation",
             "allow-downloads",
         ],
+    },
+    AttrValues {
+        element: "img",
+        attr: "crossorigin",
+        kind: ValueKind::Enum,
+        values: &["anonymous", "use-credentials"],
     },
     AttrValues {
         element: "img",
@@ -3069,6 +3083,12 @@ pub static ATTR_VALUES: &[AttrValues] = &[
             "chapters",
             "metadata",
         ],
+    },
+    AttrValues {
+        element: "video",
+        attr: "crossorigin",
+        kind: ValueKind::Enum,
+        values: &["anonymous", "use-credentials"],
     },
     AttrValues {
         element: "video",

@@ -4,6 +4,32 @@ All notable changes to `html-auy` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the policy in
 [`docs/design/11-estabilidade.md`](docs/design/11-estabilidade.md).
 
+## [0.3.0] - 2026-12-22
+
+### Added
+
+- `UploadMethod::{Post, Put, Patch}(CsrfToken)` and `UploadMethod::new(Method)` for multipart
+  uploads; `Form::upload_with_class`, `Form::upload_with_submit`, `ToolForm::upload` and
+  `ToolForm::upload_with_submit`. `UploadMethod::new` returns `None` for `Get` and `Delete`.
+- `Accept::ALL` with the complete user-content allowlist (images, video, audio, PDF and zip).
+- `MediaSource` (`src` + typed `Mime` + optional `media`) and `Video::from_sources` /
+  `Audio::from_sources` for ordered `<source>` alternatives; empty source lists return `None`.
+- Typed `Mime::VIDEO_MP4`, `Mime::VIDEO_WEBM`, `Mime::AUDIO_MPEG` and `Mime::AUDIO_OGG`, accepted by
+  `Mime::new` and emitted in `MediaSource`.
+- `Img::crossorigin`, `Img::referrerpolicy`, `Video::crossorigin` and `Audio::crossorigin` using the
+  closed `CrossOrigin`/`ReferrerPolicy` types.
+- Spec `2.2.0` adds optional `crossorigin` on `img`, `video` and `audio`, with literal enum
+  validation in `html!`; existing markup keeps compiling.
+
+### Changed
+
+- **Breaking (0.x):** `Form::upload` and `ToolForm::upload` now take `UploadMethod` instead of
+  `Method`; `Method::Get` and `Method::Delete` are no longer accepted for multipart uploads. This
+  prevents a file form from being rendered as a query-string GET or a non-upload DELETE. Migration:
+  replace `Method::Post(token)`/`Put`/`Patch` with `UploadMethod::Post(token)`/`Put`/`Patch`.
+- `Field::file` keeps its typed `Accept` argument (documentation and examples corrected from the
+  obsolete `Option<AttrVal>` signature).
+
 ## [0.2.4] - 2026-12-21
 
 ### Added
